@@ -232,25 +232,48 @@ function mgsReceiptDate(lines){
   });
   return candidates.sort((a,b)=>a.priority-b.priority)[0]?.date||'';
 }
+function mgsAccountHint(lines){
+  const known=new Set(['1360','1361','1362','1363','1364','1365','1366','1367','1701','1740','1742','1749','1792','1800','1890','2308','3300','3400','4360','4380','730','75804','79906','8300','8400','903830','904210','904240','904250','904600','904810','904920','904930','904955','904980']);
+  const found=[];
+  for(const raw of lines){
+    const line=raw.replace(/\s+/g,' ').trim();
+    for(const pattern of [/^(\d{3,6})$/,/[=:/>]\s*(\d{3,6})\s*$/]){
+      const match=line.match(pattern),value=match?.[1];
+      if(value&&known.has(value))found.push(value);
+    }
+  }
+  return found.length?[...new Set(found)][0]:'';
+}
+function mgsReceiptAmount(lines){
+  const money='(-?(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\s*\\d{2})',amt=new RegExp(money,'g'),candidates=[];
+  const veryStrong=/(ges\S{0,8}(?:umsat.|imsat.|betrag)|(?:umsatz|unsatz)\s+(?:auf|aut)\s+rechnung|rechnungsbetrag|zahlbetrag|endbetrag|endsumme|grand\s*total|summe\s*(?:eur|€)|total\s*(?:\/\s*€|eur|€))/i;
+  const strong=/(zu\s+zahlen|brutto\s*(?:gesamt|total|:)|gesamtpreis|gesamt\s*eur|total|summe)/i;
+  const bad=/(tse|signatur|transaktion|iban|telefon|steuer-?nr|ust-?id|gegeben|rückgeld|ruckgeld|zurück|zuruck|preisvorteil|offene\s+tische|korrekturen|pro\s+kunde|netto|mwst|ust\.?|steuer|exkl\.?)/i;
+  lines.forEach((line,index)=>{
+    const matches=[...line.matchAll(amt)];
+    for(const match of matches){
+      const value=mgsReadAmount(match[1]);
+      if(!(value>0)||value>50000)continue;
+      let score=0;
+      if(veryStrong.test(line))score+=140;
+      else if(strong.test(line))score+=95;
+      if(bad.test(line))score-=160;
+      if(/%/.test(line)&&!veryStrong.test(line))score-=70;
+      if(/\b(bar|cash|ec|karte)\b/i.test(line)&&!/(total|summe|gesamt)/i.test(line))score-=25;
+      candidates.push({value,score,index});
+    }
+  });
+  const ranked=candidates.filter(x=>x.score>=80).sort((a,b)=>b.score-a.score||a.index-b.index);
+  if(!ranked.length)return {amount:null,ambiguous:false};
+  const top=ranked[0],other=ranked.find(x=>x!==top&&x.score===top.score&&Math.abs(x.value-top.value)>.009);
+  return {amount:top.value,ambiguous:Boolean(other)};
+}
 function mgsParseReceipt(text){
   const lines=String(text||'').replace(/[\u2013\u2014]/g,'-').split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
   const joined=lines.join('\n'),result={},date=mgsReceiptDate(lines);
   if(date&&mgsDateSerial(date)!==null)result.date=date;
+  const parsedAmount=mgsReceiptAmount(lines);if(parsedAmount.amount!=null)result.amount=parsedAmount.amount;if(parsedAmount.ambiguous)result.amountAmbiguous=true;
   const money='(-?(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\s*\\d{2})',amt=new RegExp(money,'g');
-  const strongAmountLabels=/\b(gesamtumsatz|gesamtbetrag|rechnungsbetrag|endsumme|zu zahlen|zahlbetrag|endbetrag|grand total|brutto total)\b/i;
-  const amountLabels=/\b(brutto|total|summe|betrag|umsatz)\b/i;
-  const badAmountLine=/(zwischen|netto|teilbetrag|rabatt|rückgeld|ruckgeld|wechselgeld|gegeben|ust\.?|mwst\.?|steuer)/i;
-  for(const labels of [strongAmountLabels,amountLabels]){
-    for(let i=0;i<lines.length&&!Number.isFinite(result.amount);i++){
-      if(!labels.test(lines[i])||badAmountLine.test(lines[i]))continue;
-      const area=[lines[i],lines[i+1],lines[i+2],lines[i+3]].filter(Boolean).join(' '),matches=[...area.matchAll(amt)];
-      if(matches.length)result.amount=mgsReadAmount(matches[0][1]);
-    }
-  }
-  if(!Number.isFinite(result.amount)){
-    const values=[];lines.forEach((line,index)=>{if(badAmountLine.test(line)||/%/.test(line))return;for(const m of line.matchAll(amt)){const value=mgsReadAmount(m[1]);if(value>0&&value<1000000)values.push({value,index});}});
-    if(values.length)result.amount=values.sort((a,b)=>b.value-a.value||b.index-a.index)[0].value;
-  }
   const taxLines=lines.filter(l=>/\b(ust\.?|mwst\.?|umsatzsteuer|mehrwertsteuer|vat)\b/i.test(l));
   for(const line of taxLines){const matches=[...line.matchAll(amt)];if(matches.length&&!/%\s*$/.test(line)){const value=mgsReadAmount(matches[matches.length-1][1]);if(value!=null&&value!==(result.amount??null)){result.vat=value;break;}}}
   const pay=lines.find(l=>/zahlungsart|zahlungsweise|bezahlt|payment/i.test(l))||'';
@@ -268,6 +291,7 @@ function mgsParseReceipt(text){
     if(best)result.name=best.line.replace(/^[^a-zäöüß]+/i,'').slice(0,100);
   }
   if(/kassenbon|kassenbeleg|quittung/i.test(joined))result.kind='Kassenbon';else if(/rechnung|invoice/i.test(joined))result.kind='Rechnung';
+  const accountHint=mgsAccountHint(lines);if(accountHint)result.accountHint=accountHint;
   return result;
 }
 function mgsBatchHints(filename){
@@ -316,8 +340,8 @@ async function mgsReadOriginal(item){
     const output=[];
     for(let n=1;n<=Math.min(pdf.numPages,3);n++){
       const page=await pdf.getPage(n),content=await page.getTextContent(),text=content.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');
-      if(text.trim().length>35)output.push(text);
-      else{const base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2.3,2000/Math.max(base.width,base.height))}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)output.push(await mgsOCRImage(blob));}
+      if(text.trim().length>200)output.push(text);
+      else{const base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2.3,2000/Math.max(base.width,base.height))}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob){const ocr=await mgsOCRImage(blob);output.push([text.trim(),ocr.trim()].filter(Boolean).join('\n'));}}
       page.cleanup();
     }
     return output.join('\n');
@@ -374,13 +398,13 @@ async function mgsSplitPdf(d,item){
       mgsScanStatus('Sammel-PDF: Seite '+n+' von '+pdf.numPages+' wird gelesen. Bitte Seite geöffnet lassen …');
       const page=await pdf.getPage(n),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2.4,2200/Math.max(base.width,base.height))}),canvas=document.createElement('canvas');
       canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;
-      const content=await page.getTextContent(),embedded=content.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join(''),ocr=await mgsOCRImage(canvas),text=embedded.trim().length>80?embedded+'\n'+ocr:ocr,guess=mgsParseReceipt(text);
+      const content=await page.getTextContent(),embedded=content.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join(''),ocr=await mgsOCRImage(canvas),text=[embedded.trim(),ocr.trim()].filter(Boolean).join('\n'),guess=mgsParseReceipt(text);
       const hintedDate=mgsHintedDate(text,hints);
       if(!guess.date||(hintedDate&&hints.year&&guess.date.slice(0,4)!==hints.year&&guess.date.slice(5,7)===hints.month))guess.date=hintedDate||guess.date;
       const blob=await mgsCanvasPdf(canvas),id='u'+(++seq),filename=mgsSafePart(hints.name,'Beleg')+'_Seite_'+String(n).padStart(3,'0')+'.pdf',file=new File([blob],filename,{type:'application/pdf'}),name=hints.name!=='Beleg'?hints.name:(guess.name||'Beleg');
       originals.set(id,{file,mime:'application/pdf',url:URL.createObjectURL(file)});
-      const payment=guess.payment||hints.payment,needsReview=!(guess.date&&guess.amount!=null&&name&&payment!=='Ungeklärt');if(needsReview)reviewCount++;
-      created.push({id,name,file:filename,size:file.size,date:guess.date||'',amount:guess.amount??null,vat:guess.vat??null,invoiceNumber:guess.invoiceNumber||'',payment,kind:guess.kind||'Tagesabschluss',sample:false,added:now(),history:[],needsReview,extractedText:text.slice(0,16000),batchSource:d.id,batchPage:n,batchPages:pdf.numPages});
+      const payment=guess.payment||hints.payment,needsReview=Boolean(guess.amountAmbiguous)||!(guess.date&&guess.amount!=null&&name&&payment!=='Ungeklärt');if(needsReview)reviewCount++;
+      created.push({id,name,file:filename,size:file.size,date:guess.date||'',amount:guess.amount??null,vat:guess.vat??null,invoiceNumber:guess.invoiceNumber||'',payment,kind:guess.kind||'Tagesabschluss',accountHint:guess.accountHint||'',sample:false,added:now(),history:[],needsReview,extractedText:text.slice(0,16000),batchSource:d.id,batchPage:n,batchPages:pdf.numPages});
       page.cleanup();canvas.width=1;canvas.height=1;
       if(n%10===0){docs.push(...created.splice(0));await mgsPersist();render();}
     }
@@ -405,10 +429,11 @@ async function mgsScan(ids){
         }
         mgsScanStatus('Lese '+d.file+' ('+(read+failed+1)+'/'+candidates.length+') …');const text=await mgsReadOriginal(originals.get(d.id)),guess=mgsParseReceipt(text);
         if(!Object.keys(guess).length){failed++;d.needsReview=true;reviewIds.push(d.id);d.extractedText=text.slice(0,16000);continue;}
-        if(!d.date&&guess.date)d.date=guess.date;if(d.amount==null&&guess.amount!=null)d.amount=guess.amount;if(d.vat==null&&guess.vat!=null)d.vat=guess.vat;if(d.payment==='Ungeklärt'&&guess.payment)d.payment=guess.payment;if(!d.invoiceNumber&&guess.invoiceNumber)d.invoiceNumber=guess.invoiceNumber;
+        const replaceAutomatic=Boolean(d.batchPage&&!d.history?.length);
+        if((replaceAutomatic||!d.date)&&guess.date)d.date=guess.date;if((replaceAutomatic||d.amount==null)&&guess.amount!=null)d.amount=guess.amount;if((replaceAutomatic||d.vat==null)&&guess.vat!=null)d.vat=guess.vat;if((replaceAutomatic||d.payment==='Ungeklärt')&&guess.payment)d.payment=guess.payment;if((replaceAutomatic||!d.invoiceNumber)&&guess.invoiceNumber)d.invoiceNumber=guess.invoiceNumber;if(guess.accountHint)d.accountHint=guess.accountHint;
         const defaultName=d.file.replace(/\.[^.]+$/,'').replace(/[_-]/g,' ');if((d.name===defaultName||/^Beleg\s+\d+/i.test(d.name))&&guess.name)d.name=guess.name;
         if(guess.kind)d.kind=guess.kind;
-        const complete=Boolean(d.date&&d.amount!=null&&d.name&&d.payment!=='Ungeklärt');d.needsReview=original?.mime==='application/pdf'?!complete:true;if(d.needsReview)reviewIds.push(d.id);else autoSorted++;
+        const complete=Boolean(d.date&&d.amount!=null&&d.name&&d.payment!=='Ungeklärt'&&!guess.amountAmbiguous);d.needsReview=original?.mime==='application/pdf'?!complete:true;if(d.needsReview)reviewIds.push(d.id);else autoSorted++;
         d.extractedText=text.slice(0,16000);read++;
       }catch(error){failed++;d.needsReview=true;mgsScanStatus('Auslesen fehlgeschlagen: '+(error?.message||'Datei bitte manuell bearbeiten'));}
     }
@@ -458,7 +483,7 @@ function mgsMakeTransfer(rows,company,year,nowDate=new Date()){
 let mgsTransferRows=[];
 function mgsTransferNewRow(d,blank=false){
   const comment=d.name||d.file||'',payment=['Kasse','Bank'].includes(d.payment)?d.payment:'',direction=Number(d.amount)<0?'out':'',company=mgsCustomer?.company||'';
-  return {id:d.id,source:d.file||'',date:d.date||'',amount:!blank&&d.amount!=null?String(Math.abs(Number(d.amount))):'',direction,payment,ggkto:mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:d.invoiceNumber||'',comment,include:true};
+  return {id:d.id,source:d.file||'',date:d.date||'',amount:!blank&&d.amount!=null?String(Math.abs(Number(d.amount))):'',direction,payment,ggkto:d.accountHint||mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:d.invoiceNumber||'',comment,include:true,accountEdited:Boolean(d.accountHint)};
 }
 function mgsTransferRender(){
   const company=$('mgsTransferCompany').value.trim(),year=$('mgsTransferYear').value,scope=$('mgsTransferScope').value;
@@ -492,7 +517,6 @@ function mgsTransferInit(){
   $('mgsTransferAdd').addEventListener('click',()=>{mgsTransferRows.push({source:'Manuelle Buchung',date:'',amount:'',direction:'',payment:'',ggkto:'1792',number:'',comment:'',include:true});mgsTransferRender();});
   $('mgsTransferSave').addEventListener('click',async()=>{try{const company=$('mgsTransferCompany').value.trim(),r=mgsMakeTransfer(mgsTransferSelected(),company,$('mgsTransferYear').value);if(!confirm(r.count+' Buchung(en) exportieren? Kasse: '+mgsTransferAmount(r.cash)+' €; Bank: '+mgsTransferAmount(r.bank)+' €. '+r.unclear+' auf Klärungskonto 1792. Bitte tatsächliche Bewegungen, Doppelbuchungen und Kassenabgleich kontrollieren.'))return;mgsCustomer.company=company;await mgsPersist();mgsUpdateProfileDisplay();mgsDownload(new Blob([r.bytes],{type:'text/csv;charset=windows-1252'}),'TRANSFER.CSV');$('mgsTransferStatus').textContent=r.count+' Buchungen als TRANSFER.CSV erstellt. '+r.unclear+' ungeklärt (1792). Kein automatischer Kassenabgleich.';}catch(error){$('mgsTransferStatus').textContent=error.message;}});
 }
-
 let editId=null,seq=100,toastTimer;const now=()=>new Date().toISOString();const originals=new Map();let lastFocus=null,uploadBusy=false,persistentMode=false;
 const demoDocs=[
 {id:'d1',name:'Starke Bäcker KG',file:'Kassenbon_Starke_Baecker.jpg',date:'2025-11-05',amount:15.39,payment:'Kasse',kind:'Kassenbon',sample:true,added:'2025-11-06T08:00:00'},
