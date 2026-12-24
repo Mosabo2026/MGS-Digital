@@ -1,0 +1,479 @@
+{
+  "version": "2026-12-14 + Arbeitsablauf PDF zur CSV",
+  "general": [
+    {
+      "label": "ARAG",
+      "account": "4360",
+      "scope": "",
+      "amount": "",
+      "note": ""
+    },
+    {
+      "label": "Albis",
+      "account": "904810",
+      "scope": "",
+      "amount": "",
+      "note": ""
+    },
+    {
+      "label": "SWB",
+      "account": "904240",
+      "scope": "",
+      "amount": "",
+      "note": ""
+    },
+    {
+      "label": "Knappschaft",
+      "account": "1749",
+      "scope": "",
+      "amount": "",
+      "note": ""
+    },
+    {
+      "label": "AOK / Barmer / IKK",
+      "account": "1742",
+      "scope": "",
+      "amount": "",
+      "note": ""
+    }
+  ],
+  "clients": [
+    {
+      "id": "metaxa",
+      "name": "Metaxa",
+      "rules": [
+        {
+          "label": "Anastassios Bekos Entnahme",
+          "account": "1800",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Anastassios Bekos Einlage",
+          "account": "1890",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Lohn / Gehalt (bestätigte Mitarbeiter)",
+          "account": "1740",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "DK Schanktechnik Reinigung",
+          "account": "904250",
+          "scope": "",
+          "amount": "",
+          "note": "Beispiel September 2026; Bank und Bar getrennt prüfen."
+        }
+      ],
+      "notes": [
+        "Vormonatskontierungen insbesondere 1361 gemäß Vorlage, keine pauschale Zuordnung.",
+        "Bankkommentar ab zweiter Erläuterungszeile vollständig.",
+        "Atlas Food: bestätigtes Korrekturbeispiel 400340 → 4003400; nicht pauschal andere Codes verändern."
+      ],
+      "bank": "1200"
+    },
+    {
+      "id": "burger-me",
+      "name": "Burger me Bremerhaven",
+      "rules": [
+        {
+          "label": "Umsatz 7%",
+          "account": "8300",
+          "scope": "Kasse",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Umsatz 19%",
+          "account": "8400",
+          "scope": "Kasse",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Takeaway",
+          "account": "1363",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "UberEats",
+          "account": "1366",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "PayPal",
+          "account": "1365",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Wolt",
+          "account": "1367",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "EC-Zahlungen",
+          "account": "1361",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Kreditkarte",
+          "account": "1361",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Zahlart: Kreditkarte",
+          "account": "1362",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Bankeinzahlung",
+          "account": "1360",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        }
+      ],
+      "notes": [
+        "Gegenkonto vor Konto. Gebühren gesammelt am Ende nach Vorlage; 4665 nur Muster, Lieferando-Konto ungeklärt."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "faehrhaus",
+      "name": "Fährhaus",
+      "rules": [
+        {
+          "label": "Trinkgeld Eingang",
+          "account": "1701",
+          "scope": "Kasse",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Trinkgeld Ausgang",
+          "account": "1701",
+          "scope": "Kasse",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Unklare Kassenbuchung",
+          "account": "1792",
+          "scope": "Kasse",
+          "amount": "",
+          "note": ""
+        }
+      ],
+      "notes": [
+        "Historischer Stapel ab Beleg 274; nicht pauschal für neue Monate.",
+        "EC 950,30 EUR am 07.11. nicht ungeprüft übernehmen."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "luigi",
+      "name": "Luigi",
+      "rules": [
+        {
+          "label": "Soll Rechnung",
+          "account": "1362",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        }
+      ],
+      "notes": [
+        "Salento Classico Auszahlung ungeklärt. Gemeinsame Salento-/Jan-Tabac-Regeln bei zutreffendem Fall ausdrücklich auswählen."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "jan-tabac",
+      "name": "Jan Tabac / Salento",
+      "rules": [
+        {
+          "label": "Gutscheine",
+          "account": "1364",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "SOLL BAR im Plus",
+          "account": "1360",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "SOLL BAR im Minus",
+          "account": "1890",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        }
+      ],
+      "notes": [
+        "Datum Tagesabschluss; Umsätze 7%/19% zuerst, dann SOLL BAR Minus in Tagesabschlussfolge, Plus am Ende."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "achims",
+      "name": "Achims Beckshaus",
+      "rules": [
+        {
+          "label": "Transact / American Express / Volksbank eG",
+          "account": "1361",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Derdengelden",
+          "account": "1363",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Wolt",
+          "account": "1366",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Stichting",
+          "account": "8300",
+          "scope": "Bank",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "DEHOGA",
+          "account": "4380",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Knappschaft",
+          "account": "1749",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Gehalt / Lohn",
+          "account": "1740",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Einzahlung / SB Einzahlung",
+          "account": "1360",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Ablehnung",
+          "account": "2308",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Mohammad Tilgung",
+          "account": "1381",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Daniel Tilgung",
+          "account": "1383",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Bremermann / Miete",
+          "account": "904210",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "First Data (Soll)",
+          "account": "1361",
+          "scope": "",
+          "amount": "",
+          "note": "Nur Soll gemäß Vorlage prüfen."
+        },
+        {
+          "label": "Allianz Versicherung",
+          "account": "4360",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "GC RE Octopus Energy",
+          "account": "904240",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "MGS Bremen",
+          "account": "904955",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "WFB",
+          "account": "75804",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Gebr. Westhoff",
+          "account": "79906",
+          "scope": "",
+          "amount": "210.00",
+          "note": ""
+        },
+        {
+          "label": "Pluxee / Edenred",
+          "account": "1362",
+          "scope": "Kasse",
+          "amount": "",
+          "note": ""
+        }
+      ],
+      "notes": [
+        "Wolt 1366, nicht Burger me."
+      ],
+      "bank": "1200"
+    },
+    {
+      "id": "ay-balam",
+      "name": "Ay Balam",
+      "rules": [
+        {
+          "label": "Fehlende Z1-Nummer",
+          "account": "1792",
+          "scope": "Kasse",
+          "amount": "0.01",
+          "note": "Platzhalter nur nach Prüfung; keine unbelegten Erlöse."
+        }
+      ],
+      "notes": [
+        "Z1 lückenlos; 31.10.2026 geschlossen, Z1 1477 nicht zuordnen. EXTF-Vorlage fehlt; kein TRANSFER-Dateiname."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "rebira",
+      "name": "Rebira",
+      "rules": [],
+      "notes": [
+        "Oktober 2026 Belegnummer ab 13; EXTF-Vorlage fehlt."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "sam",
+      "name": "SAM",
+      "rules": [
+        {
+          "label": "Nexi",
+          "account": "1361",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Microsoft",
+          "account": "904930",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Ionos",
+          "account": "904600",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Disney",
+          "account": "730",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "1+1",
+          "account": "904930",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        },
+        {
+          "label": "Sonstige PayPal",
+          "account": "1792",
+          "scope": "",
+          "amount": "",
+          "note": ""
+        }
+      ],
+      "notes": [
+        "Bank nach Datum aufsteigend; jeweilige TRANSFER-Vorlage verwenden."
+      ],
+      "bank": ""
+    },
+    {
+      "id": "safin",
+      "name": "Safih / Safin Restaurant",
+      "rules": [],
+      "notes": [
+        "Bank: nur zweite Textzeile des Kontoauszugs übernehmen; bestätigt Juni/Juli 2026."
+      ],
+      "bank": "1200"
+    }
+  ],
+  "notes": [
+    "Mandant vor Kontierung bestimmen. Mandantenregeln vor allgemeinen Regeln.",
+    "Kasse 1000; Originalreihenfolge, Geschäftstag und Belegfeld des Z-Bons für die Gruppe; Nachtabschluss nach Mitternacht dem Vortag zuordnen.",
+    "Buchungstexte: Umsatz Erlöse 7%, Umsatz Erlöse 19%, EC Zahlung. Großlieferanten-Bonnummer im Text behalten; bei normalen Ladenbons entfernen.",
+    "Unbekanntes Gegenkonto bei belegtem Betrag vorläufig 1792; fehlender Betrag offen. Kein erfundenes Konto.",
+    "Vorlagen, Kommentare, Vorzeichen und Aufteilungen erhalten; doppelte Zahlung erst nach eindeutiger Prüfung entfernen."
+  ]
+}
