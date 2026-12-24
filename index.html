@@ -92,6 +92,7 @@ const connectedPreview=(()=>{
  window.addEventListener('hashchange',restoreRoute);window.addEventListener('popstate',restoreRoute);
  return {roots:{mgs:root},scopedDocument,syncPage,restoreRoute};
 })();</script>
+<script src="./mgs-azure.js"></script>
 <script>(()=>{const document=connectedPreview.scopedDocument(connectedPreview.roots.mgs);
 
 (()=>{'use strict';
@@ -518,6 +519,95 @@ async function mgsSplitPdf(d,item){
     return {pages:created.length,review:reviewCount};
   }finally{await pdf.destroy();}
 }
+let mgsAzureConnection = null;
+const mgsAzureCashReport = text => /\b(?:kassenbericht|kassenbestand|anfangsbestand|endbestand|finanzbericht|tagesbericht|tagesabschluss|gesamtumsatz|z[- ]?bon)\b/i.test(text || '');
+const mgsAzureStatement = text => /\b(?:kontoauszug|buchungstag|buchungsdatum.*valuta|Anfangssaldo|Schlusssaldo)\b/i.test(text || '');
+
+async function mgsAzureRead(d, original, connection) {
+  const file = original.file;
+  const layout = original.mime === 'application/pdf' || d.uploadAccount === 'Bank' || d.payment === 'Bank';
+  const mode = layout ? 'layout' : 'receipt';
+  const request = mode => MgsAzure.request(connection.url, connection.key, file, mode);
+  let result = await request(mode);
+  const text = result.raw || '';
+  const pages = result.pages?.length ? result.pages : [{number:1,text}];
+  if(original.mime==='application/pdf'){
+    const pdfjs=await mgsGetPdf();
+    const pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+    try {
+      if(pages.length!==pdf.numPages||pages.some((page,index)=>Number(page.number)!==index+1)){
+        throw Error('Azure hat nur '+pages.length+' von '+pdf.numPages+' PDF-Seiten geliefert. Bitte die Datei aufteilen oder den Azure-Tarif prüfen.');
+      }
+    } finally {await pdf.destroy();}
+  }
+  if (layout && pages.length === 1 && !mgsAzureCashReport(text) && !mgsAzureStatement(text)
+      && d.payment !== 'Bank' && /\b(rechnung|invoice)\b/i.test(text)) {
+    try { result = await request('invoice'); } catch { /* The layout result is still available. */ }
+  }
+  mgsCheckScanAbort();
+  const statement = mgsAzureStatement(text) || (pages.length > 1 && d.payment === 'Bank');
+  const parsed = mgsParseReceipt(text);
+  const fields = result.fields || {};
+  const value = name => fields[name]?.confidence >= .85 ? fields[name].value : undefined;
+  const isGroup = statement || pages.length > 1 || mgsAzureCashReport(text);
+  const ambiguous = parsed.amountAmbiguous || (typeof value('total') === 'number' && parsed.amount != null
+    && Math.abs(Math.abs(value('total')) - Math.abs(parsed.amount)) >= .01);
+  const total = value('total') ?? parsed.amount;
+  const foreign = Boolean(fields.total?.currency && fields.total.currency !== 'EUR');
+  const paymentConflict = !isGroup && parsed.payment && d.uploadAccount && parsed.payment !== d.uploadAccount;
+  d.azureAnalysis = { statement, foreign, ambiguous, paymentConflict, pages, bankRows: statement ? MgsAzure.bankRows(result.tables, pages) : [] };
+  d.azureError = '';
+  d.extractedText = text.slice(0,16000);
+  if (!d.history?.length) {
+    d.payment = d.uploadAccount || parsed.payment || d.payment || 'Ungeklärt';
+    d.date = isGroup ? '' : MgsAzure.date(value('date') || parsed.date);
+    d.amount = isGroup || ambiguous || foreign ? null : total ?? null;
+    d.vat = isGroup ? null : value('tax') ?? parsed.vat ?? null;
+    d.invoiceNumber = isGroup ? '' : value('number') ?? parsed.invoiceNumber ?? '';
+    d.kind = statement ? 'Bankauszug' : pages.length > 1 ? 'Sammel-PDF'
+      : mgsAzureCashReport(text) ? 'Kassenbericht' : parsed.kind || d.kind;
+    d.name = isGroup ? d.batchName || d.file : value('merchant') || parsed.name || d.file;
+    d.accountHint = isGroup ? '' : parsed.accountHint || '';
+    d.accountAllocations = isGroup ? [] : parsed.accountAllocations || [];
+  }
+  d.needsReview = isGroup || ambiguous || foreign || paymentConflict || !d.date || d.amount == null;
+  return d.needsReview;
+}
+
+function mgsAzureSetup() {
+  const panel = document.createElement('details');
+  panel.className = 'info-box';
+  panel.innerHTML = '<summary>Azure-Belegerkennung verbinden</summary><p>Die Originaldateien werden zur Erkennung an deine Azure-App übermittelt. Verwende den Schlüssel der einzelnen Funktion recognizeReceipt.</p><form><label class="field-label">Azure-Standarddomäne<input class="field" name="azureHost" type="url" required placeholder="https://…azurewebsites.net"></label><label class="field-label">Funktionsschlüssel<input class="field" name="azureKey" type="password" required autocomplete="off"></label><div class="two-actions"><button class="primary" type="submit">Verbinden und Auswahl auslesen</button><button class="secondary" type="button" data-disconnect hidden>Azure trennen</button></div></form><p role="status">Bereit für eine Verbindung. Der Schlüssel gilt hier nur bis zum Schließen oder Neuladen der Seite.</p>';
+  $('mgsTransferRows').before(panel);
+  const form = panel.querySelector('form');
+  const status = panel.querySelector('[role=status]');
+  const disconnect = panel.querySelector('[data-disconnect]');
+  let connecting = false;
+  disconnect.addEventListener('click', () => {
+    mgsAzureConnection = null;
+    disconnect.hidden = true;
+    status.textContent = 'Azure getrennt. Neue Belege verwenden das lokale Auslesen.';
+  });
+  form.addEventListener('submit',async event => {
+    event.preventDefault();
+    if (connecting || mgsScanBusy || uploadBusy || $('mgsTransfer').disabled) return;
+    connecting = true;
+    const submit = form.querySelector('button[type=submit]');
+    submit.disabled = true;
+    try {
+      const url = MgsAzure.endpoint(form.elements.azureHost.value);
+      const key = form.elements.azureKey.value.trim();
+      form.elements.azureKey.value = '';
+      await MgsAzure.request(url, key);
+      mgsAzureConnection = {url,key};
+      disconnect.hidden = false;
+      status.textContent = 'Mit der Azure-Funktion verbunden.';
+      await mgsOpenTransfer();
+    } catch (error) { status.textContent = error.message; }
+    finally { connecting = false; submit.disabled = false; }
+  });
+}
+
 async function mgsScan(ids){
   if(mgsScanBusy||uploadBusy||mgsDeleteBusy)return;
   const candidates=ids.map(id=>docs.find(d=>d.id===id)).filter(d=>d&&!d.sample&&originals.has(d.id));
@@ -529,6 +619,12 @@ async function mgsScan(ids){
       try{
         mgsCheckScanAbort();
         const original=originals.get(d.id);
+        if(mgsAzureConnection&&!d.testFixture){
+          const needsReview=await mgsAzureRead(d,original,mgsAzureConnection);
+          read++;
+          if(needsReview)reviewCount++;else autoSorted++;
+          continue;
+        }
         if(original?.mime==='application/pdf'){
           const split=await mgsSplitPdf(d,original);
           if(split){read+=split.pages;reviewCount+=split.review;autoSorted+=split.pages-split.review;continue;}
@@ -568,12 +664,6 @@ function mgsTransferAccount(text,company,payment,direction,privateRules=[]){
   if(value.includes(' UMSATZ ERLOSE 7 '))return '8300';
   if(value.includes(' UMSATZ ERLOSE 19 '))return '8400';
   if(value.includes(' EC ZAHLUNG '))return '1361';
-  if(mandant.includes('METAXA')){
-    if(/\b(NEXI|TRANSACT|REA CARD)\b/.test(value))return '1361';
-    if(value.includes(' DK SCHANKTECHNIK '))return '904250';
-    if(value.includes(' TELEKOM '))return '904920';
-    if(value.includes(' METEORA '))return '75509';
-  }
   return mgsCommonAccounts.find(([term])=>value.includes(' '+term+' '))?.[1]||mgsDefaultGgkto;
 }
 function mgsCp1252(text){
@@ -601,7 +691,7 @@ function mgsMakeTransfer(rows,company,year,nowDate=new Date()){
   return {bytes:mgsCp1252(lines.join('\r\n')+'\r\n'),count:ordered.length,cash:cash.reduce((n,r)=>n+r.cents,0),bank:bank.reduce((n,r)=>n+r.cents,0)};
 }
 function mgsTransferRound(value){return Math.round(Number(value)*100)/100;}
-function mgsTransferIsReport(d){return /(?:finanzbericht|tagesbericht|tagesabschluss|gesamtumsatz|verkäufe?\s*(?:19|7)\s*%|verka.{0,4}\s*(?:19|7)\s*%)/i.test(String(d?.extractedText||''));}
+function mgsTransferIsReport(d){return /(?:kassenbericht|z[- ]?bon|finanzbericht|tagesbericht|tagesabschluss|gesamtumsatz|verkäufe?\s*(?:19|7)\s*%|verka.{0,4}\s*(?:19|7)\s*%)/i.test(String(d?.extractedText||''));}
 function mgsTransferMoneyValues(lines,start=0,end=lines.length){
   const pattern=/-?(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\s*\d{2}/g,values=[];
   for(let i=Math.max(0,start);i<Math.min(lines.length,end);i++){
@@ -656,13 +746,13 @@ function mgsTransferEcAmount(text,total){
 }
 function mgsTransferZBon(text){const match=String(text||'').match(/\b(?:z[- ]?bon|zbon|abschluss[- ]?nr\.?|bon[- ]?nr\.?)\D{0,16}(\d{1,6})\b/i);return match?.[1]||'';}
 function mgsTransferDateAdd(date,days){const value=new Date(date+'T12:00:00Z');if(Number.isNaN(value.getTime()))return '';value.setUTCDate(value.getUTCDate()+days);return value.toISOString().slice(0,10);}
-function mgsTransferDateGap(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000);}
 function mgsTransferBusinessDate(d){
   let date=d.date||'';if(!date||!mgsTransferIsReport(d))return date;
   if(/\b00\s*[:.]\s*\d{2}\b/.test(String(d.extractedText||'')))date=mgsTransferDateAdd(date,-1);
   return date;
 }
 function mgsTransferHydrateDoc(d){
+  if(d.azureAnalysis)return d;
   const parsed=mgsParseReceipt(d.extractedText||''),automatic=Boolean(d.batchPage&&!d.history?.length);
   if(parsed.date&&(automatic||!d.date))d.date=parsed.date;if(parsed.amount!=null&&!parsed.amountAmbiguous&&(automatic||d.amount==null))d.amount=parsed.amount;
   if(parsed.vat!=null&&(automatic||d.vat==null))d.vat=parsed.vat;if(parsed.invoiceNumber&&(automatic||!d.invoiceNumber))d.invoiceNumber=parsed.invoiceNumber;
@@ -676,11 +766,15 @@ function mgsTransferApplyCashContext(items){
   const groups=new Map();for(const d of items){const key=d.batchSource||d.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
   for(const group of groups.values()){
     group.sort((a,b)=>(a.batchPage||0)-(b.batchPage||0)||(a.batchPart||0)-(b.batchPart||0));
-    const reports=group.filter(mgsTransferIsReport);for(const d of reports)d.date=mgsTransferBusinessDate(d);
-    for(let i=0;i<reports.length;i++)if(!reports[i].date){let p=i-1,n=i+1;while(p>=0&&!reports[p].date)p--;while(n<reports.length&&!reports[n].date)n++;if(p>=0&&n<reports.length&&mgsTransferDateGap(reports[p].date,reports[n].date)===n-p)for(let k=p+1;k<n;k++)reports[k].date=mgsTransferDateAdd(reports[p].date,k-p);}
-    const first=reports.findIndex(d=>d.date);if(first>0)for(let i=first-1;i>=0;i--){const inferred=mgsTransferDateAdd(reports[first].date,i-first),year=reports[i].batchYear,month=reports[i].batchMonth;if((!year||inferred.startsWith(year+'-'))&&(!month||inferred.slice(5,7)===month))reports[i].date=inferred;}
-    let last=-1;for(let i=reports.length-1;i>=0;i--)if(reports[i].date){last=i;break;}if(last>=0&&last<reports.length-1)for(let i=last+1;i<reports.length;i++){const inferred=mgsTransferDateAdd(reports[last].date,i-last),year=reports[i].batchYear,month=reports[i].batchMonth;if((!year||inferred.startsWith(year+'-'))&&(!month||inferred.slice(5,7)===month))reports[i].date=inferred;}
-    let activeDate='',activeZBon='';for(const d of group){if(mgsTransferIsReport(d)){if(d.date)activeDate=d.date;const number=mgsTransferZBon(d.extractedText);if(number)activeZBon=number;}d.transferDate=d.payment==='Kasse'&&activeDate?activeDate:d.date||'';d.transferNumber=d.payment==='Kasse'&&activeZBon?activeZBon:d.invoiceNumber||'';}
+    let activeDate='',activeZBon='';
+    for(const d of group){
+      if(d.payment==='Kasse'&&mgsTransferIsReport(d)){
+        activeDate=mgsTransferBusinessDate(d);
+        activeZBon=mgsTransferZBon(d.extractedText);
+      }
+      d.transferDate=d.payment==='Kasse'&&activeZBon?activeDate:d.date||'';
+      d.transferNumber=d.payment==='Kasse'&&activeZBon?activeZBon:d.invoiceNumber||'';
+    }
   }
   return items;
 }
@@ -704,21 +798,90 @@ function mgsTransferComment(d){
 }
 function mgsTransferNewRow(d,blank=false,overrides={}){
   const comment=overrides.comment||mgsTransferComment(d),payment=['Kasse','Bank'].includes(overrides.payment||d.payment)?(overrides.payment||d.payment):'',direction=overrides.direction||mgsTransferDirection(d,(d.extractedText||'')+'\n'+comment),company=$('mgsTransferCompany')?.value?.trim()||mgsCustomer?.company||'',rawHint=(overrides.ggkto??d.accountHint)||'',hint=mgsValidGgkto(rawHint)?String(rawHint).trim():'',rawAmount=overrides.amount??d.amount;
-  return {id:d.id,source:overrides.source||d.file||'',date:overrides.date||d.transferDate||d.date||'',amount:blank||rawAmount==null||rawAmount===''?'':String(Math.abs(Number(rawAmount))),direction,payment,ggkto:hint||mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:overrides.number??d.transferNumber??d.invoiceNumber??'',comment,include:overrides.include??true,accountEdited:Boolean(hint),reviewReason:overrides.reviewReason||''};
+  return {id:d.id,source:overrides.source||d.file||'',date:overrides.date||d.transferDate||d.date||'',amount:blank||rawAmount==null||rawAmount===''?'':String(Math.abs(Number(rawAmount))),direction:overrides.direction??direction,payment,ggkto:hint||mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:overrides.number??d.transferNumber??d.invoiceNumber??'',comment,include:overrides.include??true,accountEdited:Boolean(hint),reviewReason:overrides.reviewReason||''};
+}
+function mgsAzureBookingDocs(d) {
+  const analysis=d.azureAnalysis;
+  if(!analysis || analysis.statement || (analysis.pages.length<2&&!mgsAzureCashReport(d.extractedText))) return [d];
+  const parsedPages=analysis.pages.map(page=>({page,parsed:mgsParseReceipt(page.text)}));
+  const references=new Map();
+  for(const {parsed} of parsedPages)if(parsed.invoiceNumber)references.set(parsed.invoiceNumber,(references.get(parsed.invoiceNumber)||0)+1);
+  return parsedPages.map(({page,parsed}) => {
+    const text=page.text,report=mgsAzureCashReport(text);
+    const distinctInvoices=new Set([...text.matchAll(/(?:rechnungs(?:nummer|nr\.?)|belegnummer)\s*[:#]?\s*(\w[\w./-]+)/gi)].map(match=>match[1]));
+    const repeated=references.get(parsed.invoiceNumber)>1;
+    return {...d, file:d.file+' · Seite '+page.number, batchSource:d.id, batchPage:page.number,
+      date:parsed.date||'', amount:parsed.amount??null, extractedText:text, invoiceNumber:parsed.invoiceNumber||'',
+      name:report?'Kassenbericht':parsed.name||d.file, kind:report?'Kassenbericht':parsed.kind||'',
+      accountHint:parsed.accountHint||'', accountAllocations:parsed.accountAllocations||[],
+      azureAnalysis:{...analysis,pages:[],paymentConflict:!report&&parsed.payment&&parsed.payment!==d.payment,
+        ambiguous:(!report&&parsed.amountAmbiguous) || distinctInvoices.size>1 || repeated ||
+        (!report && mgsReceiptTotalCount(text)>1)}
+    };
+  });
+}
+function mgsAzureStatementRows(d) {
+  const company=mgsNormalizeAccountText($('mgsTransferCompany').value);
+  return d.azureAnalysis.bankRows.map(row => {
+    let lines=row.lines;
+    if(company==='METAXA' && lines.length>1 && /^(?:GUTSCHRIFT|UBERWEISUNG|LASTSCHRIFT|ENTGELT|DAUERAUFTRAG|KARTENZAHLUNG)\b/.test(mgsNormalizeAccountText(lines[0]))) lines=lines.slice(1);
+    if(/\b(?:SAFIN|SAFIH)\b/.test(company)) lines=lines.length>=2?[lines[1]]:[];
+    const comment=lines.join(' ');
+    const signed=row.cents;
+    return mgsTransferNewRow({...d,date:row.date,transferDate:'',amount:signed?Math.abs(signed)/100:null,accountHint:'',name:comment},!signed,{
+      source:d.file+(row.page?' · Seite '+row.page:''),payment:'Bank',number:'',direction:signed>0?'in':signed<0?'out':'',
+      comment:comment||' ',reviewReason:!signed||!row.date||!comment?'Buchungstag, Betrag mit Vorzeichen und Originaltext am Kontoauszug prüfen.':''
+    });
+  });
+}
+function mgsTransferFlagDuplicates(rows) {
+  for(const cash of rows.filter(row=>row.payment==='Kasse'&&row.direction==='out'&&row.invoiceReference&&row.ggkto!==mgsDefaultGgkto)){
+    const same=rows.some(bank=>bank.payment==='Bank'&&bank.direction==='out'&&bank.ggkto===cash.ggkto
+      && bank.date&&cash.date&&bank.date.slice(0,7)===cash.date.slice(0,7)
+      && Math.round(Number(bank.amount)*100)===Math.round(Number(cash.amount)*100)
+      && (' '+mgsNormalizeAccountText(bank.comment)+' ').includes(' '+mgsNormalizeAccountText(cash.invoiceReference)+' '));
+    if(same)cash.reviewReason='Mögliche Doppelbuchung: gleiche Rechnungsreferenz, Betrag und Gegenkonto in der Bank. Zahlungsweg vor dem Export prüfen.';
+  }
 }
 function mgsTransferRowsForDoc(d){
-  if(mgsTransferIsReport(d)&&Number(d.amount)>0){
+  const text=d.extractedText||'';
+  if(d.azureError)return [mgsTransferNewRow(d,true,{reviewReason:d.azureError})];
+  if(d.azureAnalysis?.statement)return mgsAzureStatementRows(d);
+  if(mgsAzureStatement(text)||(d.payment==='Bank'&&!/\b(?:zahlungsausgang|zahlungseingang|abbuchung|lastschrift|kartengutschrift|gutschrift\s+überweisung)\b/i.test(text))){
+    return [mgsTransferNewRow(d,true,{direction:'',reviewReason:'Bankbewegung am Kontoauszug belegen. Eine Rechnung allein ist kein Zahlungsnachweis.'})];
+  }
+  if(d.azureAnalysis?.foreign||d.azureAnalysis?.ambiguous){
+    return [mgsTransferNewRow(d,true,{direction:'',reviewReason:'Mehrere oder widersprüchliche Beträge, wiederholte Belegnummer oder Fremdwährung. Original prüfen.'})];
+  }
+  if(d.azureAnalysis?.paymentConflict){
+    return [mgsTransferNewRow(d,false,{direction:'',reviewReason:'Zahlungsart am Beleg weicht vom gewählten Upload-Konto ab.'})];
+  }
+  if(d.payment==='Kasse'&&mgsTransferIsReport(d)&&d.transferDate&&d.transferNumber){
+    const cash=MgsAzure.cashReport(text);
+    if(cash) return cash.map(movement=>mgsTransferNewRow(d,false,{
+      amount:Math.abs(movement.cents)/100,direction:movement.cents>0?'in':'out',comment:movement.comment,
+      ggkto:movement.difference?'1792':'',reviewReason:movement.difference?'Abweichung aus belegtem Anfangs- und Endbestand. Klärungsbuchung vor Export bestätigen.':''
+    }));
+  }
+  if(d.payment==='Kasse'&&mgsTransferIsReport(d)&&Number(d.amount)>0&&!/\b(?:anfangsbestand|endbestand)\b/i.test(text)){
     const split=mgsTransferSalesSplit(d.extractedText,d.amount),rows=[];
     if(split){
       if(split.rate7>0)rows.push(mgsTransferNewRow(d,false,{source:(d.file||'')+' · Umsatz 7%',amount:split.rate7,direction:'in',comment:'Umsatz Erlöse 7%',ggkto:'8300'}));
       if(split.rate19>0)rows.push(mgsTransferNewRow(d,false,{source:(d.file||'')+' · Umsatz 19%',amount:split.rate19,direction:'in',comment:'Umsatz Erlöse 19%',ggkto:'8400'}));
       const ec=mgsTransferEcAmount(d.extractedText,d.amount);if(ec>0)rows.push(mgsTransferNewRow(d,false,{source:(d.file||'')+' · EC Zahlung',amount:ec,direction:'out',comment:'EC Zahlung',ggkto:'1361'}));
+      if(!mgsTransferZBon(text)) for(const row of rows) row.reviewReason='Z-Bon-Nummer im Original prüfen.';
       return rows;
     }
   }
+  if(mgsAzureCashReport(text)||d.kind==='Kassenbericht'||d.kind==='Sammel-PDF'){
+    return [mgsTransferNewRow(d,true,{direction:'',reviewReason:'Kassenbericht als Gruppe prüfen. Bestände und Berichtssummen sind keine Einzelbuchungen.'})];
+  }
   const allocations=Array.isArray(d.accountAllocations)?d.accountAllocations.filter(x=>/^\d{3,8}$/.test(String(x.account))&&Number(x.amount)>0):[];
   if(allocations.length){const total=allocations.reduce((sum,x)=>sum+Number(x.amount),0),difference=Number(d.amount)>0?Math.abs(total-Number(d.amount)):0,reason=difference>.02?'Kontierungssumme weicht um '+difference.toFixed(2).replace('.',',')+' € vom Beleg ab.':'';return allocations.map((item,index)=>mgsTransferNewRow(d,false,{source:(d.file||'')+' · Kontierung '+(index+1),amount:item.amount,ggkto:String(item.account),reviewReason:reason}));}
-  return [mgsTransferNewRow(d)];
+  if(!text.trim()&&!d.history?.length)return [mgsTransferNewRow(d,true,{direction:'',reviewReason:'Kein sicher lesbarer Belegtext vorhanden.'})];
+  const row=mgsTransferNewRow(d,false,{reviewReason:d.azureAnalysis&&!d.kind&&!d.history?.length?'Belegart und Zahlungsrichtung am Original prüfen.':''});
+  row.invoiceReference=/\d/.test(d.invoiceNumber||'')&&String(d.invoiceNumber).length>=4?d.invoiceNumber:'';
+  return [row];
 }
 function mgsTransferComplete(r){return Boolean(mgsTransferDate(r.date)&&Number(r.amount)>0&&['in','out'].includes(r.direction)&&['Kasse','Bank'].includes(r.payment)&&mgsValidGgkto(r.ggkto)&&String(r.comment).trim()&&!r.reviewReason);}
 let mgsTransferRows=[];
@@ -728,10 +891,20 @@ function mgsTransferRender(){
   mgsTransferRows.forEach((r,i)=>{
     if((year&&r.date&&!r.date.startsWith(year))||(scope!=='all'&&r.payment&&r.payment!==scope))return;
     shown++;const ready=mgsTransferComplete(r),card=document.createElement('div');card.className='transfer-row';card.style.borderColor=ready?'#55704e':'#8a6f3e';
-    const h=document.createElement('div');h.className='transfer-row-head';h.textContent=(r.source||'Manuelle Buchung').slice(0,130)+' · '+(ready?'automatisch ausgefüllt':'bitte prüfen');card.append(h);
-    if(r.reviewReason){const note=document.createElement('p');note.className='transfer-note';note.textContent=r.reviewReason;card.append(note);}
+    const h=document.createElement('div');h.className='transfer-row-head';h.textContent=(r.source||'Manuelle Buchung').slice(0,130)+' · '+(ready?(r.ggkto==='1792'?'Klärungskonto 1792':'vollständig'):'bitte prüfen');card.append(h);
+    if(r.reviewReason){
+      const note=document.createElement('p');
+      note.className='transfer-note';
+      note.textContent=r.reviewReason;
+      const confirmed=document.createElement('button');
+      confirmed.type='button';
+      confirmed.className='secondary';
+      confirmed.textContent='Original geprüft';
+      confirmed.addEventListener('click',()=>{r.reviewReason='';mgsTransferRender();});
+      card.append(note,confirmed);
+    }
     const fields=document.createElement('div');fields.className='transfer-fields';card.append(fields);
-    function field(label,key,type='text',choices=null){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement(choices?'select':'input');input.className='field';if(choices)for(const [v,t] of choices){const opt=document.createElement('option');opt.value=v;opt.textContent=t;input.append(opt);}else{input.type=type;if(type==='number'){input.step='0.01';input.min='0.01';}if(key==='ggkto')input.inputMode='numeric';}input.value=r[key]??'';input.addEventListener('change',()=>{r[key]=input.value;r.reviewReason='';if(['payment','direction','comment'].includes(key)&&!r.accountEdited){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);const target=card.querySelector('[data-transfer-ggkto]');if(target)target.value=r.ggkto;}if(key==='ggkto'){r.accountEdited=mgsValidGgkto(input.value);r.ggkto=r.accountEdited?input.value.trim():mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);input.value=r.ggkto;}});if(key==='ggkto')input.dataset.transferGgkto='1';wrap.append(input);fields.append(wrap);}
+    function field(label,key,type='text',choices=null){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement(choices?'select':'input');input.className='field';if(choices)for(const [v,t] of choices){const opt=document.createElement('option');opt.value=v;opt.textContent=t;input.append(opt);}else{input.type=type;if(type==='number'){input.step='0.01';input.min='0.01';}if(key==='ggkto')input.inputMode='numeric';}input.value=r[key]??'';input.addEventListener('change',()=>{r[key]=input.value;if(['payment','direction','comment'].includes(key)&&!r.accountEdited){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);const target=card.querySelector('[data-transfer-ggkto]');if(target)target.value=r.ggkto;}if(key==='ggkto'){r.accountEdited=mgsValidGgkto(input.value);r.ggkto=r.accountEdited?input.value.trim():mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);input.value=r.ggkto;}});if(key==='ggkto')input.dataset.transferGgkto='1';wrap.append(input);fields.append(wrap);}
     field('Buchungsdatum','date','date');field('Betrag in €','amount','number');field('Richtung','direction','text',[['','Bitte wählen'],['in','Einnahme (+)'],['out','Ausgabe (−)']]);field('Konto','payment','text',[['','Ungeklärt'],['Kasse','Kasse 1000'],['Bank','Bank 1200']]);field('Gegenkonto','ggkto');field('Beleg / Z-Bon','number');field('Kommentar','comment');
     const actions=document.createElement('div');actions.className='two-actions';const included=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=r.include;check.addEventListener('change',()=>r.include=check.checked);included.append(check,document.createTextNode(' In TRANSFER aufnehmen'));const split=document.createElement('button');split.className='secondary';split.textContent='Teilbuchung hinzufügen';split.addEventListener('click',()=>{mgsTransferRows.splice(i+1,0,{...r,amount:'',direction:'',accountEdited:false,include:true,reviewReason:''});mgsTransferRender();});actions.append(included,split);card.append(actions);list.append(card);
   });
@@ -748,19 +921,56 @@ async function mgsOpenTransfer(){
   const button=$('mgsTransfer');button.disabled=true;$('mgsTransferPanel').hidden=false;$('mgsTransferStatus').textContent='TRANSFER wird automatisch vorbereitet: Belege, Daten, Beträge und Kontierungen werden übernommen …';$('mgsTransferPanel').scrollIntoView({behavior:'smooth',block:'start'});
   try{
     let items=mgsVisibleDocs.filter(d=>!d.sample&&!d.testFixture);if(!items.length){$('mgsTransferStatus').textContent='Für diese Auswahl sind keine eigenen Belege vorhanden.';return;}
-    const unread=items.filter(d=>!String(d.extractedText||'').trim()&&originals.has(d.id));if(unread.length){$('mgsTransferStatus').textContent=unread.length+' noch nicht gelesene Beleg(e) werden einmalig automatisch erkannt …';await mgsScan(unread.map(d=>d.id));items=mgsVisibleDocs.filter(d=>!d.sample&&!d.testFixture);}
-    items.forEach(mgsTransferHydrateDoc);const ordered=mgsTransferApplyCashContext([...items].sort((a,b)=>a.batchSource&&a.batchSource===b.batchSource?(a.batchPage||0)-(b.batchPage||0)||(a.batchPart||0)-(b.batchPart||0):String(a.added||'').localeCompare(String(b.added||''))));
+    const unread=items.filter(d=>originals.has(d.id)&&(mgsAzureConnection?!d.azureAnalysis:!String(d.extractedText||'').trim()));
+    if(unread.length&&mgsAzureConnection){
+      const connection=mgsAzureConnection;
+      for(const [index,d] of unread.entries()){
+        if(mgsAzureConnection!==connection)break;
+        $('mgsTransferStatus').textContent='Azure liest Beleg '+(index+1)+' von '+unread.length+' …';
+        try {await mgsAzureRead(d,originals.get(d.id),connection);}
+        catch(error){d.azureError=error.message;d.needsReview=true;}
+      }
+    }else if(unread.length){
+      $('mgsTransferStatus').textContent=unread.length+' Beleg(e) werden lokal ausgelesen …';
+      await mgsScan(unread.map(d=>d.id));
+      items=mgsVisibleDocs.filter(d=>!d.sample&&!d.testFixture);
+    }
+    const bookingDocs=items.flatMap(d=>mgsAzureBookingDocs({...mgsTransferHydrateDoc(d)}));
+    const ordered=mgsTransferApplyCashContext(bookingDocs.sort((a,b)=>a.batchSource&&a.batchSource===b.batchSource?(a.batchPage||0)-(b.batchPage||0)||(a.batchPart||0)-(b.batchPart||0):String(a.added||'').localeCompare(String(b.added||''))));
     const company=mgsCustomer.company||mgsTransferGuessCompany(ordered);$('mgsTransferCompany').value=company;if(!mgsCustomer.company&&company)mgsCustomer.company=company;
     const current=String(new Date().getFullYear()),found=ordered.map(d=>(d.transferDate||d.date||'').slice(0,4)).filter(y=>/^20\d{2}$/.test(y)),years=[...new Set([...found,current,String(Number(current)-1)])].sort().reverse();
     $('mgsTransferYear').replaceChildren(...years.map(y=>{const opt=document.createElement('option');opt.value=y;opt.textContent=y;return opt;}));$('mgsTransferYear').value=found.sort().reverse()[0]||current;$('mgsTransferScope').value='all';
-    mgsTransferRows=ordered.flatMap(mgsTransferRowsForDoc);await mgsPersist();mgsUpdateProfileDisplay();mgsTransferRender();
+    mgsTransferRows=ordered.flatMap(mgsTransferRowsForDoc);
+    mgsTransferFlagDuplicates(mgsTransferRows);
+    await mgsPersist();mgsUpdateProfileDisplay();mgsTransferRender();
     const ready=mgsTransferRows.filter(mgsTransferComplete).length,open=mgsTransferRows.length-ready;if(open)$('mgsTransferStatus').textContent=mgsTransferRows.length+' Buchung(en) automatisch vorbereitet: '+ready+' vollständig, '+open+' nicht sicher erkannt und orange markiert. Du musst nur diese Belege prüfen.';else{$('mgsTransferStatus').textContent=mgsTransferRows.length+' Buchung(en) vollständig erkannt. TRANSFER.CSV wird automatisch erstellt …';await mgsTransferDownload(true);}
   }catch(error){$('mgsTransferStatus').textContent='TRANSFER konnte nicht vollständig vorbereitet werden: '+(error?.message||error);}finally{button.disabled=false;}
 }
 function mgsTransferInit(){
+  mgsAzureSetup();
   $('mgsTransfer').addEventListener('click',mgsOpenTransfer);$('mgsTransferClose').addEventListener('click',()=>{$('mgsTransferPanel').hidden=true;});
   for(const id of ['mgsTransferYear','mgsTransferScope','mgsTransferCompany'])$(id).addEventListener('change',()=>{if(id==='mgsTransferCompany')for(const r of mgsTransferRows)if(!r.accountEdited)r.ggkto=mgsTransferAccount(r.comment,$(id).value,r.payment,r.direction,mgsCustomer?.transferRules);mgsTransferRender();});
-  $('mgsTransferRules').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data.clients)||data.clients.some(c=>!Array.isArray(c.aliases)||!Array.isArray(c.rules)||c.rules.some(r=>!mgsValidGgkto(r.account)||!Array.isArray(r.terms))))throw Error('Ungültige Kontierungsdatei.');const mandant=mgsNormalizeAccountText($('mgsTransferCompany').value);const relevant=data.clients.filter(c=>c.aliases.some(a=>mgsNormalizeAccountText(a)===mandant));if(!relevant.length)throw Error('Keine privaten Regeln für diesen Firmennamen gefunden. Bitte genaue Mandantenbezeichnung prüfen.');mgsCustomer.transferRules=relevant;for(const r of mgsTransferRows)if(!r.accountEdited)r.ggkto=mgsTransferAccount(r.comment,$('mgsTransferCompany').value,r.payment,r.direction,relevant);await mgsPersist();mgsTransferRender();$('mgsTransferStatus').textContent='Private Kontierungsregeln lokal übernommen.';}catch(error){$('mgsTransferStatus').textContent=error.message;}finally{e.target.value='';}});
+  $('mgsTransferRules').addEventListener('change',async e=>{
+    try {
+      const file=e.target.files[0];
+      if(!file)return;
+      const data=JSON.parse(await file.text());
+      const labels=values=>Array.isArray(values)&&values.length>0&&values.every(value=>typeof value==='string'&&mgsNormalizeAccountText(value));
+      if(!Array.isArray(data.clients)||!data.clients.length||data.clients.some(c=>!labels(c?.aliases)||!Array.isArray(c.rules)
+          ||c.rules.some(r=>!mgsValidGgkto(r?.account)||!labels(r.terms)
+          ||(r.payment&&!['Bank','Kasse'].includes(r.payment))||(r.direction&&!['in','out'].includes(r.direction)))))throw Error('Ungültige Kontierungsdatei.');
+      const company=$('mgsTransferCompany').value.trim(),mandant=mgsNormalizeAccountText(company);
+      mgsCustomer.transferRules=data.clients;
+      for(const row of mgsTransferRows)if(!row.accountEdited)row.ggkto=mgsTransferAccount(row.comment,company,row.payment,row.direction,data.clients);
+      mgsTransferFlagDuplicates(mgsTransferRows);
+      const saved=await mgsPersist();
+      mgsTransferRender();
+      const matched=data.clients.some(c=>c.aliases.some(alias=>mgsNormalizeAccountText(alias)===mandant));
+      $('mgsTransferStatus').textContent=(saved?'Private Regeln sind auf diesem Gerät gespeichert.':'Private Regeln sind für diese Sitzung geladen.')
+        +(matched?'':' Bitte im Feld „Mandant / Firmenname“ den passenden Namen wählen.');
+    }catch(error){$('mgsTransferStatus').textContent=error.message;}
+    finally{e.target.value='';}
+  });
   $('mgsTransferAdd').addEventListener('click',()=>{mgsTransferRows.push({source:'Manuelle Buchung',date:'',amount:'',direction:'',payment:'',ggkto:mgsDefaultGgkto,number:'',comment:'',include:true,reviewReason:''});mgsTransferRender();});
   $('mgsTransferSave').addEventListener('click',async()=>{try{await mgsTransferDownload(false);}catch(error){$('mgsTransferStatus').textContent=error.message;}});
 }
