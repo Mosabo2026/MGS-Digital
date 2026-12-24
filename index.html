@@ -8,7 +8,7 @@
 
 </style>
 </head><body><div id="mgsView"></div><noscript>Bitte JavaScript aktivieren und diese Datei in einem Browser öffnen.</noscript>
-<template id="mgsTemplate"><style>#mgsInitialPlan[hidden],#filters[hidden]{display:none!important}
+<template id="mgsTemplate"><style>#documents[data-verified-stack] #mgsOcrList{display:none!important}#mgsInitialPlan[hidden],#filters[hidden]{display:none!important}
 
 :host{--navy:#0b1422;--navy2:#122339;--mint:#adf0d0;--teal:#207e68;--paper:#f4f7f8;--white:#fff;--text:#182637;--muted:#7c8995;--line:#e5eaee;--orange:#f7bb7a;--shadow:0 14px 42px rgba(20,39,58,.07)}*{box-sizing:border-box}:host{scroll-behavior:smooth}.embedded-body{margin:0;background:var(--paper);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--text);font-size:14px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}a{color:inherit}.shell{display:flex;min-height:100vh}.sidebar{background:var(--navy);color:#fff;width:250px;flex-shrink:0;display:flex;flex-direction:column;padding:29px 18px 24px;position:sticky;top:0;height:100vh}.brand{display:flex;align-items:center;gap:12px;padding:0 12px 30px}.brand-icon{width:43px;height:43px;border-radius:14px;background:var(--mint);display:grid;place-items:center;color:#0d342e;font-size:22px;font-weight:900;letter-spacing:-3px;box-shadow:0 8px 22px #adf0d022}.brand-text strong{font-size:24px;letter-spacing:2px}.brand-text small{display:block;color:#8c9aa8;letter-spacing:1.5px;font-size:9px;margin-top:1px}.nav-section{font-size:10px;color:#728295;letter-spacing:1.7px;margin:17px 13px 13px;font-weight:800}.nav-item{width:100%;display:flex;align-items:center;gap:12px;background:transparent;color:#9eacb9;border:0;text-align:left;border-radius:12px;padding:13px 14px;margin:3px 0;font-weight:650;transition:.15s}.nav-item:hover,.nav-item.active{background:#203448;color:#fff}.nav-item.active{box-shadow:inset 3px 0 var(--mint)}.nav-icon{width:21px;text-align:center;font-size:19px}.nav-foot{margin-top:auto;padding:16px 10px 0;border-top:1px solid #293747}.avatar{height:37px;width:37px;border-radius:11px;background:#294f53;color:#d1fbe7;display:grid;place-items:center;font-weight:800}.profile{display:flex;align-items:center;gap:10px}.profile small{display:block;color:#8c9aa8;margin-top:3px}.main{flex:1;min-width:0}.topbar{height:85px;padding:0 clamp(22px,4vw,65px);display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid var(--line)}.breadcrumb{font-size:12px;color:var(--muted);letter-spacing:.5px}.breadcrumb strong{color:#243748}.top-right{display:flex;align-items:center;gap:12px}.status-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:100px;background:#e9f7ef;color:#257453;font-weight:750;font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:#45b987}.top-avatar{height:35px;width:35px;border-radius:50%;background:#e8eaf0;display:grid;place-items:center;font-weight:800;color:#31445d}.content{max-width:1280px;margin:auto;padding:32px clamp(20px,4vw,65px) 100px}.notice{display:flex;gap:10px;align-items:flex-start;border:1px solid #f0dcb7;background:#fff8e8;border-radius:13px;padding:12px 15px;color:#7d5b27;font-size:12px;line-height:1.55;margin-bottom:23px}.notice b{color:#73501e}.eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--teal);text-transform:uppercase}.title-row{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:25px}.page-title{font-size:clamp(26px,3.4vw,37px);letter-spacing:-1.5px;margin:8px 0 7px;font-weight:850}.subtitle{color:var(--muted);margin:0;line-height:1.65}.primary{border:0;border-radius:11px;background:#152c3f;color:#fff;padding:13px 17px;font-weight:750;display:inline-flex;gap:9px;align-items:center;justify-content:center;box-shadow:0 5px 16px #13273a18}.primary:hover{background:#24475b}.primary.mint{background:var(--mint);color:#153b31}.primary.mint:hover{background:#92e5bf}.secondary{border:1px solid #dbe3e7;border-radius:11px;background:white;color:#253a49;padding:12px 16px;font-weight:750}.secondary:hover{background:#f7fafb}.hero{background:linear-gradient(115deg,#0d1b2a 0%,#193b42 70%,#1e504c 100%);border-radius:22px;min-height:242px;display:flex;justify-content:space-between;align-items:center;padding:34px 37px;position:relative;overflow:hidden;color:#fff;box-shadow:0 18px 40px #0b2d3920}.hero:after{content:"";position:absolute;width:330px;height:330px;border-radius:50%;border:1px solid #ffffff20;right:-75px;top:-72px;box-shadow:0 0 0 50px #ffffff08,0 0 0 100px #ffffff06}.hero-copy{position:relative;z-index:1;max-width:490px}.hero .label{display:inline-block;border:1px solid #7bb4a67a;color:#c5f3de;border-radius:20px;padding:7px 11px;font-size:10px;font-weight:800;letter-spacing:1.2px}.hero h2{font-size:clamp(27px,3vw,37px);letter-spacing:-1.3px;line-height:1.18;margin:15px 0 10px}.hero p{color:#c0d3d3;line-height:1.65;margin:0 0 22px;max-width:420px}.hero-art{position:relative;z-index:1;width:215px;height:165px;flex-shrink:0;margin-right:25px}.sheet{width:110px;height:144px;position:absolute;background:#fff;border-radius:12px;box-shadow:0 20px 40px #0003;padding:19px 13px}.sheet.s1{right:46px;top:8px;transform:rotate(13deg);background:#e9f9f1}.sheet.s2{right:75px;top:0;transform:rotate(-14deg)}.sheet .line{height:6px;border-radius:5px;background:#dfe9e8;margin-bottom:10px}.sheet .line.sm{width:50%}.sheet .line.md{width:75%}.sheet .stamp{width:35px;height:35px;border-radius:50%;background:#adf0d0;color:#16775d;display:grid;place-items:center;margin-top:12px;font-size:20px;font-weight:900}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin:20px 0 25px}.stat{background:white;border:1px solid var(--line);padding:21px 23px;border-radius:16px;box-shadow:var(--shadow)}.stat-top{display:flex;justify-content:space-between;align-items:center;color:#8796a3;font-size:12px;font-weight:650}.stat-icon{height:37px;width:37px;border-radius:12px;display:grid;place-items:center;background:#e9f7ef;font-size:18px}.stat-icon.amber{background:#fff3e7}.stat-icon.blue{background:#ebf1ff}.stat-val{font-size:30px;letter-spacing:-1px;font-weight:850;margin-top:8px}.stat-note{color:#8b9aa5;font-size:11px;margin-top:3px}.grid2{display:grid;grid-template-columns:1.3fr .85fr;gap:20px}.card{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);overflow:hidden}.card-pad{padding:23px}.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}.card h3{font-size:17px;letter-spacing:-.4px;margin:0}.textlink{border:0;background:none;color:#237e6b;font-size:12px;font-weight:800}.document-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #edf0f2}.doc-icon{width:43px;height:46px;border-radius:11px;background:#e9f1f6;display:grid;place-items:center;font-size:20px;flex-shrink:0}.doc-icon.pdf{background:#fff0ec}.doc-main{min-width:0;flex:1}.doc-main strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.doc-main small{font-size:11px;color:#92a0aa;display:block;margin-top:5px}.doc-side{text-align:right;flex-shrink:0}.doc-side b{font-size:13px}.tag{display:inline-block;font-size:10px;padding:5px 8px;border-radius:7px;font-weight:800;margin-top:6px}.tag.ok{background:#eaf7ef;color:#287953}.tag.review{background:#fff2e5;color:#b86a20}.tag.unknown{background:#edf1f4;color:#637282}.workflow{display:flex;gap:12px;align-items:center;padding:15px 0;border-top:1px solid #edf0f2}.stepnum{background:#e7f8ef;color:#20745e;font-weight:850;width:33px;height:33px;display:grid;place-items:center;border-radius:10px;flex-shrink:0}.workflow b{display:block;font-size:12px}.workflow small{display:block;color:#93a0a9;margin-top:4px;font-size:11px;line-height:1.5}.upload-area{border:2px dashed #c6d9d4;border-radius:18px;background:#f7fcfa;text-align:center;padding:38px 18px;transition:.2s}.upload-area.drag{border-color:#28a681;background:#eaf9f2}.upload-symbol{height:66px;width:66px;border-radius:20px;background:#e1f4e9;margin:auto;display:grid;place-items:center;font-size:30px}.upload-area h3{font-size:20px;margin:17px 0 8px}.upload-area p{color:#84939e;line-height:1.7;margin:0 0 19px}.upload-area .sub{font-size:11px;margin:12px 0 0;color:#9aa6ae}.form-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.field{width:100%;padding:12px;border:1px solid #dfe6ea;border-radius:10px;background:white;color:var(--text);outline:none}.field:focus{border-color:#7dcab2;box-shadow:0 0 0 3px #7dcab229}.field-label{font-size:11px;font-weight:800;color:#647584;margin-bottom:7px;display:block}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}.filters>*{min-width:130px}.search{flex:1;min-width:190px}.receipt-list{display:grid;gap:11px}.receipt-card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px 17px;display:flex;align-items:center;gap:13px}.receipt-card .doc-icon{width:45px;height:49px}.receipt-card .doc-main strong{font-size:14px}.receipt-meta{color:#91a0aa;font-size:11px;margin-top:6px}.receipt-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}.receipt-amount{font-size:15px;font-weight:850;text-align:right}.smallbtn{background:#f1f6f6;border:1px solid #e3ebec;border-radius:9px;color:#31525a;padding:9px 12px;font-size:12px;font-weight:800}.smallbtn:hover{background:#e7f2f0}.month-head{display:flex;align-items:center;justify-content:space-between;padding:17px 2px 9px;font-weight:850;font-size:13px;color:#415565}.month-head small{color:#9aa7af;font-size:11px;font-weight:650}.empty{padding:35px 20px;text-align:center;color:#8b99a3;border:1px dashed #d8e1e4;border-radius:13px;background:#fff}.security-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.security-item{padding:22px;border-radius:15px;border:1px solid var(--line);background:white}.security-icon{font-size:24px;display:block;margin-bottom:13px}.security-item h3{font-size:14px;margin:0 0 7px}.security-item p{font-size:12px;line-height:1.65;color:#7d8d98;margin:0}.security-item .planned{font-size:10px;color:#ab6d2c;background:#fff4e7;border-radius:6px;padding:5px 7px;display:inline-block;margin-top:12px;font-weight:800}.security-note{border-radius:15px;background:#132b3b;color:white;padding:23px;margin:20px 0}.security-note p{color:#b9ced4;line-height:1.7;margin-bottom:0}.account-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.price{font-size:44px;letter-spacing:-2px;font-weight:850}.price small{font-size:14px;letter-spacing:0;color:#8795a0}.checklist{padding:0;list-style:none}.checklist li{margin:13px 0;color:#566977;display:flex;gap:9px;align-items:start}.checklist li:before{content:"✓";color:#148466;font-weight:900}.modal-bg{position:fixed;inset:0;background:#0b1422a8;z-index:20;display:none;align-items:center;justify-content:center;padding:20px}.modal-bg.open{display:flex}.modal{width:min(100%,510px);background:#fff;border-radius:20px;padding:25px;box-shadow:0 30px 100px #0004;max-height:90vh;overflow:auto}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.modal h2{margin:0;font-size:21px}.close{border:0;background:#edf2f4;border-radius:9px;width:35px;height:35px;font-size:19px}.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-grid .full{grid-column:1/-1}.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:21px}.toast{position:fixed;bottom:28px;right:25px;background:#152e36;color:white;border-radius:11px;padding:13px 18px;box-shadow:0 16px 45px #0002;z-index:50;display:none;max-width:330px;line-height:1.5}.toast.show{display:block}.mobile-nav{display:none}.hidden{display:none!important}.subheading{font-size:15px;margin:22px 0 14px}.muted{color:var(--muted)}.info-box{padding:15px;border-radius:11px;background:#f3f7f8;font-size:12px;line-height:1.65;color:#697d89;margin-top:15px}.two-actions{display:flex;gap:10px;flex-wrap:wrap}.section{display:none}.section.active{display:block}.demo-chip{background:#eaf0f5;color:#607889;font-size:10px;padding:6px 9px;border-radius:7px;font-weight:800}.upload-history{margin-top:22px}.legal{font-size:11px;color:#97a4ac;line-height:1.6;margin-top:23px}
 @media(max-width:1050px){.sidebar{width:215px}.hero-art{margin-right:0}.grid2{grid-template-columns:1fr}.hero{padding:29px}.hero-art{transform:scale(.82);transform-origin:right center}}@media(max-width:760px){.sidebar{display:none}.topbar{height:67px;padding:0 20px}.content{padding:23px 16px 100px}.hero{min-height:0;padding:28px 23px}.hero-art{display:none}.hero h2{font-size:29px}.stats{gap:9px}.stat{padding:14px 12px;border-radius:13px}.stat-val{font-size:25px}.stat-top{font-size:10px;align-items:start;gap:5px}.stat-icon{width:28px;height:28px;font-size:14px}.stat-note{font-size:10px}.title-row{align-items:start}.title-row .primary{font-size:11px;padding:11px}.page-title{font-size:28px}.security-grid,.account-grid{grid-template-columns:1fr}.receipt-card{flex-wrap:wrap}.receipt-actions{margin-left:auto}.mobile-nav{display:grid;position:fixed;bottom:0;left:0;right:0;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding:8px 3px calc(9px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -10px 30px #102b3a0d}.mobile-nav button{border:0;background:none;color:#92a1ac;font-size:10px;font-weight:800;display:flex;align-items:center;flex-direction:column;gap:5px;padding:5px 0}.mobile-nav button span{font-size:19px}.mobile-nav button.active{color:#176e5c}.top-right .status-pill{font-size:10px;padding:7px 9px}.breadcrumb{font-size:11px}.notice{font-size:11px}.modal-grid{grid-template-columns:1fr}.modal-grid .full{grid-column:1}.toast{bottom:92px;right:14px;left:14px;max-width:none}.filters>*{min-width:0}.filters .search{min-width:100%;flex:1 1 100%}.filters select{flex:1}.card-pad{padding:18px}}
@@ -74,7 +74,7 @@
 <details><summary>Buchungen mit Datum und Gegenkonto anzeigen</summary><ol id="mgsVerifiedCashRows"></ol></details>
 <div class="transfer-buttons"><button class="primary" id="mgsVerifiedCashSave" type="button">TRANSFER.CSV herunterladen</button></div>
 </section>
-<div class="filters" id="filters"><input id="search" aria-label="Firma, Datei oder Rechnungsnummer suchen" class="field search" type="search" placeholder="⌕  Beleg oder Firma suchen ..."><select id="monthFilter" aria-label="Monat filtern" class="field"><option value="all">Alle Monate</option></select><select id="payFilter" aria-label="Zahlungsart filtern" class="field"><option value="all">Alle Zahlungsarten</option><option value="Kasse">Kasse · Bar</option><option value="Bank">Bank</option><option value="Ungeklärt">Ungeklärt</option></select></div><div class="info-box" style="margin-bottom:19px">Die Übersicht sortiert nach <b>Belegdatum (neueste zuerst)</b>. Fehlt ein Datum, erscheint der Beleg unter <b>„Noch zu prüfen“</b>. „Bank“ bedeutet hier nur eine eingetragene Zahlungsart, <b>keinen geprüften Bankabgleich</b>.</div><div class="filters"><select id="yearFilter" class="field" aria-label="Jahr filtern"><option value="all">Alle Jahre</option></select><select id="statusFilter" class="field" aria-label="Bearbeitungsstand filtern"><option value="all">Alle Belege</option><option value="ready">Sortiert</option><option value="review">Prüfung nötig</option></select></div><div class="card card-pad" style="margin:12px 0"><h3>Belegdaten erkennen</h3><p>PDFs werden nach dem Hochladen automatisch ausgelesen. Sammel-PDFs werden in einem Vorgang verarbeitet. Die Gesamtanzeige zeigt den Fortschritt der PDF. Unsichere Ergebnisse bleiben zur Prüfung offen.</p><button class="primary" id="mgsRecognizeAll">Ausgewählte Belege automatisch auslesen</button><button class="secondary mgs-cancel-scan" id="mgsCancelProcessing" hidden>Abbrechen &amp; aktuellen Upload entfernen</button><progress id="mgsRecognitionProgress" class="mgs-recognition-progress" aria-label="Fortschritt der Belegerkennung" max="100" value="0" hidden></progress><p id="mgsRecognitionStatus" role="status" aria-live="polite">Belege hochladen oder Musterbelege hinzufügen.</p></div><p id="resultCount" class="muted" role="status"></p><div id="groupedDocs"></div></section>
+<div id="mgsOcrList"><div class="filters" id="filters"><input id="search" aria-label="Firma, Datei oder Rechnungsnummer suchen" class="field search" type="search" placeholder="⌕  Beleg oder Firma suchen ..."><select id="monthFilter" aria-label="Monat filtern" class="field"><option value="all">Alle Monate</option></select><select id="payFilter" aria-label="Zahlungsart filtern" class="field"><option value="all">Alle Zahlungsarten</option><option value="Kasse">Kasse · Bar</option><option value="Bank">Bank</option><option value="Ungeklärt">Ungeklärt</option></select></div><div class="info-box" style="margin-bottom:19px">Die Übersicht sortiert nach <b>Belegdatum (neueste zuerst)</b>. Fehlt ein Datum, erscheint der Beleg unter <b>„Noch zu prüfen“</b>. „Bank“ bedeutet hier nur eine eingetragene Zahlungsart, <b>keinen geprüften Bankabgleich</b>.</div><div class="filters"><select id="yearFilter" class="field" aria-label="Jahr filtern"><option value="all">Alle Jahre</option></select><select id="statusFilter" class="field" aria-label="Bearbeitungsstand filtern"><option value="all">Alle Belege</option><option value="ready">Sortiert</option><option value="review">Prüfung nötig</option></select></div><div class="card card-pad" style="margin:12px 0"><h3>Belegdaten erkennen</h3><p>PDFs werden nach dem Hochladen automatisch ausgelesen. Sammel-PDFs werden in einem Vorgang verarbeitet. Die Gesamtanzeige zeigt den Fortschritt der PDF. Unsichere Ergebnisse bleiben zur Prüfung offen.</p><button class="primary" id="mgsRecognizeAll">Ausgewählte Belege automatisch auslesen</button><button class="secondary mgs-cancel-scan" id="mgsCancelProcessing" hidden>Abbrechen &amp; aktuellen Upload entfernen</button><progress id="mgsRecognitionProgress" class="mgs-recognition-progress" aria-label="Fortschritt der Belegerkennung" max="100" value="0" hidden></progress><p class="muted" id="mgsPdfReviewVersion">PDF-Prüfung v3</p><p id="mgsRecognitionStatus" role="status" aria-live="polite">Belege hochladen oder Musterbelege hinzufügen.</p></div><p id="resultCount" class="muted" role="status"></p><div id="groupedDocs"></div></div></section>
 <section id="security" class="section"><div class="title-row"><div><div class="eyebrow">DATENSCHUTZ HAT PRIORITÄT</div><h1 class="page-title">Sicherheit bei MGS</h1><p class="subtitle">Diese Schutzmaßnahmen sind verbindliche Anforderungen für die spätere Online-App.</p></div></div><div class="security-note"><div style="font-size:26px;margin-bottom:9px">♢</div><h2 style="margin:0;font-size:21px">Deine Unterlagen gehören dir.</h2><p>Jede Firma erhält ihren eigenen geschützten Bereich. Andere Kunden dürfen weder Rechnungen noch Metadaten sehen. <b style="color:var(--text)">Die folgenden Funktionen sind in dieser Designvorschau noch nicht technisch umgesetzt.</b></p></div><div class="security-grid"><div class="security-item"><span class="security-icon">🔐</span><h3>Sichere Anmeldung</h3><p>Persönliche Konten, starke Passwörter, optional Zwei-Faktor-Anmeldung und sichere Sitzungsverwaltung.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🏢</span><h3>Strikte Kundentrennung</h3><p>Jede Firma sieht nur ihre Daten. Zugriffsrechte werden serverseitig und für jede Datei geprüft.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🔒</span><h3>Verschlüsselte Daten</h3><p>HTTPS bei der Übertragung sowie geschützte, verschlüsselte Speicherung mit kontrolliertem Zugriff.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🇪🇺</span><h3>DSGVO &amp; Auftragsverarbeitung</h3><p>Geeignete Hosting-Region, AV-Verträge, Datenschutzhinweise, Lösch- und Auskunftsprozesse.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🗂️</span><h3>GoBD-gerechte Belegablage</h3><p>Originaldateien aufbewahren, Änderungen protokollieren, nachvollziehbare Versionen und regelkonforme Archivierung.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">☁️</span><h3>Backups &amp; Wiederherstellung</h3><p>Regelmäßige verschlüsselte Sicherungen, Wiederherstellungstests und geregelte Aufbewahrungsfristen.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div></div><p class="legal">Hinweis: GoBD- und DSGVO-Konformität entstehen nicht allein durch eine Oberfläche. Sie müssen bei Entwicklung, Hosting, Verträgen, Berechtigungen, Betrieb und Dokumentation nachgewiesen bzw. umgesetzt werden.</p></section>
 <section id="subscription" class="section" aria-labelledby="subscriptionTitle">
 <div class="title-row"><div><h1 class="page-title" id="subscriptionTitle">Mein Abo</h1><p class="subtitle">Kostenloser Test. Pro Profil ist ein Tarif aktiv.</p></div><button class="primary" data-go="account">Zu den Tarifen</button></div>
@@ -239,6 +239,7 @@ function mgsOcrDigits(value){
 function mgsReceiptDate(lines){
   const candidates=[];
   lines.forEach((line,index)=>{
+    if(/druckdat|druckzeit|\b(?:fällig|faellig|zahlbar bis|lieferdatum|leistungsdatum)\b/i.test(line))return;
     const clean=mgsOcrDigits(line).replace(/(?<=\d)[Il|!]/g,'1');
     const labelled=/\b(belegdatum|rechnungsdatum|datum|date)\b/i.test(clean),priority=index<12?index:(labelled?20+index:100+index);
     let m;
@@ -297,7 +298,7 @@ function mgsReceiptAmount(lines){
       else if(veryStrong.test(nearby))score+=125;
       else if(strong.test(line))score+=95;
       else if(strong.test(nearby))score+=85;
-      if(bad.test(line))score-=160;
+      if(bad.test(line)||/saldo|bar[- ]*bewegung|kassenbestand|einzahl|auszahl|übertrag|uebertrag/i.test(line))score-=160;
       if(/%/.test(line)&&!veryStrong.test(line))score-=70;
       if(/\b(bar|cash|ec|karte)\b/i.test(line)&&!/(total|summe|gesamt)/i.test(line))score-=25;
       candidates.push({value,score,index});
@@ -308,11 +309,28 @@ function mgsReceiptAmount(lines){
   const top=ranked[0],other=ranked.find(x=>x!==top&&x.score===top.score&&Math.abs(x.value-top.value)>.009);
   return {amount:top.value,ambiguous:Boolean(other)};
 }
+function mgsReadCashReportSales(lines) {
+  const values=pattern=>new Set(lines.flatMap(line=>{
+    const label=pattern.exec(line);
+    if(!label)return [];
+    const amount=line.slice(label.index+label[0].length).match(/^\s*[:=]?\s*((?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\s*\d{2})(?!\d)/)?.[1];
+    const value=mgsReadAmount(amount);
+    return value>0&&value<=500000?[value]:[];
+  }));
+  const gross=values(/\b(?:summe\s+)?brutto\b/i);
+  const sales=values(/\bverkauf\b/i);
+  const taxRate=values(/^\s*(?:davon\s+)?MwSt\s*1\b/i);
+  const corroborated=new Set([...gross].filter(v=>sales.has(v)||taxRate.has(v)));
+  for(const v of sales)if(taxRate.has(v))corroborated.add(v);
+  return corroborated.size===1?[...corroborated][0]:null;
+}
 function mgsParseReceipt(text){
   const lines=String(text||'').replace(/[\u2013\u2014]/g,'-').split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
   const joined=lines.join('\n'),result={},date=mgsReceiptDate(lines);
   if(date&&mgsDateSerial(date)!==null)result.date=date;
-  const parsedAmount=mgsReceiptAmount(lines);if(parsedAmount.amount!=null)result.amount=parsedAmount.amount;if(parsedAmount.ambiguous)result.amountAmbiguous=true;
+  const structured=mgsStructuredCashReport(joined);
+  const reportValue=structured?mgsReadCashReportSales(lines):null;
+  const parsedAmount=structured?{amount:reportValue,ambiguous:reportValue===null}:mgsReceiptAmount(lines);if(parsedAmount.amount!=null)result.amount=parsedAmount.amount;if(parsedAmount.ambiguous)result.amountAmbiguous=true;
   const money='(-?(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\s*\\d{2})',amt=new RegExp(money,'g');
   const taxLines=lines.filter(l=>/\b(ust\.?|mwst\.?|umsatzsteuer|mehrwertsteuer|vat)\b/i.test(l));
   for(const line of taxLines){const matches=[...line.matchAll(amt)];if(matches.length&&!/%\s*$/.test(line)){const value=mgsReadAmount(matches[matches.length-1][1]);if(value!=null&&value!==(result.amount??null)){result.vat=value;break;}}}
@@ -328,12 +346,13 @@ function mgsParseReceipt(text){
     const hint=/\b(gmbh|ug|ag|kg|ohg|e\.\s*k\.|mbh|restaurant|bäckerei|baeckerei|apotheke|markt|handel|service|shop|tankstelle|cafe|café)\b/i;
     const pool=lines.slice(0,12).map((line,index)=>({line,index,score:(hint.test(line)?5:0)+(index<4?3:0)+(line.length>=4&&line.length<=60?2:0)-(skip.test(line)?10:0)-(/^\d|[€@]|\d{2}[.\/-]\d{2}/.test(line)?5:0)}));
     const best=pool.filter(x=>x.score>0&&/[a-zäöüß]/i.test(x.line)).sort((a,b)=>b.score-a.score||a.index-b.index)[0];
-    if(best)result.name=best.line.replace(/^[^a-zäöüß]+/i,'').slice(0,100);
+    if(best&&hint.test(best.line)&&/[a-zäöüß]{3}/i.test(best.line)&&!skip.test(best.line))
+      result.name=best.line.replace(/^[^a-zäöüß]+/i,'').slice(0,100);
   }
   if(/kassenbon|kassenbeleg|quittung/i.test(joined))result.kind='Kassenbon';else if(/rechnung|invoice/i.test(joined))result.kind='Rechnung';
   const allocations=mgsAccountAllocations(lines);if(allocations.length)result.accountAllocations=allocations;
   const accountHint=mgsAccountHint(lines);if(accountHint)result.accountHint=accountHint;
-  return result;
+  return mgsApplyReceiptEvidence(result,joined);
 }
 function mgsBatchHints(filename){
   const raw=String(filename||'').replace(/\.[^.]+$/,' '),compact=raw.replace(/\D/g,'');
@@ -360,6 +379,102 @@ function mgsCashReportText(text) {
   return signs.filter(sign => sign.test(value)).length >= 3;
 }
 
+function mgsRecognitionDateAdd(date, days) {
+  const ms=Date.parse(date+'T12:00:00Z');
+  return Number.isFinite(ms)?new Date(ms+days*86400000).toISOString().slice(0,10):'';
+}
+function mgsCashReportDate(text, year='', month='') {
+  const segments=String(text||'').split(/\n(?:--- MGS Zusatzlesung ---)\n/g);
+  const primary=segments[0].split(/\r?\n/).filter(Boolean).slice(0,20).join(' ');
+  const headers=[primary,...segments.slice(1).map(s=>s.split(/\r?\n/).filter(Boolean).slice(0,17).join(' '))];
+  const present = new Set(), proposals = new Set();
+  const inPeriod = date => !!date && (!year || date.slice(0,4)===year) &&
+    (!month || date.slice(5,7)===month);
+  for (const header of headers) {
+    const clean = header.split(/druckda/i)[0].replace(/[–—]/g,'-');
+    const printed=[...clean.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,]\s*(20\d{2})\s+(\d{2})\s*[:; .]\s*(\d{2})\s*[:; .]\s*(\d{2})\b/g)];
+    const values=printed.map(x=>({date:mgsValidDate(x[3],x[2],x[1]),year:x[3],m:x[2],d:x[1],h:x[4],m1:x[5],s:x[6]}));
+    for (let i=0;i<values.length-1;i++) {
+      const first=values[i], next=values[i+1];
+      if (inPeriod(first.date) && mgsRecognitionDateAdd(first.date,1)===next.date &&
+          first.h==='06' && first.m1==='00' && next.h==='05' && next.m1==='59') present.add(first.date);
+      if (year && month && first.m.padStart(2,'0')===month) {
+        const byMonth=mgsValidDate(year,first.m,first.d);
+        if (!byMonth) continue;
+        const dayAfter=mgsRecognitionDateAdd(byMonth,1);
+        if (Number(next.d)===Number(dayAfter.slice(8,10)) && Number(next.m)===Number(dayAfter.slice(5,7))) {
+          proposals.add(byMonth);
+        }
+      }
+    }
+  }
+  if(present.size===1 && (!proposals.size || proposals.has([...present][0]))) {
+    return {date:[...present][0],verified:true};
+  }
+  if(!present.size && proposals.size===1) return {date:[...proposals][0],verified:false};
+  return {date:'',verified:false};
+}
+
+
+function mgsStructuredCashReport(text) {
+  if (/k[aä]s{1,2}enb[eo]r[ie]?\s*[ic]?[ct]h?t/i.test(text)) return true;
+  return /\b(?:bar|[b8][a4]r)[- ]*(?:saldo|bewegung|starts[aä]ld|ends[aä]ld)/i.test(text) &&
+    /\b(?:verkauf|kellner|zahlungsarten)\b/i.test(text);
+}
+
+function mgsApplyReceiptEvidence(guess,text,hints={}) {
+  if (mgsStructuredCashReport(text)||hints.cashReport) {
+    const lines=String(text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    const sales=mgsReadCashReportSales(lines);
+    if(sales===null)delete guess.amount;
+    else {guess.amount=sales;delete guess.amountAmbiguous;}
+    const report=mgsCashReportDate(text,hints.year,hints.month);
+    guess.kind='Kassenbericht';
+    guess.name=hints.name&&hints.name!=='Beleg'?hints.name+' · Kassenbericht':'Kassenbericht';
+    delete guess.vat;
+    delete guess.invoiceNumber;
+    delete guess.accountHint;
+    delete guess.accountAllocations;
+    guess.date=report.verified?report.date:'';
+    guess.needsReview=true;
+  } else {
+    if (guess.date && ((hints.year && guess.date.slice(0,4)!==hints.year) ||
+                       (hints.month && guess.date.slice(5,7)!==hints.month))) {
+      guess.date='';
+      guess.needsReview=true;
+    }
+  }
+  if(guess.amountAmbiguous)delete guess.amount;
+  return guess;
+}
+
+function mgsRecheckSavedPdfReceipts(items) {
+  for (const d of items) {
+    if (d.sample||d.testFixture||d.history?.length||!d.extractedText||
+        !(d.batchPage||/\.pdf$/i.test(d.file||''))) continue;
+    const batch=mgsBatchHints(d.batchName||d.file||'');
+    const hints={name:batch.name,year:d.batchYear||batch.year,month:d.batchMonth||batch.month,
+      cashReport:(d.uploadAccount||d.payment)==='Kasse'&&
+        (d.kind==='Kassenbericht'||d.batchTallSlip||d.kind==='Tagesabschluss'&&mgsCashReportText(d.extractedText))};
+    const guess=mgsApplyReceiptEvidence(mgsParseReceipt(d.extractedText),d.extractedText,hints);
+    // Older versions also used "Tagesabschluss" as a default for unclassified pages.
+    if(d.batchPage&&d.kind==='Tagesabschluss'&&(d.uploadAccount||d.payment)==='Kasse'&&guess.kind!=='Kassenbericht'&&!guess.name){
+      guess.date='';
+      delete guess.amount;
+      delete guess.vat;
+      guess.needsReview=true;
+    }
+    d.date=guess.date||'';
+    d.amount=guess.amount??null;
+    d.vat=guess.vat??null;
+    d.invoiceNumber=guess.invoiceNumber||'';
+    d.accountHint=guess.accountHint||'';
+    d.accountAllocations=guess.accountAllocations||[];
+    d.name=guess.name||d.file||'Beleg';
+    d.kind=guess.kind||'PDF-Beleg';
+    d.needsReview=Boolean(guess.needsReview||!guess.date||guess.amount==null||!guess.name||!['Kasse','Bank'].includes(d.payment));
+  }
+}
 let mgsPdfLib=null,mgsOCRWorkers=[],mgsOCRScriptPromise=null,mgsScanBusy=false,mgsScanAbortRequested=false,mgsActiveScanBatch='';
 const mgsAsset=(p)=>new URL('./assets/'+p,location.href).href;
 function mgsScanStatus(message){$('mgsRecognitionStatus').textContent=message;}
@@ -534,8 +649,8 @@ async function mgsSplitPdf(d,item){
         }
         const parts=split||[{canvas,text,guess:mgsParseReceipt(text),part:0}],results=[];
         for(const part of parts){
-          const guess=part.guess,hintedDate=mgsHintedDate(part.text,hints),outsideBatch=Boolean(guess.date&&hints.year&&hints.month&&(guess.date.slice(0,4)!==hints.year||guess.date.slice(5,7)!==hints.month));if(!guess.date||outsideBatch)guess.date=hintedDate||'';
-          const suffix=part.part?'_Beleg_'+part.part:'',blob=await mgsCanvasPdf(part.canvas),filename=mgsSafePart(hints.name,'Beleg')+'_Seite_'+String(n).padStart(3,'0')+suffix+'.pdf',file=new File([blob],filename,{type:'application/pdf'}),name=guess.name||(hints.name!=='Beleg'?hints.name:'Beleg'),payment=d.uploadAccount||guess.payment||hints.payment,needsReview=Boolean(guess.amountAmbiguous)||!(guess.date&&guess.amount!=null&&name&&payment!=='Ungeklärt');
+          const guess=mgsApplyReceiptEvidence(part.guess,part.text,{...hints,cashReport:tallSlip&&(d.uploadAccount||hints.payment)==='Kasse'});
+          const suffix=part.part?'_Beleg_'+part.part:'',blob=await mgsCanvasPdf(part.canvas),filename=mgsSafePart(hints.name,'Beleg')+'_Seite_'+String(n).padStart(3,'0')+suffix+'.pdf',file=new File([blob],filename,{type:'application/pdf'}),name=guess.name||filename,payment=d.uploadAccount||guess.payment||hints.payment,needsReview=Boolean(guess.needsReview||guess.amountAmbiguous)||!(guess.date&&guess.amount!=null&&guess.name&&payment!=='Ungeklärt');
           results.push({n,part:part.part,file,filename,name,payment,needsReview,guess,text:part.text,tallSlip});
           if(part.canvas!==canvas){part.canvas.width=1;part.canvas.height=1;}
         }
@@ -557,7 +672,7 @@ async function mgsSplitPdf(d,item){
     }
     mgsScanStatus('Alle '+pdf.numPages+' Seiten gelesen. Die Belege werden gemeinsam gespeichert …');
     if(pdf.numPages===1&&created.length===1&&!created[0].part){
-      const result=created[0],guess=result.guess;d.date=guess.date||d.date;d.amount=guess.amount??d.amount;d.vat=guess.vat??d.vat;d.invoiceNumber=guess.invoiceNumber||d.invoiceNumber;d.payment=result.payment||d.payment;d.kind=guess.kind||d.kind;d.accountHint=guess.accountHint||d.accountHint;d.accountAllocations=guess.accountAllocations||d.accountAllocations||[];d.name=result.name||d.name;d.needsReview=result.needsReview;d.extractedText=result.text.slice(0,16000);d.batchYear=d.batchYear||hints.year;d.batchMonth=d.batchMonth||hints.month;d.batchName=d.batchName||hints.name;return {pages:1,review:result.needsReview?1:0,updated:true};
+      const result=created[0],guess=result.guess;if(d.history?.length)return {pages:1,review:d.needsReview?1:0,updated:true};d.date=guess.date||'';d.amount=guess.amount??null;d.vat=guess.vat??null;d.invoiceNumber=guess.invoiceNumber||'';d.payment=result.payment||d.payment;d.kind=guess.kind||d.kind;d.accountHint=guess.accountHint||'';d.accountAllocations=guess.accountAllocations||[];d.name=result.name||d.name;d.needsReview=result.needsReview;d.extractedText=result.text.slice(0,16000);d.batchYear=d.batchYear||hints.year;d.batchMonth=d.batchMonth||hints.month;d.batchName=d.batchName||hints.name;return {pages:1,review:result.needsReview?1:0,updated:true};
     }
     if(demoReceiptCount()+created.length-1-previous.filter(x=>localUploadMonth(x.added)===localUploadMonth(new Date())).length>200)throw Error('Die erkannten Einzelbelege überschreiten das Testkontingent von 200 Belegen. Bitte den Upload in kleinere Gruppen teilen.');
     for(const old of [d,...previous]){const original=originals.get(old.id);if(original?.url)URL.revokeObjectURL(original.url);originals.delete(old.id);}
@@ -594,11 +709,11 @@ async function mgsScan(ids){
         if((replaceAutomatic||!d.date)&&guess.date)d.date=guess.date;if((replaceAutomatic||d.amount==null)&&guess.amount!=null)d.amount=guess.amount;if((replaceAutomatic||d.vat==null)&&guess.vat!=null)d.vat=guess.vat;if(d.uploadAccount)d.payment=d.uploadAccount;else if((replaceAutomatic||d.payment==='Ungeklärt')&&guess.payment)d.payment=guess.payment;if((replaceAutomatic||!d.invoiceNumber)&&guess.invoiceNumber)d.invoiceNumber=guess.invoiceNumber;if(guess.accountHint)d.accountHint=guess.accountHint;if(guess.accountAllocations?.length)d.accountAllocations=guess.accountAllocations;
         const defaultName=d.file.replace(/\.[^.]+$/,'').replace(/[_-]/g,' ');if((d.name===defaultName||/^Beleg\s+\d+/i.test(d.name))&&guess.name)d.name=guess.name;
         if(guess.kind)d.kind=guess.kind;
-        const complete=Boolean(d.date&&d.amount!=null&&d.name&&d.payment!=='Ungeklärt'&&!guess.amountAmbiguous);d.needsReview=original?.mime==='application/pdf'?!complete:true;if(d.needsReview)reviewIds.push(d.id);else autoSorted++;
+        const complete=Boolean(d.date&&d.amount!=null&&d.name&&d.payment!=='Ungeklärt'&&!guess.amountAmbiguous&&!guess.needsReview&&guess.name);d.needsReview=original?.mime==='application/pdf'?!complete:true;if(d.needsReview)reviewIds.push(d.id);else autoSorted++;
         d.extractedText=text.slice(0,16000);read++;
       }catch(error){if(error?.name==='AbortError')throw error;failed++;d.needsReview=true;errors.push(error?.message||'Datei bitte manuell bearbeiten');mgsScanStatus('Auslesen fehlgeschlagen: '+errors[errors.length-1]);}finally{done++;}
     }
-    const saved=await mgsPersist();render();mgsScanProgress(candidates.length,candidates.length);mgsScanStatus(autoSorted+' Beleg(e) automatisch sortiert. '+(reviewCount+reviewIds.length+failed)+' Beleg(e) benötigen noch Angaben.'+(failed?' '+failed+' Datei(en) konnten nicht verarbeitet werden: '+errors[0]:'')+(!saved?' Bitte Belege als ZIP sichern, da der lokale Speicher nicht verfügbar ist.':''));page('documents');
+    const saved=await mgsPersist();render();mgsScanProgress(candidates.length,candidates.length);mgsScanStatus(autoSorted+' Beleg(e) mit vollständigen Vorschlägen. '+(reviewCount+reviewIds.length+failed)+' Beleg(e) benötigen noch Angaben.'+(failed?' '+failed+' Datei(en) konnten nicht verarbeitet werden: '+errors[0]:'')+(!saved?' Bitte Belege als ZIP sichern, da der lokale Speicher nicht verfügbar ist.':''));page('documents');
     if(reviewIds.length===1&&candidates.length===1&&confirm('Bei diesem Beleg fehlen noch Angaben. Möchtest du ihn jetzt prüfen?'))openEdit(reviewIds[0]);
   }catch(error){if(error?.name==='AbortError'){aborted=true;mgsScanStatus('Erkennung abgebrochen. Der aktuelle Upload wird entfernt, damit du neu starten kannst.');}else throw error;
   }finally{for(const entry of mgsOCRWorkers){try{const worker=await entry;await worker?.terminate();}catch{}}mgsOCRWorkers=[];mgsScanBusy=false;$('mgsRecognizeAll').disabled=false;mgsShowCancel(false);mgsUpdateDeleteControls();if(aborted)await mgsDeleteReceipts({scope:'batch',batch:mgsActiveScanBatch},true);mgsActiveScanBatch='';}
@@ -716,8 +831,13 @@ function mgsTransferBusinessDate(d){
   return date;
 }
 function mgsTransferHydrateDoc(d){
-  const parsed=mgsParseReceipt(d.extractedText||''),automatic=Boolean(d.batchPage&&!d.history?.length);
-  if(parsed.date&&(automatic||!d.date))d.date=parsed.date;if(parsed.amount!=null&&!parsed.amountAmbiguous&&(automatic||d.amount==null))d.amount=parsed.amount;
+  const source=d.extractedText||'',automatic=Boolean(d.batchPage&&!d.history?.length);
+  const parsed=mgsApplyReceiptEvidence(mgsParseReceipt(source),source,{year:d.batchYear,month:d.batchMonth,name:d.batchName,cashReport:d.payment==='Kasse'&&(d.kind==='Kassenbericht'||d.batchTallSlip)});
+  if(automatic&&parsed.needsReview){d.date=parsed.date||'';d.amount=parsed.amount??null;}
+  else {
+    if(parsed.date&&(automatic||!d.date))d.date=parsed.date;
+    if(parsed.amount!=null&&!parsed.amountAmbiguous&&(automatic||d.amount==null))d.amount=parsed.amount;
+  }
   if(parsed.vat!=null&&(automatic||d.vat==null))d.vat=parsed.vat;if(parsed.invoiceNumber&&(automatic||!d.invoiceNumber))d.invoiceNumber=parsed.invoiceNumber;
   if(d.uploadAccount)d.payment=d.uploadAccount;else if(parsed.payment&&(automatic||!['Kasse','Bank'].includes(d.payment)))d.payment=parsed.payment;if(parsed.kind&&(automatic||!d.kind))d.kind=parsed.kind;
   if(parsed.accountHint)d.accountHint=parsed.accountHint;if(parsed.accountAllocations?.length)d.accountAllocations=parsed.accountAllocations;
@@ -771,45 +891,6 @@ function mgsCashLineAmount(lines, pattern, {positive = false} = {}) {
     if (number !== null && Math.abs(number) < 500000) values.add(positive ? Math.abs(number) : number);
   }
   return values.size === 1 ? [...values][0] : null;
-}
-
-function mgsCashReportDate(text, year='', month='') {
-  const segments=String(text||'').split(/\n(?:--- MGS Zusatzlesung ---)\n/g);
-  const primary=segments[0].split(/\r?\n/).filter(Boolean).slice(0,20).join(' ');
-  const headers=[primary,...segments.slice(1).map(s=>s.split(/\r?\n/).filter(Boolean).slice(0,17).join(' '))];
-  const present = new Set(), proposals = new Set();
-  const inPeriod = date => !!date && (!year || date.slice(0,4)===year) &&
-    (!month || date.slice(5,7)===month);
-  for (const header of headers) {
-    const clean = header.split(/druckda/i)[0].replace(/[–—]/g,'-');
-    const printed=[...clean.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,]\s*(20\d{2})\s+(\d{2})\s*[:; .]\s*(\d{2})\s*[:; .]\s*(\d{2})\b/g)];
-    const values=printed.map(x=>({date:mgsValidDate(x[3],x[2],x[1]),year:x[3],m:x[2],d:x[1],h:x[4],m1:x[5],s:x[6]}));
-    for (const value of values) {
-      // The report closes the morning after its business day.
-      if (value.date && value.h==='05' && value.m1==='59' && Number(value.s)<60) {
-        const previous = mgsTransferDateAdd(value.date,-1);
-        if (inPeriod(previous)) present.add(previous);
-      }
-    }
-    for (let i=0;i<values.length-1;i++) {
-      const first=values[i], next=values[i+1];
-      if (inPeriod(first.date) && mgsTransferDateGap(first.date,next.date)===1 &&
-          first.h==='06' && next.h==='05') present.add(first.date);
-      if (year && month && first.m.padStart(2,'0')===month) {
-        const byMonth=mgsValidDate(year,first.m,first.d);
-        if (!byMonth) continue;
-        const dayAfter=mgsTransferDateAdd(byMonth,1);
-        if (Number(next.d)===Number(dayAfter.slice(8,10)) && Number(next.m)===Number(dayAfter.slice(5,7))) {
-          proposals.add(byMonth);
-        }
-      }
-    }
-  }
-  if(present.size===1 && (!proposals.size || proposals.has([...present][0]))) {
-    return {date:[...present][0],verified:true};
-  }
-  if(!present.size && proposals.size===1) return {date:[...proposals][0],verified:false};
-  return {date:'',verified:false};
 }
 
 function mgsFaehrhausReport(d) {
@@ -895,6 +976,11 @@ function mgsFaehrhausCashRows(d) {
 }
 function mgsTransferRowsForDoc(d){
   if(mgsIsFaehrhausCash(d))return mgsFaehrhausCashRows(d);
+  if(!d.history?.length&&mgsStructuredCashReport(d.extractedText||'')) {
+    return [mgsTransferNewRow(d,d.amount==null,{date:d.date||'',direction:'in',
+      comment:'Kassenbericht prüfen',ggkto:'',noDefaultAccount:true,
+      reviewReason:'Berichtsdatum, Umsatz und weitere Kassenbewegungen mit dem Original abgleichen.'})];
+  }
   if(mgsTransferIsReport(d)&&Number(d.amount)>0){
     const split=mgsTransferSalesSplit(d.extractedText,d.amount),rows=[];
     if(split){
@@ -1038,6 +1124,7 @@ async function mgsReadVerifiedCashPdf(file) {
 
 function mgsCloseVerifiedCash() {
   mgsVerifiedCash=null;
+  $('documents').removeAttribute('data-verified-stack');
   $('mgsVerifiedCashPanel').hidden=true;
   $('mgsVerifiedCashStatus').textContent='';
   $('mgsVerifiedCashRows').replaceChildren();
@@ -1078,6 +1165,7 @@ async function mgsOpenVerifiedCash(file) {
       ' · '+batch.rows.length+' Buchungen · '+batch.reportCount+' Kassenberichte. Kassenbestand '+
       mgsTransferAmount(batch.opening)+' € → '+mgsTransferAmount(batch.closing)+' €.';
     mgsVerifiedCash=batch;
+    $('documents').setAttribute('data-verified-stack','');
     $('mgsVerifiedCashPanel').hidden=false;
     $('mgsVerifiedCashPanel').scrollIntoView({behavior:'smooth',block:'start'});
     $('mgsExportStatus').textContent='';
@@ -1388,6 +1476,15 @@ async function filesIntoPrivateStorage(files,uploadPayment=mgsSelectedUploadAcco
 
 async function filesIn(files){
 if(!mgsRequirePlan('basis'))return;
+const verified=files.filter(file=>/(?:^|[_ -])gepr(?:ue|ü)ft\.pdf$/i.test(file.name));
+if(verified.length){
+  $('fileInput').value='';
+  if(files.length!==1){toast('Bitte das geprüfte Kassen-PDF einzeln auswählen.');return;}
+  if(!mgsRequirePlan('datev'))return;
+  page('documents');
+  await mgsOpenVerifiedCash(verified[0]);
+  return;
+}
 const uploadPayment=mgsSelectedUploadAccount();
 if(!uploadPayment){toast('Bitte zuerst Kasse 1000 oder Bank 1200 wählen.');return;}
 if(persistentMode)return filesIntoPrivateStorage(files,uploadPayment);
@@ -1633,6 +1730,7 @@ async function mgsCustomerInit(){
       mgsLoadTestTariff(mgsCustomer);
       seq=Math.max(100,Number(state.seq)||100);
       docs=Array.isArray(state.docs)?state.docs:[];
+      mgsRecheckSavedPdfReceipts(docs);
       for(const o of state.files||[]){
         if(o.file instanceof Blob){const file=o.file instanceof File?o.file:new File([o.file],docs.find(d=>d.id===o.id)?.file||'Beleg',{type:o.mime});originals.set(o.id,{file,mime:o.mime,url:URL.createObjectURL(file)});}
       }
