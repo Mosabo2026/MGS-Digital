@@ -69,7 +69,12 @@
 <aside class="receipt-quota" data-receipt-quota aria-label="Monatliches Belegkontingent"><div class="quota-heading"><span data-quota-label>Dein Belegkontingent</span><strong data-quota-count>Bis zu 200 / Monat</strong></div><progress data-quota-progress max="200" value="0" aria-label="Verbrauchtes Belegkontingent"></progress><p data-quota-help>Bitte privaten Speicher öffnen, um deinen Verbrauch zu laden.</p></aside><div class="stats"><div class="stat"><div class="stat-top">Meine Belege <span class="stat-icon">▤</span></div><div class="stat-val" id="stat-total">0</div><div class="stat-note">Im Testbestand</div></div><div class="stat"><div class="stat-top">Sortiert <span class="stat-icon blue">✓</span></div><div class="stat-val" id="stat-sorted">0</div><div class="stat-note">Nach Belegdatum</div></div><div class="stat"><div class="stat-top">Prüfung nötig <span class="stat-icon amber">◷</span></div><div class="stat-val" id="stat-review">0</div><div class="stat-note">Datum oder Angaben fehlen</div></div></div>
 <div class="grid2"><div class="card card-pad"><div class="card-head"><h3>Zuletzt hinzugefügt</h3><button class="textlink" data-go="documents">Alle ansehen ↗</button></div><div id="recent"></div></div><div class="card card-pad"><div class="card-head"><h3>So einfach funktioniert MGS</h3><span class="demo-chip">3 SCHRITTE</span></div><div class="workflow"><div class="stepnum">01</div><div><b>Belege hochladen</b><small>PDF-Dateien oder Fotos – auch mehrere auf einmal.</small></div></div><div class="workflow"><div class="stepnum">02</div><div><b>Automatisch erkennen</b><small>MGS liest PDF-Text und Fotos lokal. Prüfe die vorgeschlagenen Angaben.</small></div></div><div class="workflow"><div class="stepnum">03</div><div><b>Ordentlich abgelegt</b><small>Nach Monat, Datum und Bank / Kasse / Ungeklärt.</small></div></div><button class="secondary" style="width:100%;margin-top:12px" data-go="upload">Upload ausprobieren →</button></div></div><div class="plan-teaser"><div><div class="eyebrow" style="margin-bottom:8px">MGS PASST ZU DEINEM ALLTAG</div><h3>Deine Belege. Dein Tempo. Dein Tarif.</h3><p>Ab <strong>19,90 € / Monat zzgl. MwSt.</strong> bei jährlicher Zahlung.<br>Basis 238,80 € · Sortieren 598,80 € · Komplettpaket 1.798,80 € pro Jahr, jeweils zzgl. MwSt. Monatsabos ab 29,90 € zzgl. MwSt.</p></div><button class="secondary" data-go="account">Tarife entdecken ↗</button></div></section>
 <section id="upload" class="section"><div class="title-row"><div><div class="eyebrow">DIGITAL STATT PAPIER</div><h1 class="page-title">Belege hochladen</h1><p class="subtitle">Fotografiere deine Belege oder lade vorhandene PDFs und Fotos hoch.</p></div></div><div class="card card-pad"><fieldset class="info-box" id="mgsUploadAccountChoice" style="margin:0 0 18px"><legend><b>1. Konto für diesen Upload wählen</b></legend><div class="two-actions"><label class="field" style="flex:1;min-width:180px"><input type="radio" name="mgsUploadAccount" value="Kasse"> Kasse 1000</label><label class="field" style="flex:1;min-width:180px"><input type="radio" name="mgsUploadAccount" value="Bank"> Bank 1200</label></div><p id="mgsUploadAccountHint" style="margin:10px 0 0">Bitte zuerst Kasse oder Bank wählen. Danach werden Upload und Kamera freigeschaltet.</p></fieldset><aside class="receipt-quota" data-receipt-quota aria-label="Monatliches Belegkontingent"><div class="quota-heading"><span data-quota-label>Dein Belegkontingent</span><strong data-quota-count>Bis zu 200 / Monat</strong></div><progress data-quota-progress max="200" value="0" aria-label="Verbrauchtes Belegkontingent"></progress><p data-quota-help>Bitte privaten Speicher öffnen, um deinen Verbrauch zu laden.</p></aside><div class="upload-area" id="dropzone"><div class="upload-symbol">⇧</div><h3>2. Belege hochladen oder fotografieren</h3><p>PDFs, JPG, PNG oder WEBP auswählen.<br>Mehrere Belege auf einmal sind möglich.</p><button class="primary" id="chooseFiles" disabled>＋ Dateien auswählen</button> <button class="secondary" id="cameraButton" disabled>📷 Serienkamera öffnen</button><input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple hidden><p class="camera-guide">Erlaube den Kamerazugriff. Tippe für jeden Beleg auf den runden Auslöser und füge alle Fotos gemeinsam hinzu, wenn du fertig bist.</p><p class="sub">Lokaler Test: PDFs bis 60 MB, Fotos bis 15 MB · Sammel-PDFs werden beim Auslesen seitenweise verarbeitet</p></div><section class="photo-queue hidden" id="photoQueue" aria-labelledby="photoQueueTitle"><div class="card-head"><div><div class="eyebrow">DEINE FOTO-SERIE</div><h3 id="photoQueueTitle">Fotos bereit zum Hinzufügen</h3></div><span class="demo-chip">SCHRITT FÜR SCHRITT</span></div><p id="photoQueueHint" class="muted" role="status" aria-live="polite"></p><div id="photoQueueItems" class="photo-queue-grid"></div><div class="two-actions"><button class="secondary" id="nextPhoto">📷 Weitere Belege fotografieren</button><button class="primary mint" id="addPhotos">Alle Fotos hinzufügen</button></div><p class="photo-series-note">Jeden Beleg einzeln, vollständig und gut lesbar fotografieren. In der Vorschau bleiben die Fotos nur in dieser Sitzung erhalten.</p></section><div class="info-box duplicate-scope-note"><b>Hinweis zur aktuellen Duplikatprüfung:</b> Dieselbe Datei wird auch bei anderem Dateinamen erkannt. Ein neues Foto derselben Quittung kann noch als neuer Beleg erscheinen. Die Prüfung anhand erkannter Belegdaten ist noch nicht eingebaut.</div><div id="uploadReport" class="info-box upload-report" role="status" aria-live="polite">Noch keine Dateien hinzugefügt.</div><button class="secondary mgs-cancel-scan" id="mgsCancelUpload" hidden>Abbrechen &amp; aktuellen Upload entfernen</button><div class="info-box"><b>So funktioniert es:</b> Wähle Kasse 1000 oder Bank 1200 für den gesamten Upload. In Sortieren und im Komplettpaket startet zusätzlich die automatische Belegerkennung.</div><div class="two-actions" style="margin-top:17px"><button class="secondary" id="demoButton">✦ Beispielsituation zeigen</button><button class="secondary" data-go="documents">Meine Belege ansehen →</button></div></div><div class="upload-history"><div class="card-head"><h3>Neu hinzugefügte Dateien</h3><span class="demo-chip">LOKALER BESTAND</span></div><div id="newUploads" class="receipt-list"></div></div></section>
-<section id="documents" class="section"><div class="title-row"><div><div class="eyebrow">DEIN DIGITALER ORDNER</div><h1 class="page-title">Meine Belege</h1><p class="subtitle">Chronologisch sortiert und nach Zahlungsart gefiltert.</p></div><button class="primary" data-go="upload">＋ Hochladen</button></div><div class="mgs-receipt-controls" style="margin:0 0 18px"><div class="mgs-delete-picker"><select class="field" id="mgsDeleteScope" aria-label="Zu löschende Belege auswählen"><option value="batch">Aktuellen Upload löschen</option><option value="month">Ausgewählten Monat löschen</option><option value="year">Ausgewähltes Jahr löschen</option><option value="visible">Aktuell gefilterte Belege löschen</option><option value="all">Wirklich alle Belege löschen</option></select><button class="secondary mgs-delete-all" id="mgsDeleteAll" disabled>Ausgewählte Belege löschen</button><p id="mgsDeletePreview">Noch keine Belege ausgewählt.</p></div></div><div class="card card-pad mgs-export-card"><div><h3>Deine Belege herunterladen</h3><p>Originaldateien sortiert nach Jahr, Monat und Zahlungsart sichern. ZIP enthält eine Excel-Datei und CSV-Belegübersicht.</p><p id="mgsExportCount" class="mgs-export-count" aria-live="polite">Noch keine eigenen Originaldateien.</p></div><div class="mgs-export-actions"><button class="primary" id="mgsExportZip" disabled>↓ Belege als ZIP herunterladen</button><button class="secondary" id="mgsExcel">↓ Excel-Tabelle herunterladen</button><button class="secondary" id="mgsTransfer">TRANSFER automatisch vorbereiten</button><button class="secondary" id="mgsTestZip">Test-ZIP mit Excel ausprobieren</button></div><p id="mgsExportStatus" class="mgs-export-status" role="status" aria-live="polite">Tipp: Über die Filter kannst du einzelne Monate herunterladen.</p></div><section id="mgsTransferPanel" class="transfer-panel" hidden><div class="transfer-head"><div><h2>MMS-Buchungsexport</h2><p>TRANSFER.CSV · MMS 1.4 · SKR03</p></div><button class="secondary" id="mgsTransferClose">Schließen</button></div><div class="transfer-fields"><label>Mandant / Firmenname<input class="field" id="mgsTransferCompany" required></label><label>Wirtschaftsjahr<select class="field" id="mgsTransferYear"></select></label><label>Bewegungen<select class="field" id="mgsTransferScope"><option value="all">Kasse und Bank</option><option value="Kasse">Kasse 1000</option><option value="Bank">Bank 1200</option></select></label></div><p class="transfer-note">Firma, handschriftliches oder gedrucktes Datum, Betrag, Richtung, Zahlungsart und vorhandene Kontierungen werden automatisch übernommen. Unlesbare Belege werden orange markiert. Sind alle Angaben vollständig, wird TRANSFER.CSV automatisch erstellt. Wenn weder auf dem Beleg noch in den MGS-Regeln ein Gegenkonto vorliegt, wird automatisch 1792 verwendet.</p><details><summary>Private Mandantenregeln laden (MGS)</summary><p>Nur für die eigene Firma laden, nicht öffentlich bereitstellen.</p><input class="field" id="mgsTransferRules" type="file" accept=".json,application/json"></details><div id="mgsTransferRows"></div><div class="transfer-buttons"><button class="secondary" id="mgsTransferAdd">+ Manuelle Buchung</button><button class="primary" id="mgsTransferSave">Fertige TRANSFER.CSV herunterladen</button></div><p id="mgsTransferStatus" role="status" aria-live="polite"></p></section><div class="filters" id="filters"><input id="search" aria-label="Firma, Datei oder Rechnungsnummer suchen" class="field search" type="search" placeholder="⌕  Beleg oder Firma suchen ..."><select id="monthFilter" aria-label="Monat filtern" class="field"><option value="all">Alle Monate</option></select><select id="payFilter" aria-label="Zahlungsart filtern" class="field"><option value="all">Alle Zahlungsarten</option><option value="Kasse">Kasse · Bar</option><option value="Bank">Bank</option><option value="Ungeklärt">Ungeklärt</option></select></div><div class="info-box" style="margin-bottom:19px">Die Übersicht sortiert nach <b>Belegdatum (neueste zuerst)</b>. Fehlt ein Datum, erscheint der Beleg unter <b>„Noch zu prüfen“</b>. „Bank“ bedeutet hier nur eine eingetragene Zahlungsart, <b>keinen geprüften Bankabgleich</b>.</div><div class="filters"><select id="yearFilter" class="field" aria-label="Jahr filtern"><option value="all">Alle Jahre</option></select><select id="statusFilter" class="field" aria-label="Bearbeitungsstand filtern"><option value="all">Alle Belege</option><option value="ready">Sortiert</option><option value="review">Prüfung nötig</option></select></div><div class="card card-pad" style="margin:12px 0"><h3>Belegdaten erkennen</h3><p>PDFs werden nach dem Hochladen automatisch ausgelesen. Sammel-PDFs werden in einem Vorgang verarbeitet. Die Gesamtanzeige zeigt den Fortschritt der PDF. Unsichere Ergebnisse bleiben zur Prüfung offen.</p><button class="primary" id="mgsRecognizeAll">Ausgewählte Belege automatisch auslesen</button><button class="secondary mgs-cancel-scan" id="mgsCancelProcessing" hidden>Abbrechen &amp; aktuellen Upload entfernen</button><progress id="mgsRecognitionProgress" class="mgs-recognition-progress" aria-label="Fortschritt der Belegerkennung" max="100" value="0" hidden></progress><p id="mgsRecognitionStatus" role="status" aria-live="polite">Belege hochladen oder Musterbelege hinzufügen.</p></div><p id="resultCount" class="muted" role="status"></p><div id="groupedDocs"></div></section>
+<section id="documents" class="section"><div class="title-row"><div><div class="eyebrow">DEIN DIGITALER ORDNER</div><h1 class="page-title">Meine Belege</h1><p class="subtitle">Chronologisch sortiert und nach Zahlungsart gefiltert.</p></div><button class="primary" data-go="upload">＋ Hochladen</button></div><div class="mgs-receipt-controls" style="margin:0 0 18px"><div class="mgs-delete-picker"><select class="field" id="mgsDeleteScope" aria-label="Zu löschende Belege auswählen"><option value="batch">Aktuellen Upload löschen</option><option value="month">Ausgewählten Monat löschen</option><option value="year">Ausgewähltes Jahr löschen</option><option value="visible">Aktuell gefilterte Belege löschen</option><option value="all">Wirklich alle Belege löschen</option></select><button class="secondary mgs-delete-all" id="mgsDeleteAll" disabled>Ausgewählte Belege löschen</button><p id="mgsDeletePreview">Noch keine Belege ausgewählt.</p></div></div><div class="card card-pad mgs-export-card"><div><h3>Deine Belege herunterladen</h3><p>Originaldateien sortiert nach Jahr, Monat und Zahlungsart sichern. ZIP enthält eine Excel-Datei und CSV-Belegübersicht.</p><p id="mgsExportCount" class="mgs-export-count" aria-live="polite">Noch keine eigenen Originaldateien.</p></div><div class="mgs-export-actions"><button class="primary" id="mgsExportZip" disabled>↓ Belege als ZIP herunterladen</button><button class="secondary" id="mgsExcel">↓ Excel-Tabelle herunterladen</button><button class="secondary" id="mgsTransfer">TRANSFER automatisch vorbereiten</button><button class="secondary" id="mgsVerifiedCashPick" type="button" disabled>Geprüftes Kassen-PDF öffnen</button><input id="mgsVerifiedCashPdf" type="file" accept=".pdf,application/pdf" hidden><button class="secondary" id="mgsTestZip">Test-ZIP mit Excel ausprobieren</button></div><p id="mgsExportStatus" class="mgs-export-status" role="status" aria-live="polite">Tipp: Über die Filter kannst du einzelne Monate herunterladen.</p></div><section id="mgsTransferPanel" class="transfer-panel" hidden><div class="transfer-head"><div><h2>MMS-Buchungsexport</h2><p>TRANSFER.CSV · MMS 1.4 · SKR03</p></div><button class="secondary" id="mgsTransferClose">Schließen</button></div><div class="transfer-fields"><label>Mandant / Firmenname<input class="field" id="mgsTransferCompany" required></label><label>Wirtschaftsjahr<select class="field" id="mgsTransferYear"></select></label><label>Bewegungen<select class="field" id="mgsTransferScope"><option value="all">Kasse und Bank</option><option value="Kasse">Kasse 1000</option><option value="Bank">Bank 1200</option></select></label></div><p class="transfer-note">Firma, handschriftliches oder gedrucktes Datum, Betrag, Richtung, Zahlungsart und vorhandene Kontierungen werden automatisch übernommen. Unlesbare Belege werden orange markiert. Sind alle Angaben vollständig, wird TRANSFER.CSV automatisch erstellt. Wenn weder auf dem Beleg noch in den MGS-Regeln ein Gegenkonto vorliegt, wird automatisch 1792 verwendet.</p><details><summary>Private Mandantenregeln laden (MGS)</summary><p>Nur für die eigene Firma laden, nicht öffentlich bereitstellen.</p><input class="field" id="mgsTransferRules" type="file" accept=".json,application/json"></details><div id="mgsTransferRows"></div><div class="transfer-buttons"><button class="secondary" id="mgsTransferAdd">+ Manuelle Buchung</button><button class="primary" id="mgsTransferSave">Fertige TRANSFER.CSV herunterladen</button></div><p id="mgsTransferStatus" role="status" aria-live="polite"></p></section><section id="mgsVerifiedCashPanel" class="transfer-panel" aria-labelledby="mgsVerifiedCashTitle" hidden>
+<div class="transfer-head"><div><h2 id="mgsVerifiedCashTitle">Geprüfter Kassenstapel</h2><p id="mgsVerifiedCashStatus" role="status"></p></div><button class="secondary" id="mgsVerifiedCashClose" type="button">Schließen</button></div>
+<details><summary>Buchungen mit Datum und Gegenkonto anzeigen</summary><ol id="mgsVerifiedCashRows"></ol></details>
+<div class="transfer-buttons"><button class="primary" id="mgsVerifiedCashSave" type="button">TRANSFER.CSV herunterladen</button></div>
+</section>
+<div class="filters" id="filters"><input id="search" aria-label="Firma, Datei oder Rechnungsnummer suchen" class="field search" type="search" placeholder="⌕  Beleg oder Firma suchen ..."><select id="monthFilter" aria-label="Monat filtern" class="field"><option value="all">Alle Monate</option></select><select id="payFilter" aria-label="Zahlungsart filtern" class="field"><option value="all">Alle Zahlungsarten</option><option value="Kasse">Kasse · Bar</option><option value="Bank">Bank</option><option value="Ungeklärt">Ungeklärt</option></select></div><div class="info-box" style="margin-bottom:19px">Die Übersicht sortiert nach <b>Belegdatum (neueste zuerst)</b>. Fehlt ein Datum, erscheint der Beleg unter <b>„Noch zu prüfen“</b>. „Bank“ bedeutet hier nur eine eingetragene Zahlungsart, <b>keinen geprüften Bankabgleich</b>.</div><div class="filters"><select id="yearFilter" class="field" aria-label="Jahr filtern"><option value="all">Alle Jahre</option></select><select id="statusFilter" class="field" aria-label="Bearbeitungsstand filtern"><option value="all">Alle Belege</option><option value="ready">Sortiert</option><option value="review">Prüfung nötig</option></select></div><div class="card card-pad" style="margin:12px 0"><h3>Belegdaten erkennen</h3><p>PDFs werden nach dem Hochladen automatisch ausgelesen. Sammel-PDFs werden in einem Vorgang verarbeitet. Die Gesamtanzeige zeigt den Fortschritt der PDF. Unsichere Ergebnisse bleiben zur Prüfung offen.</p><button class="primary" id="mgsRecognizeAll">Ausgewählte Belege automatisch auslesen</button><button class="secondary mgs-cancel-scan" id="mgsCancelProcessing" hidden>Abbrechen &amp; aktuellen Upload entfernen</button><progress id="mgsRecognitionProgress" class="mgs-recognition-progress" aria-label="Fortschritt der Belegerkennung" max="100" value="0" hidden></progress><p id="mgsRecognitionStatus" role="status" aria-live="polite">Belege hochladen oder Musterbelege hinzufügen.</p></div><p id="resultCount" class="muted" role="status"></p><div id="groupedDocs"></div></section>
 <section id="security" class="section"><div class="title-row"><div><div class="eyebrow">DATENSCHUTZ HAT PRIORITÄT</div><h1 class="page-title">Sicherheit bei MGS</h1><p class="subtitle">Diese Schutzmaßnahmen sind verbindliche Anforderungen für die spätere Online-App.</p></div></div><div class="security-note"><div style="font-size:26px;margin-bottom:9px">♢</div><h2 style="margin:0;font-size:21px">Deine Unterlagen gehören dir.</h2><p>Jede Firma erhält ihren eigenen geschützten Bereich. Andere Kunden dürfen weder Rechnungen noch Metadaten sehen. <b style="color:var(--text)">Die folgenden Funktionen sind in dieser Designvorschau noch nicht technisch umgesetzt.</b></p></div><div class="security-grid"><div class="security-item"><span class="security-icon">🔐</span><h3>Sichere Anmeldung</h3><p>Persönliche Konten, starke Passwörter, optional Zwei-Faktor-Anmeldung und sichere Sitzungsverwaltung.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🏢</span><h3>Strikte Kundentrennung</h3><p>Jede Firma sieht nur ihre Daten. Zugriffsrechte werden serverseitig und für jede Datei geprüft.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🔒</span><h3>Verschlüsselte Daten</h3><p>HTTPS bei der Übertragung sowie geschützte, verschlüsselte Speicherung mit kontrolliertem Zugriff.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🇪🇺</span><h3>DSGVO &amp; Auftragsverarbeitung</h3><p>Geeignete Hosting-Region, AV-Verträge, Datenschutzhinweise, Lösch- und Auskunftsprozesse.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">🗂️</span><h3>GoBD-gerechte Belegablage</h3><p>Originaldateien aufbewahren, Änderungen protokollieren, nachvollziehbare Versionen und regelkonforme Archivierung.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div><div class="security-item"><span class="security-icon">☁️</span><h3>Backups &amp; Wiederherstellung</h3><p>Regelmäßige verschlüsselte Sicherungen, Wiederherstellungstests und geregelte Aufbewahrungsfristen.</p><span class="planned">FÜR LIVE-VERSION GEPLANT</span></div></div><p class="legal">Hinweis: GoBD- und DSGVO-Konformität entstehen nicht allein durch eine Oberfläche. Sie müssen bei Entwicklung, Hosting, Verträgen, Berechtigungen, Betrieb und Dokumentation nachgewiesen bzw. umgesetzt werden.</p></section>
 <section id="subscription" class="section" aria-labelledby="subscriptionTitle">
 <div class="title-row"><div><h1 class="page-title" id="subscriptionTitle">Mein Abo</h1><p class="subtitle">Kostenloser Test. Pro Profil ist ein Tarif aktiv.</p></div><button class="primary" data-go="account">Zu den Tarifen</button></div>
@@ -363,7 +368,30 @@ function mgsShowCancel(show){for(const id of ['mgsCancelUpload','mgsCancelProces
 function mgsAbortError(){const error=Error('Vorgang abgebrochen');error.name='AbortError';return error;}
 function mgsCheckScanAbort(){if(mgsScanAbortRequested)throw mgsAbortError();}
 function mgsUsablePdfText(text){if(String(text).trim().length<80)return false;const guess=mgsParseReceipt(text);return Boolean(guess.date&&guess.amount!=null&&!guess.amountAmbiguous);}
-async function mgsGetPdf(){if(!mgsPdfLib){mgsPdfLib=await import(mgsAsset('pdf/pdf.min.mjs'));mgsPdfLib.GlobalWorkerOptions.workerSrc=mgsAsset('pdf/pdf.worker.min.mjs');}return mgsPdfLib;}
+async function mgsGetPdf() {
+  if (!mgsPdfLib) {
+    const workerUrl=mgsAsset('pdf/pdf.worker.min.mjs');
+    const compatibility=!Uint8Array.prototype.toHex || !Promise.withResolvers;
+    if (!Uint8Array.prototype.toHex) {
+      Object.defineProperty(Uint8Array.prototype,'toHex',{configurable:true,writable:true,value:function(){
+        return Array.from(this,byte=>byte.toString(16).padStart(2,'0')).join('');
+      }});
+    }
+    if (!Promise.withResolvers) {
+      Promise.withResolvers=function(){
+        let resolve,reject;
+        const promise=new this((a,b)=>{resolve=a;reject=b;});
+        return {promise,resolve,reject};
+      };
+    }
+    const pdfjs=await import(mgsAsset('pdf/pdf.min.mjs'));
+    pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;
+    // Run PDF.js in this realm when the worker would lack its required built-ins.
+    if (compatibility) await import(workerUrl);
+    mgsPdfLib=pdfjs;
+  }
+  return mgsPdfLib;
+}
 async function mgsGetOCR(slot=0){
   if(mgsOCRWorkers[slot])return await mgsOCRWorkers[slot];
   if(!globalThis.Tesseract){
@@ -493,7 +521,17 @@ async function mgsSplitPdf(d,item){
         canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;
         const ocr=mgsUsablePdfText(embedded)?'':await mgsOCRImage(canvas,workerIndex),primary=[embedded.trim(),ocr.trim()].filter(Boolean).join('\n'),reportLike=(tallSlip&&hints.payment==='Kasse'&&/f[äa]e?hrhaus/i.test(hints.name))||mgsCashReportText(primary)||/(?:finanzbericht|tagesbericht|gesamtumsatz|verkäufe?\s*(?:19|7)\s*%|verka.{0,4}\s*(?:19|7)\s*%)/i.test(primary);
         const split=reportLike?null:await mgsSplitReceiptsOnCanvas(canvas,primary,workerIndex);let text=primary;
-        if(reportLike){const sparse=await mgsOCRImage(canvas,workerIndex,'11');if(sparse.trim()&&!primary.includes(sparse.trim()))text=[primary,sparse.trim()].join('\n');}
+        if(reportLike){
+          const sparse=await mgsOCRImage(canvas,workerIndex,'11');
+          if(sparse.trim()&&!primary.includes(sparse.trim()))text=[primary,sparse.trim()].join('\n--- MGS Zusatzlesung ---\n');
+          if(tallSlip&&hints.payment==='Kasse'&&/f[äa]e?hrhaus/i.test(hints.name)){
+            const header=mgsCanvasCrop(canvas,0,Math.round(canvas.height*.035),canvas.width,Math.round(canvas.height*.265));
+            try{
+              const headerText=await mgsOCRImage(header,workerIndex,'6');
+              if(headerText.trim()) text+='\n--- MGS Zusatzlesung ---\n'+headerText.trim();
+            }finally{header.width=1;header.height=1;}
+          }
+        }
         const parts=split||[{canvas,text,guess:mgsParseReceipt(text),part:0}],results=[];
         for(const part of parts){
           const guess=part.guess,hintedDate=mgsHintedDate(part.text,hints),outsideBatch=Boolean(guess.date&&hints.year&&hints.month&&(guess.date.slice(0,4)!==hints.year||guess.date.slice(5,7)!==hints.month));if(!guess.date||outsideBatch)guess.date=hintedDate||'';
@@ -604,7 +642,7 @@ function mgsMakeTransfer(rows,company,year,nowDate=new Date()){
   if(!/^20\d{2}$/.test(String(year)))throw Error('Bitte ein gültiges Wirtschaftsjahr wählen.');
   if(!rows.length)throw Error('Keine Buchungen ausgewählt.');
   const checked=rows.map((original,index)=>{
-    const r={...original,ggkto:mgsValidGgkto(original.ggkto)?String(original.ggkto).trim():mgsTransferAccount(original.comment,company,original.payment,original.direction,typeof mgsCustomer!=='undefined'?mgsCustomer?.transferRules:[])};
+    const r={...original,ggkto:mgsValidGgkto(original.ggkto)?String(original.ggkto).trim():original.noDefaultAccount?'':mgsTransferAccount(original.comment,company,original.payment,original.direction,typeof mgsCustomer!=='undefined'?mgsCustomer?.transferRules:[])};
     const date=mgsTransferDate(r.date),amount=Number(r.amount),cents=Math.round(amount*100)*(r.direction==='in'?1:-1),account=r.payment==='Kasse'?'1000':r.payment==='Bank'?'1200':'';
     if(!date||r.date.slice(0,4)!==String(year)||r.amount===''||!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(cents)||!['in','out'].includes(r.direction)||!account||!mgsValidGgkto(r.ggkto)||!String(r.comment).trim())throw Error('Buchung '+(index+1)+' ('+(r.source||'ohne Dateiname')+'): Mindestens eine Angabe konnte nicht sicher erkannt werden. Bitte nur diese markierte Buchung prüfen.');
     const abr = Number(r.date.slice(5, 7));
@@ -719,7 +757,7 @@ function mgsTransferComment(d){
 }
 function mgsTransferNewRow(d,blank=false,overrides={}){
   const comment=overrides.comment||mgsTransferComment(d),payment=['Kasse','Bank'].includes(overrides.payment||d.payment)?(overrides.payment||d.payment):'',direction=overrides.direction||mgsTransferDirection(d,(d.extractedText||'')+'\n'+comment),company=$('mgsTransferCompany')?.value?.trim()||mgsCustomer?.company||'',rawHint=(overrides.ggkto??d.accountHint)||'',hint=mgsValidGgkto(rawHint)?String(rawHint).trim():'',rawAmount=overrides.amount??d.amount;
-  return {id:d.id,source:overrides.source||d.file||'',date:overrides.date??(d.transferDate||d.date||''),amount:blank||rawAmount==null||rawAmount===''?'':String(Math.abs(Number(rawAmount))),direction,payment,ggkto:hint||mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:overrides.number??d.transferNumber??d.invoiceNumber??'',comment,include:overrides.include??true,accountEdited:Boolean(hint),reviewReason:overrides.reviewReason||''};
+  return {id:d.id,source:overrides.source||d.file||'',date:overrides.date??(d.transferDate||d.date||''),amount:blank||rawAmount==null||rawAmount===''?'':String(Math.abs(Number(rawAmount))),direction,payment,ggkto:hint||(overrides.noDefaultAccount?'':mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules)),number:overrides.number??d.transferNumber??d.invoiceNumber??'',comment,include:overrides.include??true,accountEdited:Boolean(hint),reviewReason:overrides.reviewReason||'',noDefaultAccount:Boolean(overrides.noDefaultAccount)};
 }
 function mgsCashLineAmount(lines, pattern, {positive = false} = {}) {
   const values = new Set();
@@ -735,6 +773,45 @@ function mgsCashLineAmount(lines, pattern, {positive = false} = {}) {
   return values.size === 1 ? [...values][0] : null;
 }
 
+function mgsCashReportDate(text, year='', month='') {
+  const segments=String(text||'').split(/\n(?:--- MGS Zusatzlesung ---)\n/g);
+  const primary=segments[0].split(/\r?\n/).filter(Boolean).slice(0,20).join(' ');
+  const headers=[primary,...segments.slice(1).map(s=>s.split(/\r?\n/).filter(Boolean).slice(0,17).join(' '))];
+  const present = new Set(), proposals = new Set();
+  const inPeriod = date => !!date && (!year || date.slice(0,4)===year) &&
+    (!month || date.slice(5,7)===month);
+  for (const header of headers) {
+    const clean = header.split(/druckda/i)[0].replace(/[–—]/g,'-');
+    const printed=[...clean.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,]\s*(20\d{2})\s+(\d{2})\s*[:; .]\s*(\d{2})\s*[:; .]\s*(\d{2})\b/g)];
+    const values=printed.map(x=>({date:mgsValidDate(x[3],x[2],x[1]),year:x[3],m:x[2],d:x[1],h:x[4],m1:x[5],s:x[6]}));
+    for (const value of values) {
+      // The report closes the morning after its business day.
+      if (value.date && value.h==='05' && value.m1==='59' && Number(value.s)<60) {
+        const previous = mgsTransferDateAdd(value.date,-1);
+        if (inPeriod(previous)) present.add(previous);
+      }
+    }
+    for (let i=0;i<values.length-1;i++) {
+      const first=values[i], next=values[i+1];
+      if (inPeriod(first.date) && mgsTransferDateGap(first.date,next.date)===1 &&
+          first.h==='06' && next.h==='05') present.add(first.date);
+      if (year && month && first.m.padStart(2,'0')===month) {
+        const byMonth=mgsValidDate(year,first.m,first.d);
+        if (!byMonth) continue;
+        const dayAfter=mgsTransferDateAdd(byMonth,1);
+        if (Number(next.d)===Number(dayAfter.slice(8,10)) && Number(next.m)===Number(dayAfter.slice(5,7))) {
+          proposals.add(byMonth);
+        }
+      }
+    }
+  }
+  if(present.size===1 && (!proposals.size || proposals.has([...present][0]))) {
+    return {date:[...present][0],verified:true};
+  }
+  if(!present.size && proposals.size===1) return {date:[...proposals][0],verified:false};
+  return {date:'',verified:false};
+}
+
 function mgsFaehrhausReport(d) {
   const value = String(d.extractedText || '').replace(/[–—]/g,'-');
   const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -746,16 +823,9 @@ function mgsFaehrhausReport(d) {
   const sales = sold !== null && (sold === gross || sold === tax1) ? sold :
     gross !== null && gross === tax1 ? gross : sold ?? gross ?? tax1;
   const reportedBank = read(/\bausza[h1l\s]+ung\s+an\s+bank\b/i, positive);
-  // Use the two date/time entries of the reporting period. Druckdatum is not a business date.
   const header = lines.slice(0,24).filter(l=>!/druckdat/i.test(l)).join(' ');
-  const dates = [...header.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,]\s*(20\d{2})\s+(\d{2})\s*[:;]\s*(\d{2})/g)];
-  const first=dates[0],last=dates[1];
-  const start=first ? mgsValidDate(first[3],first[2],first[1]) : '';
-  const end=last ? mgsValidDate(last[3],last[2],last[1]) : '';
-  const date = start && end && mgsTransferDateGap(start,end)===1 &&
-    Number(first[4]) === Number(last[4])+1 &&
-    (!d.batchYear || start.slice(0,4)===d.batchYear) &&
-    (!d.batchMonth || start.slice(5,7)===d.batchMonth) ? start : '';
+  const reportDate = mgsCashReportDate(value,d.batchYear,d.batchMonth);
+  const date = reportDate.date;
   const tags = [...new Set([...header.matchAll(/\bTag\s+(\d{1,6})(?!\d)\b/gi)].map(m=>m[1]))];
   const number = tags.length===1 ? tags[0] : '';
   const opening = read(/\bBAR[- ]*Startsaldo\b/i);
@@ -773,8 +843,8 @@ function mgsFaehrhausReport(d) {
   const single19 = tax1 === sales && sales > 0 && tax !== null &&
     Math.abs(Math.round(sales*19/119*100)-Math.round(tax*100))<=1 &&
     [0,2,3].every(index=>read(new RegExp('^\\s*(?:davon\\s+)?m[wuv]st\\s*'+index+'\\b','i'),positive)===0);
-  const reliable = date && number && balanced && single19 && (sold===sales || gross===sales);
-  return {date,number,sales,bank,otherOut,otherIn,single19,reliable};
+  const reliable = reportDate.verified && number && balanced && single19 && (sold===sales || gross===sales);
+  return {date,dateVerified:reportDate.verified,number,sales,bank,otherOut,otherIn,single19,reliable};
 }
 
 function mgsIsFaehrhausCash(d) {
@@ -801,11 +871,16 @@ function mgsFaehrhausCashRows(d) {
     })];
   }
   const report=mgsFaehrhausReport(d);
-  const reason=report.reliable ? '' : 'Mit dem Kassenbericht abgleichen: Berichtsdatum, Tag, Umsatz, Auszahlungen und BAR-Anfangs-/Endsaldo prüfen.';
+  const reason=report.reliable ? '' : [
+    !report.date ? 'Berichtsdatum nicht sicher lesbar.' : !report.dateVerified ? 'Vorgeschlagenes Berichtsdatum mit dem Ausdruck abgleichen.' : '',
+    !report.number ? 'Belegnummer nicht sicher lesbar.' : '',
+    !report.single19 ? 'Steuersatz und Erlöskonto mit dem Bericht abgleichen.' : '',
+    'Umsatz, Zahlungen und BAR-Saldo mit dem Original prüfen.'
+  ].filter(Boolean).join(' ');
   const shared={date:report.date,number:report.reliable?report.number:'',reviewReason:reason};
   const rows=[mgsTransferNewRow(d,report.sales===null,{
     ...shared,source:page+' · Umsatz',amount:report.sales,direction:'in',
-    ggkto:report.single19?'8400':'',comment:report.single19?'Umsatz 19%':'Umsatz laut Kassenbericht'
+    ggkto:report.single19?'8400':'',noDefaultAccount:!report.single19,comment:report.single19?'Umsatz 19%':'Umsatz laut Kassenbericht'
   })];
   if (report.bank!==0) rows.push(mgsTransferNewRow(d,report.bank===null,{
     ...shared,source:page+' · Bankeinzahlung',amount:report.bank,direction:'out',
@@ -844,7 +919,7 @@ function mgsTransferRender(){
     const h=document.createElement('div');h.className='transfer-row-head';h.textContent=(r.source||'Manuelle Buchung').slice(0,130)+' · '+(ready?'automatisch ausgefüllt':'bitte prüfen');card.append(h);
     if(r.reviewReason){const note=document.createElement('p');note.className='transfer-note';note.textContent=r.reviewReason;card.append(note);}
     const fields=document.createElement('div');fields.className='transfer-fields';card.append(fields);
-    function field(label,key,type='text',choices=null){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement(choices?'select':'input');input.className='field';if(choices)for(const [v,t] of choices){const opt=document.createElement('option');opt.value=v;opt.textContent=t;input.append(opt);}else{input.type=type;if(type==='number'){input.step='0.01';input.min='0.01';}if(key==='ggkto')input.inputMode='numeric';}input.value=r[key]??'';input.addEventListener('change',()=>{r[key]=input.value;if(['payment','direction','comment'].includes(key)&&!r.accountEdited){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);const target=card.querySelector('[data-transfer-ggkto]');if(target)target.value=r.ggkto;}if(key==='ggkto'){r.accountEdited=mgsValidGgkto(input.value);r.ggkto=r.accountEdited?input.value.trim():mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);input.value=r.ggkto;}});if(key==='ggkto')input.dataset.transferGgkto='1';wrap.append(input);fields.append(wrap);}
+    function field(label,key,type='text',choices=null){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement(choices?'select':'input');input.className='field';if(choices)for(const [v,t] of choices){const opt=document.createElement('option');opt.value=v;opt.textContent=t;input.append(opt);}else{input.type=type;if(type==='number'){input.step='0.01';input.min='0.01';}if(key==='ggkto')input.inputMode='numeric';}input.value=r[key]??'';input.addEventListener('change',()=>{r[key]=input.value;if(['payment','direction','comment'].includes(key)&&!r.accountEdited&&!r.noDefaultAccount){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);const target=card.querySelector('[data-transfer-ggkto]');if(target)target.value=r.ggkto;}if(key==='ggkto'){r.accountEdited=mgsValidGgkto(input.value);r.ggkto=r.accountEdited?input.value.trim():r.noDefaultAccount?'':mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);input.value=r.ggkto;}});if(key==='ggkto')input.dataset.transferGgkto='1';wrap.append(input);fields.append(wrap);}
     field('Buchungsdatum','date','date');field('Betrag in €','amount','number');field('Richtung','direction','text',[['','Bitte wählen'],['in','Einnahme (+)'],['out','Ausgabe (−)']]);field('Konto','payment','text',[['','Ungeklärt'],['Kasse','Kasse 1000'],['Bank','Bank 1200']]);field('Gegenkonto','ggkto');field('Beleg / Z-Bon','number');field('Kommentar','comment');
     const actions=document.createElement('div');actions.className='two-actions';const included=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=r.include;check.addEventListener('change',()=>r.include=check.checked);included.append(check,document.createTextNode(' In TRANSFER aufnehmen'));const split=document.createElement('button');split.className='secondary';split.textContent='Teilbuchung hinzufügen';split.addEventListener('click',()=>{mgsTransferRows.splice(i+1,0,{...r,amount:'',direction:'',accountEdited:false,include:true,reviewReason:''});mgsTransferRender();});actions.append(included,split);
     if(r.reviewReason){
@@ -860,13 +935,14 @@ function mgsTransferRender(){
 function mgsTransferSelected(){const year=$('mgsTransferYear').value,scope=$('mgsTransferScope').value;return mgsTransferRows.filter(r=>r.include&&(!r.date||r.date.startsWith(year))&&(scope==='all'||!r.payment||r.payment===scope));}
 async function mgsTransferDownload(automatic=false){
   if(!mgsRequirePlan('datev'))return false;
-  const company=$('mgsTransferCompany').value.trim(),selected=mgsTransferSelected();for(const r of selected)if(!mgsValidGgkto(r.ggkto)){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);r.accountEdited=false;}const open=selected.filter(r=>!mgsTransferComplete(r));if(open.length)throw Error(open.length+' markierte Buchung(en) sind noch unklar. Bitte nur die orange markierten Zeilen prüfen oder abwählen.');
+  const company=$('mgsTransferCompany').value.trim(),selected=mgsTransferSelected();for(const r of selected)if(!r.noDefaultAccount&&!mgsValidGgkto(r.ggkto)){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);r.accountEdited=false;}const open=selected.filter(r=>!mgsTransferComplete(r));if(open.length)throw Error(open.length+' markierte Buchung(en) sind noch unklar. Bitte nur die orange markierten Zeilen prüfen oder abwählen.');
   const result=mgsMakeTransfer(selected,company,$('mgsTransferYear').value);if(!automatic&&!confirm(result.count+' Buchung(en) exportieren? Kasse: '+mgsTransferAmount(result.cash)+' €; Bank: '+mgsTransferAmount(result.bank)+' €.'))return false;
   mgsCustomer.company=company;await mgsPersist();mgsUpdateProfileDisplay();mgsDownload(new Blob([result.bytes],{type:'text/csv;charset=windows-1252'}),'TRANSFER.CSV');$('mgsTransferStatus').textContent=result.count+' vollständig erkannte Buchungen wurden '+(automatic?'automatisch ':'')+'als TRANSFER.CSV erstellt. Fehlende Gegenkonten wurden mit 1792 vorbelegt.';return true;
 }
 async function mgsOpenTransfer(){
   if(!mgsRequirePlan('datev'))return;
   if(!mgsCustomer){toast('Bitte zuerst das Kundenprofil öffnen.');return;}if(mgsScanBusy||uploadBusy){toast('Der Upload wird noch verarbeitet. Bitte kurz warten.');return;}
+  mgsCloseVerifiedCash();
   const button=$('mgsTransfer');button.disabled=true;$('mgsTransferPanel').hidden=false;$('mgsTransferStatus').textContent='TRANSFER wird automatisch vorbereitet: Belege, Daten, Beträge und Kontierungen werden übernommen …';$('mgsTransferPanel').scrollIntoView({behavior:'smooth',block:'start'});
   try{
     let items=mgsVisibleDocs.filter(d=>!d.sample&&!d.testFixture);if(!items.length){$('mgsTransferStatus').textContent='Für diese Auswahl sind keine eigenen Belege vorhanden.';return;}
@@ -879,10 +955,162 @@ async function mgsOpenTransfer(){
     const ready=mgsTransferRows.filter(mgsTransferComplete).length,open=mgsTransferRows.length-ready;if(open)$('mgsTransferStatus').textContent=mgsTransferRows.length+' Buchung(en) automatisch vorbereitet: '+ready+' vollständig, '+open+' nicht sicher erkannt und orange markiert. Du musst nur diese Belege prüfen.';else{$('mgsTransferStatus').textContent=mgsTransferRows.length+' Buchung(en) vollständig erkannt. TRANSFER.CSV wird automatisch erstellt …';await mgsTransferDownload(true);}
   }catch(error){$('mgsTransferStatus').textContent='TRANSFER konnte nicht vollständig vorbereitet werden: '+(error?.message||error);}finally{button.disabled=false;}
 }
+const mgsCashAuditAttachment = 'mgs-gepruefter-kassenstapel-v1.json';
+let mgsVerifiedCash = null;
+
+function mgsValidateVerifiedCash(data, pageCount) {
+  const fail = () => { throw Error('Die Prüfdaten passen nicht zum PDF oder der Kassenabgleich stimmt nicht.'); };
+  if (data?.version !== 1 || typeof data.company !== 'string' || !data.company.trim() ||
+      data.company.length>120 || typeof data.period!=='string' || !/^20\d{2}-(0[1-9]|1[0-2])$/.test(data.period) ||
+      !Number.isInteger(data.pages) || data.pages !== pageCount || pageCount < 1 ||
+      !Array.isArray(data.days) || !data.days.length || data.days.length > 31 ||
+      !Array.isArray(data.rows) || !data.rows.length || data.rows.length > 2000) fail();
+  let end = null, previousDate = '', amount = 0;
+  const reports = new Map(), reportPages = new Set(), numbers = new Set(), movement = new Map();
+  for (const day of data.days) {
+    if (!day || !mgsTransferDate(day.date) || !day.date.startsWith(data.period+'-') ||
+        day.date <= previousDate || !/^\d{1,12}$/.test(day.number) || numbers.has(day.number) ||
+        !Number.isInteger(day.page) || day.page < 1 || day.page > pageCount || reportPages.has(day.page) ||
+        !Number.isSafeInteger(day.opening) || !Number.isSafeInteger(day.closing) ||
+        (end !== null && day.opening !== end)) fail();
+    previousDate = day.date;
+    end = day.closing;
+    reports.set(day.date, day);
+    reportPages.add(day.page);
+    numbers.add(day.number);
+  }
+  const rows = data.rows.map(row => {
+    const day = reports.get(row?.date);
+    if (!day || row.number !== day.number || row.payment !== 'Kasse' ||
+        !Number.isSafeInteger(row.cents) || row.cents === 0 || !mgsValidGgkto(row.ggkto) ||
+        typeof row.comment !== 'string' || !row.comment.trim() || row.comment.length>1500 ||
+        !['nr','costCenter','skonto','skontoAccount'].every(key => typeof row[key] === 'string' && row[key].length<=20) ||
+        !Array.isArray(row.evidence) || !row.evidence.length ||
+        row.evidence.some(page=>!Number.isInteger(page)||page<1||page>pageCount) ||
+        !row.evidence.includes(day.page)) fail();
+    amount += row.cents;
+    const sum = (movement.get(row.date) ?? 0) + row.cents;
+    if (!Number.isSafeInteger(sum) || !Number.isSafeInteger(amount)) fail();
+    movement.set(row.date,sum);
+    return {
+      nr:row.nr, amount:Math.abs(row.cents)/100, direction:row.cents>0?'in':'out',
+      ggkto:String(row.ggkto), costCenter:row.costCenter, number:row.number, date:row.date,
+      payment:'Kasse', skonto:row.skonto, skontoAccount:row.skontoAccount, comment:row.comment,
+      source:'PDF-Seite '+row.evidence.join(', '), include:true, accountEdited:true, reviewReason:''
+    };
+  });
+  for (const day of data.days) {
+    if (!movement.has(day.date) || movement.get(day.date)!==day.closing-day.opening) fail();
+  }
+  const opening = data.days[0].opening;
+  if (opening + amount !== end) fail();
+  const result = mgsMakeTransfer(rows,data.company,data.period.slice(0,4));
+  if (result.cash !== amount || result.count !== rows.length || result.bank !== 0) fail();
+  return {company:data.company,period:data.period,opening,closing:end,rows,reportCount:data.days.length,result};
+}
+
+async function mgsReadVerifiedCashPdf(file) {
+  if (!file || !/\.pdf$/i.test(file.name) || !file.size || file.size>60*1024*1024) {
+    throw Error('Bitte das geprüfte Kassen-PDF aus dem Update-Paket auswählen.');
+  }
+  const pdfjs=await mgsGetPdf();
+  const pdfBytes=await file.arrayBuffer();
+  const task=pdfjs.getDocument({data:new Uint8Array(pdfBytes.slice(0)),isEvalSupported:false});
+  try {
+    const pdf=await task.promise;
+    const attachment=(await pdf.getAttachments())?.[mgsCashAuditAttachment];
+    if (!attachment?.content?.length || attachment.content.length>1024*1024) {
+      throw Error('Dieses PDF enthält keine geprüften Stapeldaten. Wähle das geprüfte PDF aus dem Update-Paket.');
+    }
+    const raw=new TextDecoder('utf-8',{fatal:true}).decode(attachment.content);
+    let data;
+    try { data=JSON.parse(raw); } catch { throw Error('Die Prüfdaten im PDF können nicht gelesen werden.'); }
+    if (!Number.isSafeInteger(data?.sourceLength) || data.sourceLength<1 || data.sourceLength>=pdfBytes.byteLength ||
+        !/^[a-f0-9]{64}$/.test(data.sourceHash) || !globalThis.crypto?.subtle) {
+      throw Error('Die Zuordnung zum Original-PDF konnte nicht geprüft werden.');
+    }
+    const originalHash=await globalThis.crypto.subtle.digest('SHA-256',pdfBytes.slice(0,data.sourceLength));
+    const hash=Array.from(new Uint8Array(originalHash),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if (hash!==data.sourceHash) throw Error('Die Stapeldaten stammen von einem anderen Original-PDF.');
+    return mgsValidateVerifiedCash(data,pdf.numPages);
+  } finally { await task.destroy(); }
+}
+
+function mgsCloseVerifiedCash() {
+  mgsVerifiedCash=null;
+  $('mgsVerifiedCashPanel').hidden=true;
+  $('mgsVerifiedCashStatus').textContent='';
+  $('mgsVerifiedCashRows').replaceChildren();
+}
+
+async function mgsOpenVerifiedCash(file) {
+  if (!file || !mgsRequirePlan('datev')) return;
+  if (uploadBusy || mgsScanBusy || $('mgsVerifiedCashPick').disabled) {
+    toast('Bitte warte, bis die Verarbeitung abgeschlossen ist.');
+    return;
+  }
+  const button=$('mgsVerifiedCashPick');
+  button.disabled=true;
+  mgsCloseVerifiedCash();
+  $('mgsTransferPanel').hidden=true;
+  $('mgsExportStatus').textContent='Geprüften Kassenstapel einlesen …';
+  try {
+    const batch=await mgsReadVerifiedCashPdf(file);
+    if (!mgsRequirePlan('datev')) {
+      $('mgsExportStatus').textContent='';
+      return;
+    }
+    const activeCompany=mgsNormalizeAccountText(mgsCustomer?.company);
+    const verifiedCompany=mgsNormalizeAccountText(batch.company);
+    if (activeCompany && activeCompany!==verifiedCompany) {
+      const confirmed=confirm('Die Prüfdaten sind für „'+batch.company+'“ bestimmt. Im Profil steht „'+mgsCustomer.company+'“. Geprüften Stapel für „'+batch.company+'“ separat öffnen?');
+      if (!confirmed) { $('mgsExportStatus').textContent='Geprüfter Kassenstapel wurde nicht geöffnet.'; return; }
+    }
+    const list=$('mgsVerifiedCashRows');
+    for (const r of batch.rows) {
+      const line=document.createElement('li');
+      line.textContent=mgsTransferDate(r.date)+' · Beleg '+r.number+' · '+
+        mgsTransferAmount(Math.round(r.amount*100)*(r.direction==='in'?1:-1))+
+        ' € · GGKto '+r.ggkto+' · '+r.comment+' ('+r.source+')';
+      list.append(line);
+    }
+    $('mgsVerifiedCashStatus').textContent=batch.company+' · '+batch.period.split('-').reverse().join('/')+
+      ' · '+batch.rows.length+' Buchungen · '+batch.reportCount+' Kassenberichte. Kassenbestand '+
+      mgsTransferAmount(batch.opening)+' € → '+mgsTransferAmount(batch.closing)+' €.';
+    mgsVerifiedCash=batch;
+    $('mgsVerifiedCashPanel').hidden=false;
+    $('mgsVerifiedCashPanel').scrollIntoView({behavior:'smooth',block:'start'});
+    $('mgsExportStatus').textContent='';
+  } catch (error) {
+    $('mgsExportStatus').textContent=error.message||'Die geprüften Stapeldaten konnten nicht geöffnet werden.';
+  } finally {
+    button.disabled=!mgsHasPlan('datev');
+  }
+}
+
+function mgsVerifiedCashInit() {
+  const input=$('mgsVerifiedCashPdf');
+  $('mgsVerifiedCashPick').addEventListener('click',()=>{
+    if (mgsRequirePlan('datev')) input.click();
+  });
+  input.addEventListener('change',()=>{
+    const file=input.files[0];
+    input.value='';
+    if (file) void mgsOpenVerifiedCash(file);
+  });
+  $('mgsVerifiedCashClose').addEventListener('click',mgsCloseVerifiedCash);
+  $('mgsVerifiedCashSave').addEventListener('click',()=>{
+    if (!mgsVerifiedCash || !mgsRequirePlan('datev')) return;
+    const {result}=mgsVerifiedCash;
+    mgsDownload(new Blob([result.bytes],{type:'text/csv;charset=windows-1252'}),'TRANSFER.CSV');
+  });
+}
+
 function mgsTransferInit(){
+  mgsVerifiedCashInit();
   $('mgsTransfer').addEventListener('click',mgsOpenTransfer);$('mgsTransferClose').addEventListener('click',()=>{$('mgsTransferPanel').hidden=true;});
-  for(const id of ['mgsTransferYear','mgsTransferScope','mgsTransferCompany'])$(id).addEventListener('change',()=>{if(id==='mgsTransferCompany')for(const r of mgsTransferRows)if(!r.accountEdited)r.ggkto=mgsTransferAccount(r.comment,$(id).value,r.payment,r.direction,mgsCustomer?.transferRules);mgsTransferRender();});
-  $('mgsTransferRules').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data.clients)||data.clients.some(c=>!Array.isArray(c.aliases)||!Array.isArray(c.rules)||c.rules.some(r=>!mgsValidGgkto(r.account)||!Array.isArray(r.terms))))throw Error('Ungültige Kontierungsdatei.');const mandant=mgsNormalizeAccountText($('mgsTransferCompany').value);const relevant=data.clients.filter(c=>c.aliases.some(a=>mgsNormalizeAccountText(a)===mandant));if(!relevant.length)throw Error('Keine privaten Regeln für diesen Firmennamen gefunden. Bitte genaue Mandantenbezeichnung prüfen.');mgsCustomer.transferRules=relevant;for(const r of mgsTransferRows)if(!r.accountEdited)r.ggkto=mgsTransferAccount(r.comment,$('mgsTransferCompany').value,r.payment,r.direction,relevant);await mgsPersist();mgsTransferRender();$('mgsTransferStatus').textContent='Private Kontierungsregeln lokal übernommen.';}catch(error){$('mgsTransferStatus').textContent=error.message;}finally{e.target.value='';}});
+  for(const id of ['mgsTransferYear','mgsTransferScope','mgsTransferCompany'])$(id).addEventListener('change',()=>{if(id==='mgsTransferCompany')for(const r of mgsTransferRows)if(!r.accountEdited&&!r.noDefaultAccount)r.ggkto=mgsTransferAccount(r.comment,$(id).value,r.payment,r.direction,mgsCustomer?.transferRules);mgsTransferRender();});
+  $('mgsTransferRules').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data.clients)||data.clients.some(c=>!Array.isArray(c.aliases)||!Array.isArray(c.rules)||c.rules.some(r=>!mgsValidGgkto(r.account)||!Array.isArray(r.terms))))throw Error('Ungültige Kontierungsdatei.');const mandant=mgsNormalizeAccountText($('mgsTransferCompany').value);const relevant=data.clients.filter(c=>c.aliases.some(a=>mgsNormalizeAccountText(a)===mandant));if(!relevant.length)throw Error('Keine privaten Regeln für diesen Firmennamen gefunden. Bitte genaue Mandantenbezeichnung prüfen.');mgsCustomer.transferRules=relevant;for(const r of mgsTransferRows)if(!r.accountEdited&&!r.noDefaultAccount)r.ggkto=mgsTransferAccount(r.comment,$('mgsTransferCompany').value,r.payment,r.direction,relevant);await mgsPersist();mgsTransferRender();$('mgsTransferStatus').textContent='Private Kontierungsregeln lokal übernommen.';}catch(error){$('mgsTransferStatus').textContent=error.message;}finally{e.target.value='';}});
   $('mgsTransferAdd').addEventListener('click',()=>{mgsTransferRows.push({source:'Manuelle Buchung',date:'',amount:'',direction:'',payment:'',ggkto:mgsDefaultGgkto,number:'',comment:'',include:true,reviewReason:''});mgsTransferRender();});
   $('mgsTransferSave').addEventListener('click',async()=>{try{await mgsTransferDownload(false);}catch(error){$('mgsTransferStatus').textContent=error.message;}});
 }
@@ -954,6 +1182,7 @@ function mgsUpdateExport(){
   $('mgsExcel').disabled=!hasDatev||mgsExportBusy||count===0;
   if (!hasDatev) $('mgsTransfer').disabled=true;
   else if ($('mgsTransferPanel').hidden) $('mgsTransfer').disabled=false;
+  $('mgsVerifiedCashPick').disabled=!hasDatev;
   $('mgsExportCount').textContent=count+' Original'+(count===1?'datei':'dateien')+' in der aktuellen Auswahl. Fiktive Testbelege sind ausdrücklich gekennzeichnet.';
   $('mgsExportZip').textContent='↓ '+(count||'')+' Belege als ZIP herunterladen';mgsUpdateDeleteControls();
 }
@@ -1001,6 +1230,7 @@ function render(){
   else if (sortStatus.textContent === sortLock) sortStatus.textContent = 'Wähle die Belege zum Auslesen.';
   if (!mgsHasPlan('datev')) {
     $('mgsTransferPanel').hidden = true;
+    mgsCloseVerifiedCash();
     $('mgsExportStatus').textContent = 'Buchungsstapel, Excel und ZIP benötigen das Komplettpaket.';
   } else {
     if ($('mgsExportStatus').textContent.includes('benötigen das DATEV-Abo')) $('mgsExportStatus').textContent = '';
