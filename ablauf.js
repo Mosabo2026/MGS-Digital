@@ -276,7 +276,93 @@ function balanceCheck(opening,closing,amount) {
   return opening===null||closing===null?null:closing-opening-amount;
 }
 
-async function pdfPages(file,onPage) {
+function automaticallyCheckBank(pages,primary,period,company) {
+  if(!pages.some(page=>page.ocr)||pages.some(page=>page.ocr&&!page.checkText?.trim())) return false;
+  const second=parseStatement(pages.map(page=>page.ocr?{...page,text:page.checkText}:page),period,company);
+  const valid=statement=>statement.opening!==null&&statement.closing!==null&&
+    !statement.balanceIssues.length&&statement.rows.length>0&&statement.rows.every(row=>
+      row.date?.startsWith(period+'-')&&signedCents(row)&&row.comment&&
+      (!row.reviewReason||row.reviewReason==='Scan am Original prüfen.'))&&
+    balanceCheck(statement.opening,statement.closing,totals(statement.rows).Bank)===0;
+  const details=row=>[row.date,signedCents(row),row.comment,row.number,row.page,row.pages];
+  if(!valid(primary)||!valid(second)||primary.opening!==second.opening||primary.closing!==second.closing||
+      JSON.stringify(primary.rows.map(details))!==JSON.stringify(second.rows.map(details))) return false;
+  for(const row of primary.rows){
+    row.reviewReason='';
+    row.autoChecked=true;
+  }
+  return true;
+}
+
+function automaticallyCheckCash(pages,rows,period,company) {
+  if(!/\b(?:FAHRHAUS|FAEHRHAUS)\b/.test(normalize(company))) return null;
+  const reports=[];
+  const rowsByPage=new Map();
+  for(const row of rows){
+    if(!rowsByPage.has(row.page)) rowsByPage.set(row.page,[]);
+    rowsByPage.get(row.page).push(row);
+  }
+  for(const page of pages){
+    const candidates=rowsByPage.get(page.number)||[];
+    if(!candidates.length) continue;
+    const parse=text=>mgsFaehrhausReport({extractedText:text,batchYear:period.slice(0,4),batchMonth:period.slice(5,7)});
+    const report=parse(page.text);
+    if(!report.reliable||report.otherIn!==0||report.otherOut!==0) continue;
+    if(page.ocr){
+      const second=parse(page.checkText||'');
+      if(!second.reliable||['date','number','sales','bank','opening','closing','otherIn','otherOut']
+        .some(field=>report[field]!==second[field])) continue;
+    }
+    const opening=Math.round(report.opening*100),closing=Math.round(report.closing*100);
+    if(candidates.length!==(report.bank?2:1)||candidates.some(row=>
+      row.date!==report.date||row.number!==report.number||
+      (row.reviewReason&&row.reviewReason!=='Scan am Original prüfen.'))||
+      balanceCheck(opening,closing,totals(candidates).Kasse)!==0) continue;
+    reports.push({date:report.date,number:report.number,opening,closing,candidates});
+  }
+  const numbers=new Set(reports.map(report=>report.number));
+  if(!reports.length||numbers.size!==reports.length) return null;
+  for(const report of reports) for(const row of report.candidates){
+    row.reviewReason='';
+    row.autoChecked=true;
+  }
+  let latest=null;
+  const continuous=reports.every(report=>{
+    const linked=!latest||latest.date<report.date&&latest.closing===report.opening&&Number(latest.number)+1===Number(report.number);
+    latest=report;
+    return linked;
+  });
+  if(!continuous||rows.some(row=>!row.autoChecked)) return null;
+  return {opening:reports[0].opening,closing:latest.closing};
+}
+
+function automaticallyCheckReceipts(pages,rows,file,period,company) {
+  const totalLine=/^\s*(?:gesamt(?:betrag|summe)|zahlbetrag|endbetrag|zu\s+zahlen|(?:brutto|summe|total)\s+(?:eur|€))\b\s*[:=]?\s*(.*)$/i;
+  for(const page of pages.filter(page=>page.ocr&&page.checkText?.trim())){
+    const first=rows.filter(row=>row.page===page.number);
+    if(first.length!==1) continue;
+    const [row]=first;
+    if(row.splitKey||row.zGroup||row.reviewReason!=='Scan am Original prüfen.'||
+        !row.date?.startsWith(period+'-')||!row.partner||!row.direction) continue;
+    const second=cashRows({...page,text:page.checkText},file,period,company);
+    if(second.length!==1||second[0].reviewReason!==row.reviewReason||
+        ['date','direction','number','reference','partner','ggkto','comment'].some(key=>second[0][key]!==row[key])||
+        signedCents(second[0])!==signedCents(row)) continue;
+    const corroborated=[page.text,page.checkText].every(text=>{
+      const amounts=new Set();
+      for(const line of text.split(/\r?\n/)){
+        const tail=line.match(totalLine)?.[1];
+        if(!tail) continue;
+        const amount=tail.match(new RegExp('^('+moneyPattern+')\\s*(?:€|EUR)?\\s*$','i'))?.[1];
+        if(amount) amounts.add(readCents(amount.replace(/−/g,'-')));
+      }
+      return amounts.size===1&&amounts.has(Math.abs(signedCents(row)));
+    });
+    if(corroborated){row.autoChecked=true;row.reviewReason='';}
+  }
+}
+
+async function pdfPages(file,onPage,readAgain=false) {
   const pdfjs=await mgsGetPdf();
   const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,
     standardFontDataUrl:mgsAsset('pdf/standard_fonts/'),cMapUrl:mgsAsset('pdf/cmaps/'),cMapPacked:true,
@@ -291,7 +377,7 @@ async function pdfPages(file,onPage) {
       try {
         const viewport=page.getViewport({scale:1}), tall=viewport.height>4.6*viewport.width;
         const content=await page.getTextContent();
-        let text=pdfTextLines(content.items), ocr=false;
+        let text=pdfTextLines(content.items), ocr=false, checkText='';
         if (text.replace(/\s/g,'').length<36 || !/\d/.test(text)) {
           ocr=true;
           const render=page.getViewport({scale:Math.min(tall?4.5:3,(tall?4800:2400)/Math.max(viewport.height,viewport.width))});
@@ -300,9 +386,10 @@ async function pdfPages(file,onPage) {
           try {
             await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport:render}).promise;
             text=(await mgsOCRImage(canvas,0,tall?'6':'11')).trim();
+            if(readAgain) checkText=(await mgsOCRImage(canvas,0,tall?'11':'6')).trim();
           } finally { canvas.width=1;canvas.height=1; }
         }
-        pages.push({text,number:n,ocr,tall});
+        pages.push({text,checkText,number:n,ocr,tall});
       } finally { page.cleanup(); }
     }
     return pages;

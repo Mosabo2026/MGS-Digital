@@ -475,7 +475,7 @@ function mgsFaehrhausReport(d) {
     Math.abs(Math.round(sales*19/119*100)-Math.round(tax*100))<=1 &&
     [0,2,3].every(index=>read(new RegExp('^\\s*(?:davon\\s+)?m[wuv]st\\s*'+index+'\\b','i'),positive)===0);
   const reliable = reportDate.verified && number && balanced && single19 && (sold===sales || gross===sales);
-  return {date,dateVerified:reportDate.verified,number,sales,bank,otherOut,otherIn,single19,reliable};
+  return {date,dateVerified:reportDate.verified,number,sales,bank,otherOut,otherIn,opening,closing,single19,reliable};
 }
 
 function mgsIsFaehrhausCash(d) {

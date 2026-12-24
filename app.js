@@ -105,7 +105,9 @@ function updateSummary(data=activeData()) {
   $('totalCount').textContent=data.exportRows.length;
   $('cashSum').textContent=money(data.sums.Kasse);
   $('bankSum').textContent=money(data.sums.Bank);
-  $('reviewCount').textContent=data.pending.length+' offen';
+  const pendingIds=new Set(data.pending.map(row=>row.id));
+  const checked=data.exportRows.filter(row=>row.autoChecked&&!pendingIds.has(row.id)).length;
+  $('reviewCount').textContent=(checked?checked+' automatisch abgeglichen · ':'')+data.pending.length+' offen';
   $('matchStatus').textContent=data.duplicates.size?data.duplicates.size+' doppelte Barbuchung(en) vom Stapel abgezogen. Die Bankbuchung bleibt erhalten.':'';
   return data;
 }
@@ -194,6 +196,7 @@ function renderRows(data) {
       input.value=source[key]??'';
       input.addEventListener('input',()=>{
         source[key]=input.value;
+        source.autoChecked=false;
         if(key==='ggkto') source.accountEdited=true;
         updateSummary();
       });
@@ -224,6 +227,7 @@ function renderRows(data) {
       if(!amount){$('exportStatus').textContent='Für eine Aufteilung zuerst den Originalbetrag eintragen.';return;}
       if(!source.splitKey){source.splitKey=makesId();source.splitExpected=amount;}
       const rows=row.record.rows;
+      source.autoChecked=false;
       rows.splice(rows.indexOf(source)+1,0,{...source,id:makesId(),amount:'',reviewReason:'',confirmed:true});
       render();void persist();
     }));
@@ -288,17 +292,27 @@ async function loadFile(file,record) {
     $('uploadStatus').textContent=file.name+' · Seite '+n+' von '+total;
   };
   let pages;
-  if(/\.pdf$/i.test(file.name)){pages=await pdfPages(file,report);}
-  else {report(1,1);pages=[{text:await mgsOCRImage(file),ocr:true,number:1,tall:false}];}
+  if(/\.pdf$/i.test(file.name)) pages=await pdfPages(file,report,true);
+  else {
+    report(1,1);
+    pages=[{text:await mgsOCRImage(file,0,'6'),checkText:await mgsOCRImage(file,0,'11'),ocr:true,number:1,tall:false}];
+  }
   let rows;
   if(kind==='Bank'){
     const parsed=parseStatement(pages,period,state.company);
     rows=parsed.rows;
     record.audit={opening:parsed.opening,closing:parsed.closing};
     if(parsed.balanceIssues.length) record.error=parsed.balanceIssues.join(' ');
+    automaticallyCheckBank(pages,parsed,period,state.company);
   } else {
     rows=pages.flatMap(page=>cashRows(page,file,period,state.company));
     if(/\bMETAXA\b/.test(clientKey())) rows=metaxaGroups(rows);
+    if(/\b(?:FAHRHAUS|FAEHRHAUS)\b/.test(clientKey())){
+      const audit=automaticallyCheckCash(pages,rows,period,state.company);
+      if(audit) record.audit=audit;
+    }else if(!/\bMETAXA\b/.test(clientKey())){
+      automaticallyCheckReceipts(pages,rows,file,period,state.company);
+    }
   }
   if(!rows.length&&kind==='Bank') {
     record.error='Keine Bankbewegungen sicher erkannt. Bitte den Auszug im Original prüfen.';
@@ -347,7 +361,8 @@ function exportDatev() {
   const data=activeData();
   try {
     if(data.files.some(f=>!f.read)) throw Error('Bitte die noch abgelegten Dateien auslesen oder aus dieser Auswahl entfernen.');
-    if(data.files.some(f=>f.error&&f.audit)) throw Error('Mehrere Salden je Bank-PDF gefunden. Bitte jeden Auszug getrennt einlesen.');
+    const issue=data.files.find(f=>f.error&&f.audit?.opening!=null&&f.audit?.closing!=null);
+    if(issue) throw Error(issue.name+': '+issue.error);
     if(data.pending.length) {
       $('filter').value='review';renderRows(data);
       $('rowsPanel').scrollIntoView({block:'start'});
