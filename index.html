@@ -587,11 +587,12 @@ function mgsMakeTransfer(rows,company,year,nowDate=new Date()){
   const checked=rows.map((r,index)=>{
     const date=mgsTransferDate(r.date),amount=Number(r.amount),cents=Math.round(amount*100)*(r.direction==='in'?1:-1),account=r.payment==='Kasse'?'1000':r.payment==='Bank'?'1200':'';
     if(!date||r.date.slice(0,4)!==String(year)||r.amount===''||!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(cents)||!['in','out'].includes(r.direction)||!account||!/^\d{1,8}$/.test(String(r.ggkto))||!String(r.comment).trim())throw Error('Buchung '+(index+1)+' ('+(r.source||'ohne Dateiname')+'): Mindestens eine Angabe konnte nicht sicher erkannt werden. Bitte nur diese markierte Buchung prüfen.');
-    return {...r,index,cents,account,dateText:date};
+    const abr = Number(r.date.slice(5, 7));
+    return {...r,index,cents,account,dateText:date,abr};
   });
   const cash=checked.filter(r=>r.account==='1000'),bank=checked.filter(r=>r.account==='1200').sort((a,b)=>a.date.localeCompare(b.date)||a.index-b.index),ordered=[...cash,...bank];
   const lines=[mgsTransferFormat,mgsTransferHeader];
-  for(const r of ordered)lines.push([r.nr||'',mgsTransferAmount(r.cents)+' €',r.ggkto,r.costCenter||'',r.number||'',r.dateText,r.account,r.skonto||'',r.skontoAccount||'',r.abr||'',r.comment,'','','',''].map(v=>mgsTransferField(v)).join(';'));
+  for(const r of ordered)lines.push([r.nr||'',mgsTransferAmount(r.cents)+' €',r.ggkto,r.costCenter||'',r.number||'',r.dateText,r.account,r.skonto||'',r.skontoAccount||'',r.abr,r.comment,'','','',''].map(v=>mgsTransferField(v)).join(';'));
   return {bytes:mgsCp1252(lines.join('\r\n')+'\r\n'),count:ordered.length,cash:cash.reduce((n,r)=>n+r.cents,0),bank:bank.reduce((n,r)=>n+r.cents,0)};
 }
 function mgsTransferRound(value){return Math.round(Number(value)*100)/100;}
