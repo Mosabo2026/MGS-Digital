@@ -52,6 +52,65 @@ function statementBalance(line) {
   return amount?.cents ?? amount?.unsigned ?? null;
 }
 
+function statementPages(pages) {
+  const isStatement=text=>/(?:^|\n)\s*(?:Kontoauszug\b|(?:Alter|Neuer)\s+(?:Kontostand|Saldo)\b|Buchungstag\s+Valuta\b)/i.test(text);
+  const isInvoice=text=>/(?:^|\n)[\s|]*(?:Rechnung(?:\s+Beleg[- ]?Nr)?\b|(?:Mehrbedarfsabrechnung|Servicerechnung)\b|(?:Rechnungs|Gesamt|End)betrag\b|Kassenzettel\b|Kassenbon\b)/i.test(text)||
+    /\bRechnungsbetrag\b/i.test(text)&&/\b(?:MwSt|Rechnungsdatum|USt[- .]?Id)\b/i.test(text);
+  const hasStatement=pages.some(page=>isStatement(page.text)||isStatement(page.checkText||''));
+  return hasStatement?pages.filter(page=>isStatement(page.text)||!isInvoice(page.text)):[];
+}
+
+function bankEvidenceRows(pages,company,rules) {
+  return pages.map(page=>{
+    const text=page.text;
+    const receipt=mgsParseReceipt(text);
+    const grossValues=new Set();
+    for(const line of text.split(/\r?\n/)){
+      const label=line.match(/\b(?:Rechnungsbetrag|Endbetrag|Gesamtbetrag|Summe\s*:)\s*(?:brutto\b)?\s*(?:in\s+)?(?:EUR|€)?[\s:=_]*((?:\d{1,3}(?:[. ]\d{3})+|\d+),\d{2})\b/i);
+      if(label) grossValues.add(readCents(label[1]));
+    }
+    const amount=grossValues.size===1?[...grossValues][0]/100:grossValues.size===0?receipt.amount:undefined;
+    const markings=(page.embedded||'').trim();
+    const terms=markings.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    const isolated=[...new Set(terms.filter(line=>/^\d{4,8}$/.test(line)&&!['1000','1200'].includes(line)))];
+    const parts=mgsAccountAllocations(terms);
+    const direction=/\b(?:Storno|Gutschrift)\b/i.test(text)&&!/\bRechnungsbetrag\b/i.test(text)?'in':'out';
+    const invoiceLine=text.match(/(?:^|\n)\s*.*\bLieferschein\b[^\n]*?\bvom\s+\d{1,2}\s*\.\s*\d{1,2}\s*\.\s*20\d{2}\s+(\d{5,12})\s+\d{3,8}\s+(\d{1,2}\.\d{1,2}\.20\d{2})\b/i);
+    const number=invoiceLine?.[1]||receipt.invoiceNumber||text.match(/(?:^|\n)[\s|]*(\d{5,12})\s+Seite\s+\d+\b/i)?.[1]||'';
+    const documentDate=invoiceLine?mgsReceiptDate([invoiceLine[2]]):receipt.date;
+    const ggkto=isolated.length===1&&!parts.length?isolated[0]:
+      (!markings&&amount?mgsTransferAccount(receipt.name,company,'Bank',direction,rules):'');
+    return {payment:'Bank',kind:'evidence',page:page.number,source:'Seite '+page.number+' · Bankbeleg',
+      documentDate:documentDate||'',date:'',direction,amount:amount??'',number,
+      reference:number,partner:receipt.name||'',comment:receipt.name||'Bankbeleg',ggkto,
+      markings,verifiedAccount:isolated.length===1&&!parts.length?isolated[0]:'',reviewReason:''};
+  });
+}
+
+function attachBankEvidence(records) {
+  const evidence=records.filter(row=>row.kind==='evidence'&&row.number&&signedCents(row)&&row.partner);
+  const actual=records.filter(row=>row.kind!=='evidence'&&row.payment==='Bank'&&!row.ignored&&row.date&&signedCents(row));
+  const matches=new Map();
+  for(const doc of evidence){
+    const key=normalize(doc.number);
+    const statements=actual.filter(row=>signedCents(row)===signedCents(doc)&&samePartner(doc,row)&&
+      (key===normalize(row.reference||row.number)||(' '+normalize(row.comment)+' ').includes(' '+key+' ')));
+    if(statements.length!==1) continue;
+    const row=statements[0];
+    if(!matches.has(row.id)) matches.set(row.id,[]);
+    matches.get(row.id).push(doc);
+  }
+  for(const row of actual){
+    const docs=matches.get(row.id);
+    if(docs?.length!==1) continue;
+    const [doc]=docs;
+    doc.bankBookingDate=row.date;
+    if(!row.number) row.number=doc.number;
+    if(!row.confirmed&&!row.accountEdited&&(!row.ggkto||row.ggkto==='1792')&&doc.verifiedAccount)
+      row.ggkto=doc.verifiedAccount;
+  }
+}
+
 function parseStatement(pages,period,company) {
   let pending=null, opening=null, closing=null;
   const rows=[];
@@ -224,7 +283,7 @@ function readMms(bytes,company='') {
 
 function accountRows(rows,company,rules,history) {
   return rows.map(row=>{
-    if(row.confirmed) return row;
+    if(row.confirmed||row.kind==='evidence') return row;
     const matched=history.filter(r=>r.payment===row.payment&&r.date===row.date&&r.direction===row.direction&&
       signedCents(r)===signedCents(row)&&(
         normalize(r.comment)===normalize(row.comment)||
@@ -362,6 +421,35 @@ function automaticallyCheckReceipts(pages,rows,file,period,company) {
   }
 }
 
+async function narrowScanCanvas(page,pdfjs) {
+  const operations=await page.getOperatorList();
+  const images=[];
+  operations.fnArray.forEach((op,index)=>{
+    if(op===pdfjs.OPS.paintImageXObject) images.push(operations.argsArray[index]);
+  });
+  if(images.length!==1) return null;
+  const [name,width,height]=images[0];
+  if(!width||height/width<4.6) return null;
+  const source=await new Promise(resolve=>page.objs.get(name,resolve));
+  if(!source?.bitmap&&![2,3].includes(source?.kind)) return null;
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');
+  if(source.bitmap) ctx.drawImage(source.bitmap,0,0,width,height);
+  else {
+    const image=ctx.createImageData(width,height);
+    if(source.kind===3) image.data.set(source.data);
+    else for(let input=0,output=0;input<source.data.length;input+=3,output+=4){
+      image.data[output]=source.data[input];
+      image.data[output+1]=source.data[input+1];
+      image.data[output+2]=source.data[input+2];
+      image.data[output+3]=255;
+    }
+    ctx.putImageData(image,0,0);
+  }
+  return canvas;
+}
+
 async function pdfPages(file,onPage,readAgain=false) {
   const pdfjs=await mgsGetPdf();
   const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,
@@ -375,21 +463,37 @@ async function pdfPages(file,onPage,readAgain=false) {
       onPage(n,pdf.numPages);
       const page=await pdf.getPage(n);
       try {
-        const viewport=page.getViewport({scale:1}), tall=viewport.height>4.6*viewport.width;
+        const viewport=page.getViewport({scale:1});
         const content=await page.getTextContent();
-        let text=pdfTextLines(content.items), ocr=false, checkText='';
-        if (text.replace(/\s/g,'').length<36 || !/\d/.test(text)) {
+        const embedded=pdfTextLines(content.items);
+        let text=embedded, ocr=false, checkText='', tall=viewport.height>4.6*viewport.width;
+        if (text.replace(/\s/g,'').length<36 || !/\d/.test(text)||!/[a-zäöüß]{3}/i.test(text)) {
           ocr=true;
+          let original=null;
+          try{original=await narrowScanCanvas(page,pdfjs);}catch{}
+          tall||=Boolean(original);
           const render=page.getViewport({scale:Math.min(tall?4.5:3,(tall?4800:2400)/Math.max(viewport.height,viewport.width))});
-          const canvas=document.createElement('canvas');
-          canvas.width=Math.ceil(render.width);canvas.height=Math.ceil(render.height);
+          const canvas=original||document.createElement('canvas');
           try {
-            await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport:render}).promise;
+            if(!original){
+              canvas.width=Math.ceil(render.width);canvas.height=Math.ceil(render.height);
+              await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport:render}).promise;
+            }
             text=(await mgsOCRImage(canvas,0,tall?'6':'11')).trim();
             if(readAgain) checkText=(await mgsOCRImage(canvas,0,tall?'11':'6')).trim();
+            if(original&&tall&&mgsCashReportText(text)){
+              const header=document.createElement('canvas');
+              const height=Math.ceil(canvas.height*.24);
+              header.width=canvas.width*2;header.height=height*2;
+              try {
+                header.getContext('2d').drawImage(canvas,0,0,canvas.width,height,0,0,header.width,header.height);
+                const headerText=(await mgsOCRImage(header,0,'6')).trim();
+                text+='\n--- MGS Zusatzlesung ---\n'+headerText;
+              }finally{header.width=1;header.height=1;}
+            }
           } finally { canvas.width=1;canvas.height=1; }
         }
-        pages.push({text,checkText,number:n,ocr,tall});
+        pages.push({text,checkText,embedded,number:n,ocr,tall});
       } finally { page.cleanup(); }
     }
     return pages;

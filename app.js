@@ -87,8 +87,9 @@ function activeData() {
   const previous=state.files.filter(f=>f.client===clientKey()&&f.period<state.period)
     .flatMap(f=>f.rows.filter(r=>!r.ignored&&!r.reviewReason&&mgsTransferComplete(r)));
   const records=files.flatMap(f=>f.rows.map(row=>({...row,record:f})));
+  attachBankEvidence(records);
   const duplicateCandidates=new Map(), duplicates=new Map();
-  const active=records.filter(r=>!r.ignored);
+  const active=records.filter(r=>!r.ignored&&r.kind!=='evidence');
   for(const row of active){
     const hits=findDuplicate(row,active,[...history,...previous]);
     if(hits.length!==1) continue;
@@ -164,6 +165,15 @@ function renderRows(data) {
     const title=node('div',undefined,'section-title');
     title.append(node('strong',row.source),linkTo(row.record,row.page,row.pages?.length>1?'Seiten '+row.pages.join('–'):'Original öffnen'));
     card.append(title);
+    if(row.kind==='evidence'){
+      const details=[row.comment,row.documentDate?mgsTransferDate(row.documentDate)+' (Belegdatum)':'Belegdatum offen',
+        signedCents(row)===null?'Betrag offen':money(signedCents(row)),row.number?'Beleg '+row.number:'',row.ggkto?'Gegenkonto '+row.ggkto:''].filter(Boolean);
+      card.append(node('p',details.join(' · ')));
+      if(row.markings) card.append(node('p','Kontierungsvermerk: '+row.markings.replace(/\s+/g,' '),'muted'));
+      card.append(node('p',row.bankBookingDate?'Mit Bankbuchung vom '+mgsTransferDate(row.bankBookingDate)+' abgeglichen.':'Beleg erfasst. Das Buchungsdatum der Zahlung steht im Kontoauszug.','muted'));
+      wrapper.append(card);
+      continue;
+    }
     if(row.ignored||duplicate){
       card.append(node('p',row.ignored?'Als Nachweis abgelegt.':('Doppelte Barbuchung ermittelt. Bankbuchung vom '+mgsTransferDate(duplicate.date)+' bleibt im Abgleich.')));
       card.append(button('Wieder aufnehmen',()=>{source.ignored=false;source.keepDuplicate=true;render();void persist();}));
@@ -299,11 +309,20 @@ async function loadFile(file,record) {
   }
   let rows;
   if(kind==='Bank'){
-    const parsed=parseStatement(pages,period,state.company);
+    const statements=statementPages(pages);
+    const statementNumbers=new Set(statements.map(page=>page.number));
+    const evidence=bankEvidenceRows(pages.filter(page=>!statementNumbers.has(page.number)),state.company,mgsCustomer.transferRules);
+    if(!statements.length){
+      record.audit=null;
+      record.error='Bankbelege erkannt. Für Buchungsdatum und Zahlung bitte den Kontoauszug ergänzen.';
+      return evidence.map(row=>({...row,id:makesId(),recordId:record.id}));
+    }
+    const parsed=parseStatement(statements,period,state.company);
     rows=parsed.rows;
     record.audit={opening:parsed.opening,closing:parsed.closing};
     if(parsed.balanceIssues.length) record.error=parsed.balanceIssues.join(' ');
-    automaticallyCheckBank(pages,parsed,period,state.company);
+    automaticallyCheckBank(statements,parsed,period,state.company);
+    if(rows.length) rows.push(...evidence);
   } else {
     rows=pages.flatMap(page=>cashRows(page,file,period,state.company));
     if(/\bMETAXA\b/.test(clientKey())) rows=metaxaGroups(rows);
@@ -368,7 +387,10 @@ function exportDatev() {
       $('rowsPanel').scrollIntoView({block:'start'});
       throw Error(data.pending.length+' Buchung(en) benötigen Angaben oder einen Abgleich mit dem Original.');
     }
-    if(!data.exportRows.length) throw Error('Für diesen Mandanten und Buchungsmonat sind keine ausgabefähigen Buchungen vorhanden.');
+    if(!data.exportRows.length){
+      if(data.records.some(row=>row.kind==='evidence')) throw Error('Bankbelege liegen vor. Bitte den zugehörigen Kontoauszug hinzufügen.');
+      throw Error('Für diesen Mandanten und Buchungsmonat sind keine ausgabefähigen Buchungen vorhanden.');
+    }
     const splits=splitMismatches(data.exportRows);
     if(splits.length) throw Error(splits[0].source+': Die Teilbeträge ergeben zusammen nicht den Originalbetrag.');
     const workspaceBalances=state.balances[workspaceKey()]||{};

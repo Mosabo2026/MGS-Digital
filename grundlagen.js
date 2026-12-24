@@ -170,12 +170,16 @@ function mgsCashReportDate(text, year='', month='') {
     (!month || date.slice(5,7)===month);
   for (const header of headers) {
     const clean = header.split(/druckda/i)[0].replace(/[–—]/g,'-');
-    const printed=[...clean.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,]\s*(20\d{2})\s+(\d{2})\s*[:; .]\s*(\d{2})\s*[:; .]\s*(\d{2})\b/g)];
+    const printed=[...clean.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,+]\s*(20\d{2})\s+(\d{2})\s*[:; .]\s*(\d{2})\s*[:; .]\s*(\d{2})\b/g)];
     const values=printed.map(x=>({date:mgsValidDate(x[3],x[2],x[1]),year:x[3],m:x[2],d:x[1],h:x[4],m1:x[5],s:x[6]}));
     for (let i=0;i<values.length-1;i++) {
       const first=values[i], next=values[i+1];
       if (inPeriod(first.date) && mgsRecognitionDateAdd(first.date,1)===next.date &&
           first.h==='06' && first.m1==='00' && next.h==='05' && next.m1==='59') present.add(first.date);
+      if(first.h==='06'&&first.m1==='00'&&next.h==='05'&&next.m1==='59'&&next.date){
+        const fromClosing=mgsRecognitionDateAdd(next.date,-1);
+        if(inPeriod(fromClosing)&&Number(first.d)===Number(fromClosing.slice(8,10))&&Number(first.m)===Number(fromClosing.slice(5,7))) proposals.add(fromClosing);
+      }
       if (year && month && first.m.padStart(2,'0')===month) {
         const byMonth=mgsValidDate(year,first.m,first.d);
         if (!byMonth) continue;
@@ -230,7 +234,15 @@ function mgsApplyReceiptEvidence(guess,text,hints={}) {
 async function mgsGetPdf() {
   if (!mgsPdfLib) {
     const workerUrl=mgsAsset('pdf/pdf.worker.min.mjs');
-    const compatibility=!Uint8Array.prototype.toHex || !Promise.withResolvers;
+    const compatibility=!Uint8Array.prototype.toHex || !Promise.withResolvers || !Map.prototype.getOrInsertComputed;
+    if(!Map.prototype.getOrInsertComputed){
+      Object.defineProperty(Map.prototype,'getOrInsertComputed',{configurable:true,writable:true,value:function(key,compute){
+        if(this.has(key)) return this.get(key);
+        const value=compute(key);
+        this.set(key,value);
+        return value;
+      }});
+    }
     if (!Uint8Array.prototype.toHex) {
       Object.defineProperty(Uint8Array.prototype,'toHex',{configurable:true,writable:true,value:function(){
         return Array.from(this,byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -454,17 +466,18 @@ function mgsFaehrhausReport(d) {
   const sales = sold !== null && (sold === gross || sold === tax1) ? sold :
     gross !== null && gross === tax1 ? gross : sold ?? gross ?? tax1;
   const reportedBank = read(/\bausza[h1l\s]+ung\s+an\s+bank\b/i, positive);
+  const signedBank = read(/\b[a-zäöü]{3,18}lung\s+an\s+bank\b/i);
   const header = lines.slice(0,24).filter(l=>!/druckdat/i.test(l)).join(' ');
   const reportDate = mgsCashReportDate(value,d.batchYear,d.batchMonth);
   const date = reportDate.date;
   const tags = [...new Set([...header.matchAll(/\bTag\s+(\d{1,6})(?!\d)\b/gi)].map(m=>m[1]))];
   const number = tags.length===1 ? tags[0] : '';
-  const opening = read(/\bBAR[- ]*Startsaldo\b/i);
-  const closing = read(/\bBAR[- ]*Endsaldo\b/i);
-  const movement = read(/\bBAR[- ]*Bewegung\b/i);
+  const opening = read(/\bBAR[- ]*Startsa\s*l\s*do\b/i);
+  const closing = read(/\bBAR[- ]*Endsa\s*l\s*do\b/i);
+  const movement = read(/\bBAR[- ]*Be\s*wegung\b/i);
   const otherOut = read(/\bSonstige\s+Auszahlungen\b/i, positive);
   const otherIn = read(/\bSonstige\s+Einzahlungen\b/i, positive);
-  const bank = reportedBank ?? (otherOut===0 && otherIn===0 && /\bKonto\s+1360\b/i.test(value)
+  const bank = reportedBank ?? (signedBank!==null&&signedBank<0&&/\bKonto\s+1360\b/i.test(value)?-signedBank:null) ?? (otherOut===0 && otherIn===0 && /\bKonto\s+1360\b/i.test(value)
     ? read(/^[-~ ]*E\s*\/\s*A\b/i, positive) : null);
   const balanced = [opening,closing,movement,sales,bank,otherOut,otherIn].every(v=>v!==null) &&
     Math.round((closing-opening)*100) === Math.round(movement*100) &&
@@ -506,6 +519,7 @@ function mgsFaehrhausCashRows(d) {
     !report.date ? 'Berichtsdatum nicht sicher lesbar.' : !report.dateVerified ? 'Vorgeschlagenes Berichtsdatum mit dem Ausdruck abgleichen.' : '',
     !report.number ? 'Belegnummer nicht sicher lesbar.' : '',
     !report.single19 ? 'Steuersatz und Erlöskonto mit dem Bericht abgleichen.' : '',
+    report.bank===null?'Bankeinzahlung am Bericht prüfen.':'',
     'Umsatz, Zahlungen und BAR-Saldo mit dem Original prüfen.'
   ].filter(Boolean).join(' ');
   const shared={date:report.date,number:report.reliable?report.number:'',reviewReason:reason};
@@ -513,7 +527,8 @@ function mgsFaehrhausCashRows(d) {
     ...shared,source:page+' · Umsatz',amount:report.sales,direction:'in',
     ggkto:report.single19?'8400':'',noDefaultAccount:!report.single19,comment:report.single19?'Umsatz 19%':'Umsatz laut Kassenbericht'
   })];
-  if (report.bank!==0) rows.push(mgsTransferNewRow(d,report.bank===null,{
+  const mentionsBankPayout=/\bausza[h1l\s]+ung\s+an\s+b(?:ank\b|\s*\n\s*ank\b)/i.test(text);
+  if (report.bank>0||report.bank===null&&mentionsBankPayout) rows.push(mgsTransferNewRow(d,report.bank===null,{
     ...shared,source:page+' · Bankeinzahlung',amount:report.bank,direction:'out',
     ggkto:'1360',comment:'Bankeinzahlung'
   }));
