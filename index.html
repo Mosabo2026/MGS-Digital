@@ -346,6 +346,15 @@ function mgsHintedDate(text,hint){
   for(const match of matches){const day=match[1].replace(/\s/g,''),month=match[2].replace(/\s/g,'');if(String(Number(month)).padStart(2,'0')===hint.month){const date=mgsValidDate(hint.year,month,day);if(date)return date;}}
   return '';
 }
+function mgsCashReportText(text) {
+  const value = String(text || '');
+  if (/k[aä]s{1,2}enb[eo]r[ie]?\s*[ic]?[ct]h?t\s*(?:start|ende)/i.test(value)) return true;
+  const signs = [/\b(?:tag\s+\d|(?:von|yor)\s*1)\b/i, /brutto|brut[yi]/i,
+    /(?:start|end)sa[l1i]?d|bar[- ]?saldo/i, /(?:sonst|einzahl).*auszah|ausza[hl ]+ung an bank/i,
+    /druckda|g\/v5[.,]/i];
+  return signs.filter(sign => sign.test(value)).length >= 3;
+}
+
 let mgsPdfLib=null,mgsOCRWorkers=[],mgsOCRScriptPromise=null,mgsScanBusy=false,mgsScanAbortRequested=false,mgsActiveScanBatch='';
 const mgsAsset=(p)=>new URL('./assets/'+p,location.href).href;
 function mgsScanStatus(message){$('mgsRecognitionStatus').textContent=message;}
@@ -369,7 +378,7 @@ async function mgsOCRImage(blob,workerIndex=0,mode='6'){
   mgsCheckScanAbort();
   const worker=await mgsGetOCR(workerIndex);await worker.setParameters({tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1',user_defined_dpi:'300'});let input=blob;
   try{
-    const image=await createImageBitmap(blob),scale=Math.min(3,2600/Math.max(image.width,image.height),Math.max(1,1400/image.width));
+    const image=await createImageBitmap(blob),maxSide=image.height>3*image.width?3800:2600,scale=Math.min(3,maxSide/Math.max(image.width,image.height),Math.max(1,1400/image.width));
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
     const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0,canvas.width,canvas.height);image.close?.();
     const pixels=context.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
@@ -479,17 +488,17 @@ async function mgsSplitPdf(d,item){
       const page=await pdf.getPage(n),canvas=document.createElement('canvas');
       try{
         mgsCheckScanAbort();
-        const base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2.4,2200/Math.max(base.width,base.height))});
+        const base=page.getViewport({scale:1}),tallSlip=base.height>4.6*base.width,limit=base.height>3*base.width?3800:2200,viewport=page.getViewport({scale:Math.min(base.height>3*base.width?4.5:2.4,limit/Math.max(base.width,base.height))});
         const content=await page.getTextContent(),embedded=content.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('');
         canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvas,canvasContext:canvas.getContext('2d'),viewport}).promise;
-        const ocr=mgsUsablePdfText(embedded)?'':await mgsOCRImage(canvas,workerIndex),primary=[embedded.trim(),ocr.trim()].filter(Boolean).join('\n'),reportLike=/(?:finanzbericht|tagesbericht|gesamtumsatz|verkäufe?\s*(?:19|7)\s*%|verka.{0,4}\s*(?:19|7)\s*%)/i.test(primary);
+        const ocr=mgsUsablePdfText(embedded)?'':await mgsOCRImage(canvas,workerIndex),primary=[embedded.trim(),ocr.trim()].filter(Boolean).join('\n'),reportLike=(tallSlip&&hints.payment==='Kasse'&&/f[äa]e?hrhaus/i.test(hints.name))||mgsCashReportText(primary)||/(?:finanzbericht|tagesbericht|gesamtumsatz|verkäufe?\s*(?:19|7)\s*%|verka.{0,4}\s*(?:19|7)\s*%)/i.test(primary);
         const split=reportLike?null:await mgsSplitReceiptsOnCanvas(canvas,primary,workerIndex);let text=primary;
         if(reportLike){const sparse=await mgsOCRImage(canvas,workerIndex,'11');if(sparse.trim()&&!primary.includes(sparse.trim()))text=[primary,sparse.trim()].join('\n');}
         const parts=split||[{canvas,text,guess:mgsParseReceipt(text),part:0}],results=[];
         for(const part of parts){
           const guess=part.guess,hintedDate=mgsHintedDate(part.text,hints),outsideBatch=Boolean(guess.date&&hints.year&&hints.month&&(guess.date.slice(0,4)!==hints.year||guess.date.slice(5,7)!==hints.month));if(!guess.date||outsideBatch)guess.date=hintedDate||'';
           const suffix=part.part?'_Beleg_'+part.part:'',blob=await mgsCanvasPdf(part.canvas),filename=mgsSafePart(hints.name,'Beleg')+'_Seite_'+String(n).padStart(3,'0')+suffix+'.pdf',file=new File([blob],filename,{type:'application/pdf'}),name=guess.name||(hints.name!=='Beleg'?hints.name:'Beleg'),payment=d.uploadAccount||guess.payment||hints.payment,needsReview=Boolean(guess.amountAmbiguous)||!(guess.date&&guess.amount!=null&&name&&payment!=='Ungeklärt');
-          results.push({n,part:part.part,file,filename,name,payment,needsReview,guess,text:part.text});
+          results.push({n,part:part.part,file,filename,name,payment,needsReview,guess,text:part.text,tallSlip});
           if(part.canvas!==canvas){part.canvas.width=1;part.canvas.height=1;}
         }
         return results;
@@ -517,7 +526,7 @@ async function mgsSplitPdf(d,item){
     docs=docs.filter(x=>x.id!==d.id&&x.batchSource!==d.id);
     for(const result of created){
       const id='u'+(++seq);originals.set(id,{file:result.file,mime:'application/pdf',url:URL.createObjectURL(result.file)});
-      docs.push({id,name:result.name,file:result.filename,size:result.file.size,date:result.guess.date||'',amount:result.guess.amount??null,vat:result.guess.vat??null,invoiceNumber:result.guess.invoiceNumber||'',payment:result.payment,uploadAccount:d.uploadAccount||'',kind:result.guess.kind||'Tagesabschluss',accountHint:result.guess.accountHint||'',accountAllocations:result.guess.accountAllocations||[],sample:false,added:d.added||now(),uploadBatch:d.uploadBatch||d.id,history:[],needsReview:result.needsReview,extractedText:result.text.slice(0,16000),batchSource:d.id,batchPage:result.n,batchPart:result.part||0,batchPages:pdf.numPages,batchYear:hints.year,batchMonth:hints.month,batchName:hints.name});
+      docs.push({id,name:result.name,file:result.filename,size:result.file.size,date:result.guess.date||'',amount:result.guess.amount??null,vat:result.guess.vat??null,invoiceNumber:result.guess.invoiceNumber||'',payment:result.payment,uploadAccount:d.uploadAccount||'',kind:result.guess.kind||'Tagesabschluss',accountHint:result.guess.accountHint||'',accountAllocations:result.guess.accountAllocations||[],sample:false,added:d.added||now(),uploadBatch:d.uploadBatch||d.id,history:[],needsReview:result.needsReview,extractedText:result.text.slice(0,16000),batchSource:d.id,batchPage:result.n,batchPart:result.part||0,batchPages:pdf.numPages,batchTallSlip:result.tallSlip,batchYear:hints.year,batchMonth:hints.month,batchName:hints.name});
     }
     render();
     return {pages:created.length,review:reviewCount};
@@ -710,9 +719,107 @@ function mgsTransferComment(d){
 }
 function mgsTransferNewRow(d,blank=false,overrides={}){
   const comment=overrides.comment||mgsTransferComment(d),payment=['Kasse','Bank'].includes(overrides.payment||d.payment)?(overrides.payment||d.payment):'',direction=overrides.direction||mgsTransferDirection(d,(d.extractedText||'')+'\n'+comment),company=$('mgsTransferCompany')?.value?.trim()||mgsCustomer?.company||'',rawHint=(overrides.ggkto??d.accountHint)||'',hint=mgsValidGgkto(rawHint)?String(rawHint).trim():'',rawAmount=overrides.amount??d.amount;
-  return {id:d.id,source:overrides.source||d.file||'',date:overrides.date||d.transferDate||d.date||'',amount:blank||rawAmount==null||rawAmount===''?'':String(Math.abs(Number(rawAmount))),direction,payment,ggkto:hint||mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:overrides.number??d.transferNumber??d.invoiceNumber??'',comment,include:overrides.include??true,accountEdited:Boolean(hint),reviewReason:overrides.reviewReason||''};
+  return {id:d.id,source:overrides.source||d.file||'',date:overrides.date??(d.transferDate||d.date||''),amount:blank||rawAmount==null||rawAmount===''?'':String(Math.abs(Number(rawAmount))),direction,payment,ggkto:hint||mgsTransferAccount(comment,company,payment,direction,mgsCustomer?.transferRules),number:overrides.number??d.transferNumber??d.invoiceNumber??'',comment,include:overrides.include??true,accountEdited:Boolean(hint),reviewReason:overrides.reviewReason||''};
+}
+function mgsCashLineAmount(lines, pattern, {positive = false} = {}) {
+  const values = new Set();
+  for (const line of lines) {
+    const match = line.match(pattern);
+    if (!match) continue;
+    const tail = line.slice(match.index + match[0].length);
+    const raw = tail.match(/[-−~“]?\s*(?:\d{1,3}(?:[. ]\d{3})+|\d+)\s*[.,;]+\s*\d{2}(?!\d)/)?.[0];
+    if (!raw) continue;
+    const number = mgsReadAmount(raw.replace(/[−~“]/g,'-').replace(/[,;]+(?=\s*\d{2}\s*$)/, ',').replace(/[.,;]{2,}/g, ',').replace(';', ','));
+    if (number !== null && Math.abs(number) < 500000) values.add(positive ? Math.abs(number) : number);
+  }
+  return values.size === 1 ? [...values][0] : null;
+}
+
+function mgsFaehrhausReport(d) {
+  const value = String(d.extractedText || '').replace(/[–—]/g,'-');
+  const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const read = (pattern, config) => mgsCashLineAmount(lines, pattern, config);
+  const positive = {positive: true};
+  const gross = read(/(?:sum[mn][ea]?\s+)?brutto\b/i, positive);
+  const sold = read(/\bverkauf\b/i, positive);
+  const tax1 = read(/^\s*(?:davon\s+)?[mw]{1,2}st\s*[1!](?!\d)/i, positive);
+  const sales = sold !== null && (sold === gross || sold === tax1) ? sold :
+    gross !== null && gross === tax1 ? gross : sold ?? gross ?? tax1;
+  const reportedBank = read(/\bausza[h1l\s]+ung\s+an\s+bank\b/i, positive);
+  // Use the two date/time entries of the reporting period. Druckdatum is not a business date.
+  const header = lines.slice(0,24).filter(l=>!/druckdat/i.test(l)).join(' ');
+  const dates = [...header.matchAll(/\b(\d{1,2})[.,]\s*(\d{1,2})[.,]\s*(20\d{2})\s+(\d{2})\s*[:;]\s*(\d{2})/g)];
+  const first=dates[0],last=dates[1];
+  const start=first ? mgsValidDate(first[3],first[2],first[1]) : '';
+  const end=last ? mgsValidDate(last[3],last[2],last[1]) : '';
+  const date = start && end && mgsTransferDateGap(start,end)===1 &&
+    Number(first[4]) === Number(last[4])+1 &&
+    (!d.batchYear || start.slice(0,4)===d.batchYear) &&
+    (!d.batchMonth || start.slice(5,7)===d.batchMonth) ? start : '';
+  const tags = [...new Set([...header.matchAll(/\bTag\s+(\d{1,6})(?!\d)\b/gi)].map(m=>m[1]))];
+  const number = tags.length===1 ? tags[0] : '';
+  const opening = read(/\bBAR[- ]*Startsaldo\b/i);
+  const closing = read(/\bBAR[- ]*Endsaldo\b/i);
+  const movement = read(/\bBAR[- ]*Bewegung\b/i);
+  const otherOut = read(/\bSonstige\s+Auszahlungen\b/i, positive);
+  const otherIn = read(/\bSonstige\s+Einzahlungen\b/i, positive);
+  const bank = reportedBank ?? (otherOut===0 && otherIn===0 && /\bKonto\s+1360\b/i.test(value)
+    ? read(/^[-~ ]*E\s*\/\s*A\b/i, positive) : null);
+  const balanced = [opening,closing,movement,sales,bank,otherOut,otherIn].every(v=>v!==null) &&
+    Math.round((closing-opening)*100) === Math.round(movement*100) &&
+    Math.round((sales-bank-otherOut+otherIn)*100) === Math.round(movement*100);
+  // The printed VAT total and the split are checked independently of the sales value.
+  const tax = read(/\bausgew\S*\s+m[wuv]st\s*1\b/i, positive);
+  const single19 = tax1 === sales && sales > 0 && tax !== null &&
+    Math.abs(Math.round(sales*19/119*100)-Math.round(tax*100))<=1 &&
+    [0,2,3].every(index=>read(new RegExp('^\\s*(?:davon\\s+)?m[wuv]st\\s*'+index+'\\b','i'),positive)===0);
+  const reliable = date && number && balanced && single19 && (sold===sales || gross===sales);
+  return {date,number,sales,bank,otherOut,otherIn,single19,reliable};
+}
+
+function mgsIsFaehrhausCash(d) {
+  const batch=mgsNormalizeAccountText(d.batchName||d.file);
+  const company=mgsNormalizeAccountText($('mgsTransferCompany')?.value||mgsCustomer?.company);
+  return d.payment==='Kasse' && [batch,company].some(name=>/\b(?:FAHRHAUS|FAEHRHAUS)\b/.test(name));
+}
+
+function mgsFaehrhausCashRows(d) {
+  const text=String(d.extractedText||'');
+  const page=d.batchPage ? 'Seite '+d.batchPage : (d.file||'Kassenbeleg');
+  // A bank receipt showing a credit on the bank account is supporting evidence only in a Kasse upload.
+  if (/gebucht\s+werden\s*:/i.test(text) && /bremen|sparkasse|quittung/i.test(text)) return [];
+  if (!mgsCashReportText(text) && !d.batchTallSlip) {
+    const payout=/s[oa]nst[i1l]?g[e3]?\s+auszahlung|auszahlung[^\n]{0,20}betrag/i.test(text);
+    const date=d.date && (!d.batchYear || d.date.slice(0,4)===d.batchYear) && (!d.batchMonth || d.date.slice(5,7)===d.batchMonth) ? d.date : '';
+    const amount=payout ? mgsCashLineAmount(text.split(/\r?\n/),/\bbetrag\b/i,{positive:true}) : null;
+    const label=/\bBAUMARKT\b/i.test(text) ? 'Baumarkt' :
+      /\b(?:SABINE|GEHALT)\b/i.test(text) && payout ? 'Gehalt' : 'Kassenbeleg';
+    return [mgsTransferNewRow(d,amount===null,{
+      source:page+' · '+label, amount, direction:'out',comment:label,date,number:'',
+      ggkto:label==='Gehalt'?'1740':'',
+      reviewReason:'Zusatzbeleg prüfen: Datum, Belegnummer, Gegenkonto und mögliche Doppelbuchung mit dem Kassenbericht abgleichen.'
+    })];
+  }
+  const report=mgsFaehrhausReport(d);
+  const reason=report.reliable ? '' : 'Mit dem Kassenbericht abgleichen: Berichtsdatum, Tag, Umsatz, Auszahlungen und BAR-Anfangs-/Endsaldo prüfen.';
+  const shared={date:report.date,number:report.reliable?report.number:'',reviewReason:reason};
+  const rows=[mgsTransferNewRow(d,report.sales===null,{
+    ...shared,source:page+' · Umsatz',amount:report.sales,direction:'in',
+    ggkto:report.single19?'8400':'',comment:report.single19?'Umsatz 19%':'Umsatz laut Kassenbericht'
+  })];
+  if (report.bank!==0) rows.push(mgsTransferNewRow(d,report.bank===null,{
+    ...shared,source:page+' · Bankeinzahlung',amount:report.bank,direction:'out',
+    ggkto:'1360',comment:'Bankeinzahlung'
+  }));
+  // Detailed payouts are entered from their supporting slips; the subtotal is not an additional payout.
+  if (report.otherIn>0 || report.otherOut>0) {
+    const note='Sonstige Ein- oder Auszahlungen mit den Einzelbelegen abgleichen. Die Summe der Auszahlungen nicht zusätzlich buchen.';
+    for (const row of rows) row.reviewReason=[row.reviewReason,note].filter(Boolean).join(' ');
+  }
+  return rows;
 }
 function mgsTransferRowsForDoc(d){
+  if(mgsIsFaehrhausCash(d))return mgsFaehrhausCashRows(d);
   if(mgsTransferIsReport(d)&&Number(d.amount)>0){
     const split=mgsTransferSalesSplit(d.extractedText,d.amount),rows=[];
     if(split){
@@ -737,9 +844,16 @@ function mgsTransferRender(){
     const h=document.createElement('div');h.className='transfer-row-head';h.textContent=(r.source||'Manuelle Buchung').slice(0,130)+' · '+(ready?'automatisch ausgefüllt':'bitte prüfen');card.append(h);
     if(r.reviewReason){const note=document.createElement('p');note.className='transfer-note';note.textContent=r.reviewReason;card.append(note);}
     const fields=document.createElement('div');fields.className='transfer-fields';card.append(fields);
-    function field(label,key,type='text',choices=null){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement(choices?'select':'input');input.className='field';if(choices)for(const [v,t] of choices){const opt=document.createElement('option');opt.value=v;opt.textContent=t;input.append(opt);}else{input.type=type;if(type==='number'){input.step='0.01';input.min='0.01';}if(key==='ggkto')input.inputMode='numeric';}input.value=r[key]??'';input.addEventListener('change',()=>{r[key]=input.value;r.reviewReason='';if(['payment','direction','comment'].includes(key)&&!r.accountEdited){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);const target=card.querySelector('[data-transfer-ggkto]');if(target)target.value=r.ggkto;}if(key==='ggkto'){r.accountEdited=mgsValidGgkto(input.value);r.ggkto=r.accountEdited?input.value.trim():mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);input.value=r.ggkto;}});if(key==='ggkto')input.dataset.transferGgkto='1';wrap.append(input);fields.append(wrap);}
+    function field(label,key,type='text',choices=null){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement(choices?'select':'input');input.className='field';if(choices)for(const [v,t] of choices){const opt=document.createElement('option');opt.value=v;opt.textContent=t;input.append(opt);}else{input.type=type;if(type==='number'){input.step='0.01';input.min='0.01';}if(key==='ggkto')input.inputMode='numeric';}input.value=r[key]??'';input.addEventListener('change',()=>{r[key]=input.value;if(['payment','direction','comment'].includes(key)&&!r.accountEdited){r.ggkto=mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);const target=card.querySelector('[data-transfer-ggkto]');if(target)target.value=r.ggkto;}if(key==='ggkto'){r.accountEdited=mgsValidGgkto(input.value);r.ggkto=r.accountEdited?input.value.trim():mgsTransferAccount(r.comment,company,r.payment,r.direction,mgsCustomer?.transferRules);input.value=r.ggkto;}});if(key==='ggkto')input.dataset.transferGgkto='1';wrap.append(input);fields.append(wrap);}
     field('Buchungsdatum','date','date');field('Betrag in €','amount','number');field('Richtung','direction','text',[['','Bitte wählen'],['in','Einnahme (+)'],['out','Ausgabe (−)']]);field('Konto','payment','text',[['','Ungeklärt'],['Kasse','Kasse 1000'],['Bank','Bank 1200']]);field('Gegenkonto','ggkto');field('Beleg / Z-Bon','number');field('Kommentar','comment');
-    const actions=document.createElement('div');actions.className='two-actions';const included=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=r.include;check.addEventListener('change',()=>r.include=check.checked);included.append(check,document.createTextNode(' In TRANSFER aufnehmen'));const split=document.createElement('button');split.className='secondary';split.textContent='Teilbuchung hinzufügen';split.addEventListener('click',()=>{mgsTransferRows.splice(i+1,0,{...r,amount:'',direction:'',accountEdited:false,include:true,reviewReason:''});mgsTransferRender();});actions.append(included,split);card.append(actions);list.append(card);
+    const actions=document.createElement('div');actions.className='two-actions';const included=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=r.include;check.addEventListener('change',()=>r.include=check.checked);included.append(check,document.createTextNode(' In TRANSFER aufnehmen'));const split=document.createElement('button');split.className='secondary';split.textContent='Teilbuchung hinzufügen';split.addEventListener('click',()=>{mgsTransferRows.splice(i+1,0,{...r,amount:'',direction:'',accountEdited:false,include:true,reviewReason:''});mgsTransferRender();});actions.append(included,split);
+    if(r.reviewReason){
+      const confirmReview=document.createElement('button');
+      confirmReview.className='secondary';confirmReview.textContent='Mit Original abgeglichen';
+      confirmReview.addEventListener('click',()=>{r.reviewReason='';mgsTransferRender();});
+      actions.append(confirmReview);
+    }
+    card.append(actions);list.append(card);
   });
   if(!shown){const p=document.createElement('p');p.textContent='Keine Buchungen für diese Auswahl.';list.append(p);}
 }
