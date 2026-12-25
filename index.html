@@ -1005,7 +1005,7 @@ function outerReceipt(pixels,w,h){
   return {points,kind:t&&b?'outer':'partial',ends:{top:!!t,bottom:!!b}};
  }
 
- function detect(src){
+ function detectCoarse(src){
   const legacy=detectLegacy(src);
   if(legacy?.kind==='outer'||src.height<src.width*.95)return legacy;
   const scale=Math.min(1,420/Math.max(src.width,src.height));
@@ -1018,8 +1018,54 @@ function outerReceipt(pixels,w,h){
   if(!candidate||!validQuad(candidate.points))return legacy;
   return candidate;
  }
+ // Tighten each proposed boundary using the actual paper-to-background transition.
+ // An unconfirmed edge is left untouched; no blind inward crop.
+ function tightenPaper(src,found){
+  if(!found||!validQuad(found.points))return found;
+  const scale=Math.min(1,640/Math.max(src.width,src.height)),c=make(src.width*scale,src.height*scale),w=c.width,h=c.height;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);const data=ctx.getImageData(0,0,w,h).data;release(c);
+  const q=found.points.map(([x,y])=>[x*(w-1),y*(h-1)]),short=Math.min(w,h),gray=new Float32Array(w*h);
+  for(let i=0;i<gray.length;i++)gray[i]=.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2];
+  function pixel(x,y){x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=w||y>=h?NaN:gray[y*w+x];}
+  const lines=q.map((a,i)=>{const b=q[(i+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);return {a,b,nx:-dy/len,ny:dx/len,len,confirmed:false};});
+  const shift=(l,d0,d1)=>({a:[l.a[0]+l.nx*d0,l.a[1]+l.ny*d0],b:[l.b[0]+l.nx*d1,l.b[1]+l.ny*d1],confirmed:true});
+  function evaluate(l,d0,d1){
+   let v=[],signed=0,abs=0,hits=0;
+   for(let j=0;j<32;j++){
+    const t=.08+.84*(j+.5)/32,d=d0+(d1-d0)*t,x=l.a[0]+(l.b[0]-l.a[0])*t+l.nx*d,y=l.a[1]+(l.b[1]-l.a[1])*t+l.ny*d;
+    let diff=0,n=0;for(let k=2;k<=5;k++)for(let z=-1;z<=1;z++){const a=pixel(x+l.nx*k+l.ny*z,y+l.ny*k-l.nx*z),b=pixel(x-l.nx*k+l.ny*z,y-l.ny*k-l.nx*z);if(Number.isFinite(a+b)){diff+=a-b;n++;}}
+    if(n<8)continue;diff/=n;v.push(Math.min(65,Math.abs(diff)));signed+=Math.max(-65,Math.min(65,diff));abs+=Math.min(65,Math.abs(diff));if(Math.abs(diff)>=10)hits++;
+   }
+   if(v.length<29)return null;v.sort((a,b)=>a-b);const cov=hits/v.length,coh=Math.abs(signed)/(abs||1),med=v[v.length>>1],low=v[Math.floor(v.length*.25)];
+   if(cov<.72||coh<.55||med<13||low<7)return null;
+   // Prefer nearby, continuous edges, not text or a shadow far inside the paper.
+   const score=(med*.50+low*.30+abs/v.length*.20)*(.65+.35*coh)*cov*(signed>0?1.12:.84)-(Math.abs(d0)+Math.abs(d1))*.035;
+   return {score,cov,coh,med,low};
+  }
+  for(let i=0;i<4;i++){
+   const l=lines[i],isEnd=i%2===0;
+   const atPhotoEdge=[l.a,l.b].every(([x,y])=>x<2||y<2||x>w-3||y>h-3);
+   // Preserve potentially clipped ends, unless the original detector confirmed them.
+   if(atPhotoEdge)continue;
+   const range=Math.max(5,Math.round(short*(isEnd?.14:.085))),out=Math.max(3,Math.round(short*.025)),step=2;
+   let best=null;
+   for(let a=-out;a<=range;a+=step)for(let b=-out;b<=range;b+=step){if(Math.abs(a-b)>Math.min(l.len*.40,short*.24))continue;const e=evaluate(l,a,b);if(e&&(!best||e.score>best.score))best={a,b,...e};}
+   if(!best||best.score<12)continue;
+   const coarse=best;for(let a=coarse.a-2;a<=coarse.a+2;a++)for(let b=coarse.b-2;b<=coarse.b+2;b++){const e=evaluate(l,a,b);if(e&&e.score>best.score)best={a,b,...e};}
+   // Retain a tiny outward margin, including ragged paper edges.
+   const pad=Math.max(1,short*.003);lines[i]=shift(l,best.a-pad,best.b-pad);
+  }
+  function intersection(a,b){const x=a.b[0]-a.a[0],y=a.b[1]-a.a[1],u=b.b[0]-b.a[0],v=b.b[1]-b.a[1],den=x*v-y*u;if(Math.abs(den)<1e-5)return null;const t=((b.a[0]-a.a[0])*v-(b.a[1]-a.a[1])*u)/den;return [a.a[0]+t*x,a.a[1]+t*y];}
+  const pts=lines.map((l,i)=>intersection(lines[(i+3)%4],l));if(pts.some(p=>!p))return found;
+  const clamp=x=>Math.max(0,Math.min(1,x)),points=pts.map(([x,y])=>[clamp(x/(w-1)),clamp(y/(h-1))]);
+  const area=p=>Math.abs(p.reduce((s,a,i)=>s+a[0]*p[(i+1)%4][1]-a[1]*p[(i+1)%4][0],0))/2;
+  if(!validQuad(points)||area(points)<area(found.points)*.73)return found;
+  return {...found,points,tightEdges:lines.map(l=>l.confirmed)};
+ }
+
+ function detect(src){return tightenPaper(src,detectCoarse(src));}
  function validQuad(p){return p.every((a,i)=>{const b=p[(i+1)%4],c=p[(i+2)%4];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>.0003;});}
- function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?.kind==='partial'?(found.ends?.top?'Seiten und oberer Rand erkannt. Unten bleibt das Bild vollständig erhalten.':found.ends?.bottom?'Seiten und unterer Rand erkannt. Oben bleibt das Bild vollständig erhalten.':'Seitenränder erkannt. Unsichere Enden bleiben vollständig erhalten.'):found?'Äußere Ränder vorgeschlagen, mit Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
+ function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?.kind==='partial'?(found.ends?.top?'Seiten und oberer Rand erkannt. Unten bleibt das Bild vollständig erhalten.':found.ends?.bottom?'Seiten und unterer Rand erkannt. Oben bleibt das Bild vollständig erhalten.':'Seitenränder erkannt. Unsichere Enden bleiben vollständig erhalten.'):found?'Äußere Papierkanten vorgeschlagen, mit kleinem Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
  function openEditor(src,index){
   resetEditor();
   const page=pages[index];
@@ -1185,23 +1231,21 @@ function outerReceipt(pixels,w,h){
   if(Math.abs(model.a)+Math.abs(model.b)/2>.60||Math.abs(model.b)*w/h>.65)return null;
   return model;
  }
- // Correct the remaining text tilt without cutting any pixels off the scan.
- // x stays fixed, y is remapped with a smooth row-dependent shear. Expand the
- // output bounds to include all four original corners; fill exposed areas white.
+ // Edge-preserving text correction: keep the rectified paper rectangle fixed.
+ // Taper the correction near the paper ends, so no white triangles are added
+ // and no original pixels are lost outside the output rectangle.
  function straightenText(src,model){
   if(!model)return src;
   const w=src.width,h=src.height,{a,b}=model,cx=(w-1)/2,hy=Math.max(1,h-1);
-  const forward=(x,y)=>(y-(a-b/2)*(x-cx))/(1+b*(x-cx)/hy);
-  const ys=[forward(0,0),forward(w-1,0),forward(0,h-1),forward(w-1,h-1)],top=Math.floor(Math.min(...ys)),bottom=Math.ceil(Math.max(...ys)),oh=bottom-top+1;
-  if(!Number.isFinite(oh)||oh>h*1.65||oh<1)return src;
-  const scale=Math.min(1,Math.sqrt(MAX_PIXELS/(w*oh))),out=make(w*scale,oh*scale),ow=out.width,hh=out.height,ctx=out.getContext('2d'),im=ctx.createImageData(ow,hh),od=im.data,sd=src.getContext('2d').getImageData(0,0,w,h).data;
-  od.fill(255);
-  for(let y=0;y<hh;y++){const yy=top+y*(oh-1)/Math.max(1,hh-1),m=a+b*(yy/hy-.5);for(let x=0;x<ow;x++){const sx=x*(w-1)/Math.max(1,ow-1),sy=yy+m*(sx-cx);if(sy<0||sy>h-1)continue;const ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,i=(iy*w+ix)*4,j=(iy*w+Math.min(w-1,ix+1))*4,l=(Math.min(h-1,iy+1)*w+ix)*4,k=(Math.min(h-1,iy+1)*w+Math.min(w-1,ix+1))*4,o=(y*ow+x)*4;for(let ch=0;ch<3;ch++)od[o+ch]=(sd[i+ch]*(1-fx)+sd[j+ch]*fx)*(1-fy)+(sd[l+ch]*(1-fx)+sd[k+ch]*fx)*fy;}}
+  const maxSlope=Math.abs(a)+Math.abs(b)/2, bound=cx/hy*(Math.abs(b)+Math.PI*maxSlope),strength=Math.min(1,.70/Math.max(.0001,bound));
+  if(maxSlope*strength<.02)return src;
+  const out=make(w,h),ctx=out.getContext('2d'),im=ctx.createImageData(w,h),od=im.data,sd=src.getContext('2d').getImageData(0,0,w,h).data;
+  for(let y=0;y<h;y++){const t=y/hy,m=(a+b*(t-.5))*Math.sin(Math.PI*t)*strength;for(let x=0;x<w;x++){const sy=Math.max(0,Math.min(h-1,y+m*(x-cx))),iy=Math.floor(sy),fy=sy-iy,i=(iy*w+x)*4,j=(Math.min(h-1,iy+1)*w+x)*4,o=(y*w+x)*4;for(let ch=0;ch<3;ch++)od[o+ch]=sd[i+ch]*(1-fy)+sd[j+ch]*fy;od[o+3]=255;}}
   ctx.putImageData(im,0,0);return out;
  }
  function rebuildCorrection(){release(corrected);corrected=null;const warped=warp(source,corners);corrected=warped;let model=null;if(el('ssDeskew').checked){model=textSkew(warped);if(model){const straight=straightenText(warped,model);if(straight!==warped){corrected=straight;release(warped);}else model=null;}}filter();return model;}
 
- function correctionStatus(model){status((model?'Text automatisch ausgerichtet. ':el('ssDeskew').checked?'Keine sichere zusätzliche Textkorrektur erforderlich oder erkannt. ':'Automatische Textausrichtung deaktiviert. ')+'Bitte Datum, Beträge und vollständige Belegkanten prüfen.');}
+ function correctionStatus(model){status((model?'Text innerhalb des Belegrahmens ausgerichtet. ':el('ssDeskew').checked?'Keine sichere zusätzliche Textkorrektur erforderlich oder erkannt. ':'Automatische Textausrichtung deaktiviert. ')+'Bitte Datum, Beträge und vollständige Belegkanten prüfen.');}
  el('ssPreview').onclick=()=>task(async()=>{status('Perspektive und Textausrichtung werden korrigiert …');await new Promise(r=>setTimeout(r,20));const model=rebuildCorrection();el('ssEdit').hidden=true;el('ssPreviewPanel').hidden=false;correctionStatus(model);});el('ssDeskew').onchange=()=>task(async()=>{if(source){await new Promise(r=>setTimeout(r,20));correctionStatus(rebuildCorrection());}});el('ssFilter').onchange=()=>task(async()=>filter());el('ssBack').onclick=()=>{el('ssPreviewPanel').hidden=true;el('ssEdit').hidden=false;draw();};
  function blob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Scan konnte nicht gespeichert werden.')),'image/jpeg',.94));}
  function renderPages(){
