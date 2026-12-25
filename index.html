@@ -723,7 +723,46 @@ updateCropStatus();updateScanControls();
  el('cameraScan').onclick=()=>{if(processing||!work)return;context=base()+'|'+mode;el('ssContext').textContent=client().name+' · '+monthLabel(currentPeriod)+' · '+(mode==='1000'?'Kasse':'Bank');status('Kamera starten oder ein vorhandenes Foto auswählen.');controls();dialog.showModal();};
  el('ssNative').onclick=()=>el('ssNativeInput').click();el('ssPick').onclick=()=>el('ssFileInput').click();
  async function task(fn){if(busy)return;busy=true;controls();try{await fn();}catch(e){status(e.message||String(e),true);}finally{busy=false;controls();}}
- function draw(){if(!source)return;const s=Math.min(1,1300/Math.max(source.width,source.height));canvas.width=Math.round(source.width*s);canvas.height=Math.round(source.height*s);const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0,canvas.width,canvas.height);const pts=corners.map(([x,y])=>[x*canvas.width,y*canvas.height]);ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height);pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='#102c4066';ctx.fill('evenodd');ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.strokeStyle='#00dfc8';ctx.lineWidth=3;ctx.stroke();const rad=Math.max(8,canvas.width/65);pts.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle='#00c9b3';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();});}
+ function draw(){if(!source)return;const s=Math.min(1,1300/Math.max(source.width,source.height));canvas.width=Math.round(source.width*s);canvas.height=Math.round(source.height*s);const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0,canvas.width,canvas.height);const pts=corners.map(([x,y])=>[x*canvas.width,y*canvas.height]);ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height);pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='#102c4066';ctx.fill('evenodd');ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.strokeStyle='#00dfc8';ctx.lineWidth=3;ctx.stroke();const rad=Math.max(10,canvas.width/48);pts.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle='#00c9b3';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();});}
+ function receiptSides(pixels,w,h){
+ const n=w*h;
+ // Horizontal band differences, averaged vertically to suppress text and wrinkles.
+ const grad=new Float32Array(n), polarity=new Float32Array(n);
+ for(let y=3;y<h-3;y++)for(let x=5;x<w-5;x++){
+  let r=0,g=0,b=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=2;dx<=4;dx++){const a=((y+dy)*w+x+dx)*4,z=((y+dy)*w+x-dx)*4;r+=pixels[a]-pixels[z];g+=pixels[a+1]-pixels[z+1];b+=pixels[a+2]-pixels[z+2];}
+  const k=y*w+x;grad[k]=Math.hypot(r,g,b)/(15*Math.sqrt(3));polarity[k]=(r+g+b)/45;
+ }
+ const lines=[],N=28;
+ for(let slope=-.30;slope<=.301;slope+=.015)for(let mid=5;mid<w-5;mid+=2){
+  const top=mid-slope*(h-1)/2,bot=mid+slope*(h-1)/2;
+  if(Math.min(top,bot)<3||Math.max(top,bot)>w-4)continue;
+  let hits=0,sum=0,sign=0,abs=0;const blocks=[];
+  for(let j=0;j<N;j++){
+   let v=0,sg=0,count=0;
+   for(let z=0;z<5;z++){
+    const y=Math.round(h*(.035+.93*(j+(z+.5)/5)/N)),x=Math.round(mid+slope*(y-(h-1)/2));
+    let best=0,bp=0;for(let dx=-2;dx<=2;dx++){const k=y*w+x+dx;if(grad[k]>best){best=grad[k];bp=polarity[k];}}
+    v+=Math.min(50,best);sg+=bp;count++;
+   }
+   v/=count;sg/=count;blocks.push(v);if(v>=9)hits++;sum+=v;sign+=sg;abs+=Math.abs(sg);
+  }
+  blocks.sort((a,b)=>a-b);const q=blocks[Math.floor(N*.25)],continuity=hits/N;
+  const score=(sum/N*.45+q*.55)*continuity*(.7+.3*Math.abs(sign)/(abs||1));
+  if(continuity>=.70&&q>=7)lines.push({top,bot,mid,slope,score,q,continuity});
+ }
+ lines.sort((a,b)=>b.score-a.score);const unique=[];
+ for(const l of lines){if(unique.some(k=>Math.abs(k.top-l.top)<w*.045&&Math.abs(k.bot-l.bot)<w*.045))continue;unique.push(l);if(unique.length>=32)break;}
+ let best=null,score=0;
+ for(const a of unique)for(const b of unique){
+  const wt=b.top-a.top,wb=b.bot-a.bot,avg=(wt+wb)/2;
+  if(Math.min(wt,wb)<w*.20||avg>w*.91||Math.max(wt,wb)>Math.min(wt,wb)*1.65||Math.abs((a.mid+b.mid)/2-w/2)>w*.23)continue;
+  const s=Math.min(a.score,b.score)*.65+(a.score+b.score)*.175;
+  if(s>score){best={a,b,score:s};score=s;}
+ }
+ return best;
+}
+
  // Fit four corners to connected regions at several contrast levels.
  function detect(src){
   const scale=Math.min(1,420/Math.max(src.width,src.height));
@@ -803,10 +842,29 @@ updateCropStatus();updateScanControls();
     if(validQuad(candidate)){best=candidate;bestScore=score;}
    }
   }
-  return best;
+  // Prefer long continuous paper edges over bright internal regions. For long
+  // receipts, keep top/bottom intact unless a matching outer quad is found.
+  const clamp=v=>Math.max(0,Math.min(1,v));
+  const extent=p=>({width:Math.max(...p.map(a=>a[0]))-Math.min(...p.map(a=>a[0])),height:Math.max(...p.map(a=>a[1]))-Math.min(...p.map(a=>a[1]))});
+  const padded=p=>{const cx=p.reduce((a,b)=>a+b[0]/4,0),cy=p.reduce((a,b)=>a+b[1]/4,0);return p.map(([x,y])=>[clamp(x+(x<cx?-1:1)*.025),clamp(y+(y<cy?-1:1)*.025)]);};
+  if(h>=w*.95){
+   const sides=receiptSides(pixels,w,h);
+   if(sides&&sides.score>=17&&Math.min(sides.a.continuity,sides.b.continuity)>=.82){
+    const {a,b}=sides, margin=Math.max(8,w*.035), at=(l,y)=>l.top+(l.bot-l.top)*y;
+    const sideFrame=[[clamp((a.top-margin)/(w-1)),0],[clamp((b.top+margin)/(w-1)),0],[clamp((b.bot+margin)/(w-1)),1],[clamp((a.bot-margin)/(w-1)),1]];
+    if(best){
+     const ex=extent(best), matches=best.every(([x,y],i)=>Math.abs(x*(w-1)-at(i===0||i===3?a:b,y))<w*.065);
+     if(ex.height>=.78&&matches&&best[0][1]<.18&&best[1][1]<.18&&best[2][1]>.82&&best[3][1]>.82){const p=padded(best);if(validQuad(p))return {points:p,kind:'outer'};}
+    }
+    if(validQuad(sideFrame))return {points:sideFrame,kind:'sides'};
+   }
+  }
+  // Without a corroborating long edge, do not crop small or ambiguous regions.
+  if(best){const ex=extent(best);if(ex.height>=.72&&ex.width>=.48&&bestScore>=12){const p=padded(best);if(validQuad(p))return {points:p,kind:'outer'};}}
+  return null;
  }
  function validQuad(p){return p.every((a,i)=>{const b=p[(i+1)%4],c=p[(i+2)%4];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>.0003;});}
- function auto(){const p=detect(source);if(p)corners=p;draw();status(p?'Belegrahmen vorgeschlagen. Bitte alle Ecken prüfen.':'Kein sicherer Rand erkannt. Rahmen bitte an den vier Ecken manuell einstellen.');}
+ function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?'Äußere Ränder vorgeschlagen, mit Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
  function openEditor(src,index){
   resetEditor();
   const page=pages[index];
@@ -820,7 +878,7 @@ updateCropStatus();updateScanControls();
    for(let i=0;i<page.edit.rotation;i++)rotate();
    corners=page.edit.corners.map(p=>p.slice());
    draw();
-   status('Seite '+(index+1)+' bearbeiten.');
+   el('ssCornerHelp').textContent='Gespeicherter Rahmen. Bitte alle vier Ecken und Beträge prüfen.';status('Seite '+(index+1)+' bearbeiten.');
   }else auto();
   el('ssEdit').scrollIntoView({block:'nearest'});
  }
@@ -868,7 +926,7 @@ updateCropStatus();updateScanControls();
   if(pages.length>=MAX)stopCamera();});
  function point(e){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];}
  canvas.onpointerdown=e=>{if(!source||busy)return;const p=point(e),r=canvas.getBoundingClientRect();drag=corners.map(([x,y],i)=>[Math.hypot((x-p[0])*r.width,(y-p[1])*r.height),i]).sort((a,b)=>a[0]-b[0])[0][1];canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(drag<0||busy)return;const p=point(e),q=corners.map((a,i)=>i===drag?p:a);if(validQuad(q)){corners=q;draw();}};canvas.onpointerup=canvas.onpointercancel=()=>drag=-1;
- el('ssAuto').onclick=()=>{if(source)auto();};el('ssFull').onclick=()=>{corners=full();draw();status('Ganzes Bild ausgewählt.');};function rotate(){if(!source)return;rotation=(rotation+1)%4;const c=make(source.height,source.width),ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(source,0,0);release(source);source=c;corners=[corners[3],corners[0],corners[1],corners[2]].map(([x,y])=>[1-y,x]);draw();}
+ el('ssAuto').onclick=()=>{if(source)auto();};el('ssFull').onclick=()=>{corners=full();draw();el('ssCornerHelp').textContent='Ganzes Bild ausgewählt. Bei Bedarf die vier Ecken verschieben.';status('Ganzes Bild ausgewählt.');};function rotate(){if(!source)return;rotation=(rotation+1)%4;const c=make(source.height,source.width),ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(source,0,0);release(source);source=c;corners=[corners[3],corners[0],corners[1],corners[2]].map(([x,y])=>[1-y,x]);draw();}
  el('ssRotate').onclick=rotate;
  // Projective mapping from output rectangle to source quadrilateral, bilinear sampling.
  function warp(src,p){if(!validQuad(p))throw Error('Bitte vier gültige Ecken setzen.');const q=p.map(([x,y])=>[x*(src.width-1),y*(src.height-1)]),[a,b,c,d]=q,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let w=Math.max(dist(a,b),dist(d,c)),h=Math.max(dist(a,d),dist(b,c));const f=Math.min(1,Math.sqrt(MAX_PIXELS/(w*h)));const out=make(w*f+1,h*f+1);w=out.width;h=out.height;const dx1=b[0]-c[0],dx2=d[0]-c[0],dx3=a[0]-b[0]+c[0]-d[0],dy1=b[1]-c[1],dy2=d[1]-c[1],dy3=a[1]-b[1]+c[1]-d[1],den=dx1*dy2-dx2*dy1;if(Math.abs(den)<1e-8)throw Error('Belegrahmen ungültig.');const g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den,A=b[0]-a[0]+g*b[0],B=d[0]-a[0]+k*d[0],D=b[1]-a[1]+g*b[1],E=d[1]-a[1]+k*d[1],sw=src.width,sh=src.height,sd=src.getContext('2d').getImageData(0,0,sw,sh).data,ctx=out.getContext('2d'),im=ctx.createImageData(w,h),od=im.data;for(let y=0;y<h;y++){const v=y/Math.max(1,h-1);for(let x=0;x<w;x++){const u=x/Math.max(1,w-1),z=1+g*u+k*v,sx=Math.max(0,Math.min(sw-1,(A*u+B*v+a[0])/z)),sy=Math.max(0,Math.min(sh-1,(D*u+E*v+a[1])/z)),ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,i=(iy*sw+ix)*4,j=(iy*sw+Math.min(sw-1,ix+1))*4,l=(Math.min(sh-1,iy+1)*sw+ix)*4,m=(Math.min(sh-1,iy+1)*sw+Math.min(sw-1,ix+1))*4,o=(y*w+x)*4;for(let ch=0;ch<3;ch++)od[o+ch]=(sd[i+ch]*(1-fx)+sd[j+ch]*fx)*(1-fy)+(sd[l+ch]*(1-fx)+sd[m+ch]*fx)*fy;od[o+3]=255;}}ctx.putImageData(im,0,0);return out;}
