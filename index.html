@@ -154,7 +154,7 @@ body.demo-public .plan-card [data-select-plan]{background:transparent;color:var(
 <div class="scan-flow"><div id="stepScan" class="current"><b>01 · SCANNEN</b>Belege aufnehmen oder Scanner-PDF wählen</div><div id="stepRead"><b>02 · ERKENNEN</b>Scan prüfen und einlesen</div><div id="stepSort"><b>03 · SORTIEREN</b>Belegdatum und offene Fälle prüfen</div></div>
 <p class="legal-inline">Nur künstliche Testbelege verwenden. Die Demo ist kein geschütztes Mandantenarchiv. <button type="button" data-legal="privacy">Datenschutz ansehen</button></p><form id="uploadForm"><label>Scanner-Dateien / Fotos auswählen<input id="receiptFiles" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp" multiple></label><button id="cameraScan" type="button">📷 Dokumentenscanner öffnen</button><input id="cameraInput" type="file" accept="image/*" capture="environment" hidden><div class="row"><button id="clearFiles" class="x-button" type="button" disabled title="Dateiauswahl leeren" aria-label="Dateiauswahl leeren">×</button><button id="cropImage" type="button" disabled>Foto zuschneiden</button><button id="prepareScan" type="button" class="primary" disabled>1. Scans vorbereiten</button></div><p id="cropStatus"></p>
 <div id="scanReview" class="wide" hidden style="width:100%"><h3>Scan-Vorschau · vor der OCR</h3><p>Kontrollieren Sie, ob der Beleg vollständig und scharf ist, insbesondere Datum, Zähler und rechte Betragsspalte. Bei PDFs wird hier die erste Seite gezeigt.</p><div id="scanCards" class="scan-grid"></div><label class="checkline scan-confirm"><input id="scanApproved" type="checkbox"> Ich habe die Scan-Vorschau geprüft. Die Dateien dürfen eingelesen werden.</label></div>
-<label style="display:block;width:100%;margin:12px 0">Belegsprache / OCR<select id="ocrLanguage" style="width:100%;max-width:100%;margin-top:6px"><option value="auto">International · Deutsch, Englisch, Türkisch, Polnisch, Russisch, Italienisch, Französisch, Spanisch</option><option value="deu+eng">Deutsch / Englisch · schneller</option><option value="tur">Türkisch · Türkei (Kassenbons / Fatura)</option><option value="pol">Polnisch · Polen</option><option value="rus">Russisch</option><option value="ita">Italienisch</option><option value="fra">Französisch</option><option value="spa">Spanisch</option><option value="por">Portugiesisch</option><option value="nld">Niederländisch</option><option value="ell">Griechisch</option><option value="ces">Tschechisch</option><option value="slk">Slowakisch</option><option value="hun">Ungarisch</option><option value="ron">Rumänisch</option><option value="bul">Bulgarisch</option><option value="hrv">Kroatisch</option><option value="srp">Serbisch (Kyrillisch)</option><option value="srp_latn">Serbisch (Lateinisch)</option><option value="ukr">Ukrainisch</option><option value="slv">Slowenisch</option><option value="sqi">Albanisch</option><option value="dan">Dänisch</option><option value="swe">Schwedisch</option><option value="nor">Norwegisch</option><option value="fin">Finnisch</option><option value="est">Estnisch</option><option value="lav">Lettisch</option><option value="lit">Litauisch</option><option value="eng">Englisch (Tag/Monat/Jahr)</option><option value="eng-us">Englisch (USA · Monat/Tag/Jahr)</option><option value="ara">Arabisch</option><option value="fas">Persisch</option><option value="heb">Hebräisch</option><option value="hin">Hindi</option><option value="urd">Urdu</option><option value="ben">Bengalisch</option><option value="chi_sim">Chinesisch (vereinfacht)</option><option value="chi_tra">Chinesisch (traditionell)</option><option value="jpn">Japanisch</option><option value="kor">Koreanisch</option><option value="tha">Thailändisch</option><option value="vie">Vietnamesisch</option><option value="ind">Indonesisch</option><option value="msa">Malaiisch</option><option value="cat">Katalanisch</option><option value="aze">Aserbaidschanisch</option><option value="kat">Georgisch</option><option value="hye">Armenisch</option><option value="kaz">Kasachisch</option></select><small>International erkennt mehrere Sprachen gleichzeitig und liest mögliche türkische Belege gezielt nach. Bei türkischen Belegen direkt „Türkisch · Türkei“ wählen (auch für gescannte PDFs). Die Auswahl bleibt auf diesem Gerät gespeichert. Sprachmodelle werden beim ersten OCR-Lauf geladen.</small></label><label class="checkline"><input id="forceOCR" type="checkbox"> Alle PDF-Seiten per OCR lesen (bei gescannten Kassenberichten empfohlen)</label><label class="checkline"><input id="enhanceOCR" type="checkbox" checked> Bildoptimierung (Graustufen, Kontrast, Vergrößerung)</label><button id="readFiles" class="primary" disabled>2. Geprüfte Scans einlesen</button></form><p id="ocrProgress" role="status" aria-live="polite"></p><p><small>PDF.js und Tesseract werden bei Bedarf über ein öffentliches CDN geladen (Internet nötig). Keine Belegübertragung an einen OCR-Server vorgesehen. Originaldateien und erkannte Texte werden nach dem Einlesen lokal im Browser archiviert. Nur anonymisierte Testbelege verwenden. Bis 200 MiB und 500 Seiten je Datei. Keine direkte Steuerung eines Hardware-Scanners.</small></p><div class="row"><button id="sampleDoc">Musterbeleg hinzufügen</button><button id="clearScope">Leeren Teststapel starten</button></div></article>
+<p class="legal-inline" role="note">Belegsprache wird automatisch erkannt. Sprachmodelle werden bei Bedarf geladen. Unklare Angaben bitte am Original prüfen.</p><label class="checkline"><input id="forceOCR" type="checkbox"> Alle PDF-Seiten per OCR lesen (bei gescannten Kassenberichten empfohlen)</label><label class="checkline"><input id="enhanceOCR" type="checkbox" checked> Bildoptimierung (Graustufen, Kontrast, Vergrößerung)</label><button id="readFiles" class="primary" disabled>2. Geprüfte Scans einlesen</button></form><p id="ocrProgress" role="status" aria-live="polite"></p><p><small>PDF.js und Tesseract werden bei Bedarf über ein öffentliches CDN geladen (Internet nötig). Keine Belegübertragung an einen OCR-Server vorgesehen. Originaldateien und erkannte Texte werden nach dem Einlesen lokal im Browser archiviert. Nur anonymisierte Testbelege verwenden. Bis 200 MiB und 500 Seiten je Datei. Keine direkte Steuerung eines Hardware-Scanners.</small></p><div class="row"><button id="sampleDoc">Musterbeleg hinzufügen</button><button id="clearScope">Leeren Teststapel starten</button></div></article>
 <article id="sortPanel"><h2>3. Belege nach Belegdatum sortieren</h2><p>Älteste Belege zuerst. Maßgeblich ist das Datum auf dem Originalbeleg (bei Rechnungen das Rechnungsdatum), nicht das Buchungs- oder Upload-Datum. Nur Seiten mit Belegdatum im ausgewählten Monat. Seiten ohne eindeutiges Datum bleiben zur Klärung im Erfassungsmonat sichtbar. Die Originaldateien und Buchungen bleiben unverändert.</p><div id="sortFilters" class="scan-sort"></div><p id="sortDateSummary" role="status"></p><div id="sortPages"></div></article>
 <div class="split"><article><h2>Belegarchiv</h2><div id="documentList"></div></article><article><h2>Erkannter Text</h2><div id="docText" class="docText">Wählen Sie einen Beleg.</div></article></div></section>
 <section id="bookings" class="view" hidden><article><div class="row"><div><h2>Buchungsliste</h2><p>Nur Buchungen des oben gewählten Monats (nach Buchungsdatum). Ohne gültiges Datum: separat zur Klärung markiert. Standard: Datum aufsteigend, innerhalb eines Tages in Originalreihenfolge. Gespeicherte Buchungen bleiben unverändert; Abr wird aus dem Buchungsdatum ermittelt.</p></div><button id="newRow" class="primary">+ Buchung</button></div><form id="importForm" hidden><button type="button">Import</button></form><button id="sampleImport">Muster-TRANSFER laden</button><p><button id="approveImport">Unveränderte Importbuchungen gesammelt freigeben</button></p><div class="row filters"><label>Ansicht<select id="filter"><option value="">Alle im gewählten Bereich</option><option value="open">Offen</option></select></label><label>Reihenfolge<select id="bookingOrder"><option value="date">Datum aufsteigend</option><option value="original">Originalreihenfolge</option></select></label><span id="rowCount"></span></div><div class="review-toolbar"><button type="button" class="primary" id="approveAllRows" disabled>Alle als geprüft markieren</button><small id="reviewCount">Nur der gewählte Mandant, Zeitraum und Bereich (Kasse oder Bank).</small></div><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Betrag €</th><th>Konto</th><th>GGKto</th><th>Beleg</th><th>Abr</th><th>Kommentar</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
@@ -326,7 +326,7 @@ if(action==='add-documents'){if(body.revision!==w.revision)return fail('Arbeitss
 if(action==='count-scan-export'){if(!['1000','1200'].includes(body.scope)||typeof body.fingerprint!=='string'||!body.fingerprint||body.fingerprint.length>128)return fail('Ungültiger Scan.');const month=w.receiptQuota.month,exportKey=month+'|'+body.scope+'|'+body.fingerprint;if([...ctx.buckets.values()].some(b=>b.scanExportKeys?.includes(exportKey)))return response(w);if(quotaRemaining(w.receiptQuota,body.scope)<1)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ausgeschöpft. Im nächsten Kalendermonat stehen wieder 200 Belege zur Verfügung.');incrementReceiptQuota(w,month,body.scope,1);(w.scanExportKeys??=[]).push(exportKey);log('Scan-PDF lokal erstellt',{count:1,scope:body.scope});return save()}
 if(action==='delete-document'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if(visibleDocPages(d,period).length!==d.pages.length)return fail('Diese Datei enthält Seiten aus anderen Monaten. Sie bleibt im Archiv erhalten.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite '))))return fail('Zu diesem Beleg gibt es bereits Buchungen. Bitte zuerst die zugehörigen Buchungen prüfen und gegebenenfalls einzeln entfernen.');await archiveRemove([d.id]);const quotaRefund=refundDeletedReceipts(ctx,w,[d]);w.documents=w.documents.filter(x=>x.id!==d.id);log('Beleg entfernt',{docId:d.id,scope:body.scope,quotaRefund});return response({...saveMonth(ctx,id,period,w),quotaRefund})}
 if(action==='sort-date'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d||!d.pages.some(p=>p.page===body.page))return fail('Belegseite nicht gefunden.');if(typeof body.date!=='string'||(body.date&&!abrFromDate(body.date)))return fail('Ungültiges Belegdatum.');const dates=d.sortDates??={};const before=dates[body.page]||'';if(body.date)dates[body.page]=body.date;else delete dates[body.page];log('Belegdatum für Sortierung korrigiert',{docId:d.id,page:body.page,before,after:body.date});return save()}
-if(action==='correct-ocr'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite '))))return fail('Für diesen Beleg wurden bereits Buchungen erfasst. Korrektur bitte in der Buchungsliste durchführen.');const page=d.pages.find(p=>p.page===body.page);if(!page||typeof body.text!=='string'||!body.text.trim()||body.text.length>200000)return fail('Ungültiger OCR-Text.');if(page.originalText===undefined)page.originalText=page.text;page.text=body.text;delete page.recoveredText;delete page.recoveryNote;delete page.turkishDate;page.mode='OCR-Text manuell korrigiert';log('OCR-Text manuell korrigiert',{docId:d.id,page:page.page});return save()}
+if(action==='correct-ocr'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite '))))return fail('Für diesen Beleg wurden bereits Buchungen erfasst. Korrektur bitte in der Buchungsliste durchführen.');const page=d.pages.find(p=>p.page===body.page);if(!page||typeof body.text!=='string'||!body.text.trim()||body.text.length>200000)return fail('Ungültiger OCR-Text.');if(page.originalText===undefined)page.originalText=page.text;page.text=body.text;delete page.recoveredText;delete page.recoveryNote;delete page.turkishDate;delete page.turkishFields;page.mode='OCR-Text manuell korrigiert';log('OCR-Text manuell korrigiert',{docId:d.id,page:page.page});return save()}
 if(action==='add-proposals'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');const visible=new Set(visibleDocPages(d,period).map(p=>p.page));const candidates=proposeDocument(d,body.scope,c,config.general).filter(q=>visible.has(q.page));const allRows=[...ctx.buckets.values()].flatMap(b=>b.rows);let n=Math.max(0,...allRows.map(r=>Number(r.fields[0])||0)),added=0;for(const q of candidates.filter(q=>body.keys.includes(q.key))){const sourceKey=d.id+':'+q.key;if([...allRows,...w.rows].some(r=>r.sourceKey===sourceKey||((q.key.includes(':z1-')&&q.beleg&&q.date||r.source.startsWith(d.name+', Seite '+q.page+' ·'))&&r.fields[6]===body.scope&&r.fields[10]===q.comment&&r.fields[4]===q.beleg&&r.fields[5]===q.date)))continue;const f=syncAbr([String(++n),q.amount,q.account,'0',q.beleg,q.date,body.scope,'0','0','',q.comment,'','','','']);w.rows.push({id:uid(),fields:f,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey,confirmed:false});added++;}log('OCR-Buchungsvorschläge hinzugefügt',{count:added});return save()}
 if(action==='clear-scope'){if(body.revision!==w.revision||!['1000','1200'].includes(body.scope))return fail('Arbeitsstand geändert.');w.rows=w.rows.filter(r=>r.fields[6]!==body.scope);const previousDocs=w.documents;w.documents=w.documents.filter(d=>(d.scope||'1000')!==body.scope||visibleDocPages(d,period).length!==d.pages.length||[...ctx.buckets.values()].some(b=>b.rows.some(r=>monthOfDate(r.fields[5])!==period&&(r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite ')))));const removed=previousDocs.filter(d=>!w.documents.some(x=>x.id===d.id));await archiveRemove(removed.map(d=>d.id));const quotaRefund=refundDeletedReceipts(ctx,w,removed);w.balances[body.scope]={start:'',end:''};log('Teststapel geleert',{scope:body.scope,quotaRefund});return response({...saveMonth(ctx,id,period,w),quotaRefund})}
 if(action==='suggest'){let scope=body.account==='1000'?'Kasse':'Bank',match=list=>list.filter(r=>(!r.scope||r.scope===scope)&&r.label.toLowerCase()===body.label.trim().toLowerCase());for(let [origin,list] of [['Mandant',c.rules],['MGS',general]]){let hits=match(list);if(hits.length)return response({rule:hits.length===1?{...hits[0],origin}:null})}return response({rule:null})}
@@ -533,36 +533,93 @@ function reconcileRegister(best,reads,extra={}){
  return {...best,recoveredText,recoveryNote,layout:'Steuerabgleich'};
 }
 
-const MGS_OCR_LANGUAGES=new Set(['auto', 'deu+eng', 'tur', 'pol', 'rus', 'ita', 'fra', 'spa', 'por', 'nld', 'ell', 'ces', 'slk', 'hun', 'ron', 'bul', 'hrv', 'srp', 'srp_latn', 'ukr', 'slv', 'sqi', 'dan', 'swe', 'nor', 'fin', 'est', 'lav', 'lit', 'eng', 'eng-us', 'ara', 'fas', 'heb', 'hin', 'urd', 'ben', 'chi_sim', 'chi_tra', 'jpn', 'kor', 'tha', 'vie', 'ind', 'msa', 'cat', 'aze', 'kat', 'hye', 'kaz']);
-function mgsOCRModels(selection){
- const value=MGS_OCR_LANGUAGES.has(selection)?selection:'auto';
- if(value==='auto')return 'deu+eng+tur+pol+rus+ita+fra+spa';
- if(value==='eng-us')return 'eng';
- if(value==='tur')return 'tur';
- return value==='deu+eng'||value==='eng'?value:value+'+eng';
+// Automatic OCR: no language selector and no persisted manual override.
+const MGS_AUTO_MODELS='deu+eng+tur+pol+rus+ita+fra+spa';
+const MGS_AUTO_HINTS=[
+ ['deu','Deutsch',[/\brechnung\b|\bkassenbon\b|\bquittung\b/i,/\bgesamtbetrag\b|\bendsumme\b|\bbrutto\b/i,/\bmwst\b|\bumsatzsteuer\b/i,/\bzahlungsart\b|\brechnungsdatum\b/i]],
+ ['eng','Englisch',[/\binvoice\b|\breceipt\b/i,/\bamount due\b|\bgrand total\b/i,/\bvat\b|\bsales tax\b/i,/\bpayment method\b|\binvoice date\b/i]],
+ ['pol','Polnisch',[/\bfaktura\b|\bparagon\b/i,/\brazem\b|do zapłaty/i,/\bpodatek\b|\bnip\b/i,/data wystawienia|sprzedaż/i]],
+ ['rus','Russisch',[/кассовый чек|сч[её]т[- ]фактура/iu,/итого|к оплате/iu,/ндс|инн/iu,/дата|оплата/iu]],
+ ['ita','Italienisch',[/\bfattura\b|\bscontrino\b|\bricevuta\b/i,/\btotale\b|da pagare/i,/\biva\b|partita iva/i,/data fattura|pagamento/i]],
+ ['fra','Französisch',[/\bfacture\b|ticket de caisse/i,/total ttc|net à payer/i,/\btva\b/i,/date de facturation|paiement/i]],
+ ['spa','Spanisch',[/\bfactura\b|\brecibo\b/i,/total a pagar|importe total/i,/\biva\b|\bnif\b/i,/\bfecha\b|forma de pago/i]],
+ ['por','Portugiesisch',[/\bfatura\b|\brecibo\b/i,/total a pagar|valor total/i,/\bnif\b|\bcnpj\b/i,/data de emissão|pagamento/i]],
+ ['nld','Niederländisch',[/\bfactuur\b|\bkassabon\b/i,/totaalbedrag|te betalen/i,/\bbtw\b/i,/factuurdatum|betaling/i]],
+ ['ces','Tschechisch',[/\bfaktura\b|účtenka/i,/celkem|k úhradě/i,/\bdph\b/i,/datum vystavení/i]],
+ ['ukr','Ukrainisch',[/фіскальний чек|рахунок/iu,/до сплати|всього/iu,/пдв|єдрпоу/iu,/дата видачі/iu]],
+ ['ell','Griechisch',[/απόδειξη|τιμολόγιο/iu,/σύνολο|πληρωμή/iu,/φπα/iu]],
+ ['ara','Arabisch',[/فاتورة|إيصال/u,/المجموع|الإجمالي/u,/ضريبة/u]],
+ ['jpn','Japanisch',[/領収書|レシート/u,/合計/u,/消費税/u]],
+ ['chi_sim','Chinesisch',[/发票|收据/u,/合计/u,/税额/u]],
+ ['kor','Koreanisch',[/영수증/u,/합계/u,/부가세/u]]
+];
+function mgsAutoCandidate(text){
+ const t=String(text||'');
+ const scores=MGS_AUTO_HINTS.map(([model,label,patterns])=>({model,label,score:patterns.filter(p=>p.test(t)).length}));
+ scores.push({model:'tur',label:'Türkisch',score:mgsTurHints(t)});
+ scores.sort((a,b)=>b.score-a.score);
+ return scores[0].score>=2&&scores[0].score>scores[1].score?scores[0]:null;
 }
 
 function mgsTurFold(text){return String(text||'').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');}
-function mgsTurHints(text){const t=mgsTurFold(text);return [/\bfatura\b|\be[ -]?arsiv\b/,/\btarih\b|\bsaat\b/,/\bkdv\b/,/\btoplam\b|\btutar\b/,/\bkredi\s*karti\b|\bnakit\b/,/\bvergi\b|\bvkn\b|\bturkiye\b/,/\bsiparis\b|\bbelge\s*no\b/,/\b(?:tl|try)\b|₺/].filter(r=>r.test(t)).length;}
+function mgsTurHints(text){const t=mgsTurFold(text);return [/\bfatura\b|\be[ -]?arsiv\b/,/\b(?:tarih|tarim|arih|saat)\b/,/\b(?:kdv|top\s*kdv)\b/,/\btoplam\b|\btutar\b/,/\bkredi\s*karti\b|\bnakit\b/,/\bvergi\b|\bvkn\b|\bturkiye\b|\balanya\b|\bantalya\b/,/\bsiparis\b|\bbelge\s*no\b|\bfis\s*no\b/,/\b(?:tl|try)\b|₺/].filter(r=>r.test(t)).length;}
+function mgsTurLabel(line){const n=mgsTurFold(line).replace(/^[\s|¦:;*]+/,'');
+ if(/^(?:top\s*kdv|toplam\s*kdv|kdv\s*toplami|toplam\s*vergi)\b/.test(n))return 'tax';
+ if(/^(?:genel\s+)?toplam\b(?!\s*(?:kdv|vergi|indirim|iskonto|adet|miktar|oran))|^(?:odenecek\s+tutar|toplam\s+tutar)\b/.test(n))return 'total';
+ if(/^(?:fatura\s+|fis\s+)?(?:tarih(?:i)?|tarim|arih)\b/.test(n)&&!/vade|odeme|teslim/.test(n))return 'date';
+ if(/^kredi\s*karti\b|^kart\s*odemesi\b/.test(n))return 'card';
+ if(/^nakit\b/.test(n))return 'cash';return '';
+}
+function mgsTurDates(text){return scanDateTokens(String(text).replace(/\b(\d{1,2})\s*([./-])\s*(\d{1,2})\s+(\d{4})\b/g,'$1$2$3$2$4'));}
 function mgsTurFields(text){
  const lines=String(text||'').split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const date=[],total=[],tax=[];let currency=false;
+ const hits={date:[],total:[],tax:[],card:[],cash:[]},table=[];let currency=false;
  for(let i=0;i<lines.length;i++){
-  const l=lines[i],n=mgsTurFold(l);if(/\b(?:tl|try)\b|₺/i.test(l))currency=true;
-  if(/^\s*(?:fatura\s+|fis\s+)?tarih(?:i)?\b|^\s*tarih\s*[/.-]?\s*saat\b/.test(n)&&!/vade|odeme|teslim/.test(n)){
-   let ds=scanDateTokens(l);if(!ds.length&&/^\s*(?:fatura\s+|fis\s+)?tarih(?:i)?\s*(?:[/.-]?\s*saat)?\s*[:.]?\s*$/.test(n))ds=scanDateTokens(lines[i+1]||'');date.push(...ds);
-  }
-  const gross=/^\s*(?:genel\s+)?toplam\b(?!\s*(?:kdv|vergi|indirim|iskonto|adet|miktar|oran))/.test(n)||/^\s*(?:odenecek\s+tutar|toplam\s+tutar)\b/.test(n);
-  const vat=/^\s*(?:toplam\s*kdv|kdv\s*toplami|topkdv)\b/.test(n);
-  if(gross||vat){const values=registerMoney(l);if(values.length===1)(vat?tax:total).push(values[0]);}
+  const l=lines[i],n=mgsTurFold(l),key=mgsTurLabel(l);if(/\b(?:tl|try)\b|₺/i.test(l))currency=true;
+  if(key==='date'){
+   let ds=mgsTurDates(l);if(!ds.length&&/^(?:fatura\s+|fis\s+)?(?:tarih(?:i)?|tarim|arih)\s*(?:[/.-]?\s*saat)?\s*[:.|]?\s*$/.test(n)&&/^\s*\d/.test(lines[i+1]||''))ds=mgsTurDates(lines[i+1]);hits.date.push(...ds);
+  }else if(key){let v=registerMoney(l);if(!v.length&&/^[\s*«»₺\d.,]+(?:\s*(?:TL|TRY))?$/i.test(lines[i+1]||''))v=registerMoney(lines[i+1]);if(v.length===1)hits[key].push(v[0]);}
+  // Printed VAT breakdown: percentage, tax-inclusive amount, VAT. Never infer a missing digit.
+  const rate=/^[%x×]\s*(\d{1,2})\b/i.exec(l);if(rate){const v=registerMoney(l.slice(rate[0].length));const r=Number(rate[1]);if(v.length===2&&r>0&&r<=30&&Math.abs(v[1]-Math.round(v[0]*r/(100+r)))<=1)table.push({rate:r,gross:v[0],tax:v[1]});}
  }
  const one=a=>new Set(a).size===1?a[0]:null;
- return {date:one(date)||'',dateConflict:new Set(date).size>1,total:one(total),tax:one(tax),currency:currency?'TRY':''};
+ const total=one(hits.total),tax=one(hits.tax),card=one(hits.card),cash=one(hits.cash);
+ const tableUnique=table.filter((v,i)=>table.findIndex(x=>x.rate===v.rate)===i),tableOK=tableUnique.length===table.length&&table.length>0&&table.reduce((a,v)=>a+v.gross,0)===total&&table.reduce((a,v)=>a+v.tax,0)===tax;
+ const paymentOK=total!==null&&((card!==null||cash!==null)&&(card||0)+(cash||0)===total);
+ return {date:one(hits.date)||'',dateConflict:new Set(hits.date).size>1,total,tax,card,cash,currency:currency?'TRY':'',tableOK,paymentOK,checked:total!==null&&tax!==null&&tax<=total&&tableOK&&paymentOK};
 }
-function mgsTurNotice(p){const text=p.text||'';if(mgsTurHints(text)<2&&!p.turkishDate)return '';const f=mgsTurFields(text),date=scanPageDate(p,'Einkauf / Rechnung').date;const amount=v=>v===null?'Nicht eindeutig':formatRegisterMoney(v)+(f.currency?' TL':' (Währung prüfen)');return `<div class="log"><b>Türkischer Beleg · erkannte Angaben</b><br>Datum: ${esc(date||'Nicht eindeutig')}<br>Gesamt (TOPLAM): ${esc(amount(f.total))}<br>Steuer (KDV): ${esc(amount(f.tax))}<br><small>Original prüfen. Keine automatische Währungsumrechnung oder Kontierung.</small></div>`;}
+function mgsTurCombine(reads){
+ const f=reads.map(r=>mgsTurFields(r.text)),unique=a=>[...new Set(a.filter(v=>v!==null&&v!==''))];
+ const dates=unique(f.map(x=>x.date)),dateConflict=f.some(x=>x.dateConflict)||dates.length>1;
+ // A complete read with independently printed payment and VAT breakdown can resolve a shifted amount column.
+ const checked=f.filter(x=>x.checked),pairs=unique(checked.map(x=>x.total+':'+x.tax));
+ const totals=unique(f.map(x=>x.total)),taxes=unique(f.map(x=>x.tax));
+ let total=totals.length===1?totals[0]:null,tax=taxes.length===1?taxes[0]:null,verified=false;
+ if(pairs.length===1){[total,tax]=pairs[0].split(':').map(Number);verified=true;}
+ if(pairs.length>1||total!==null&&tax!==null&&tax>total){total=null;tax=null;verified=false;}
+ const payments=f.filter(x=>x.total===total&&x.paymentOK),card=unique(payments.map(x=>x.card)),cash=unique(payments.map(x=>x.cash));
+ return {date:dateConflict?'':dates[0]||'',dateConflict,total,tax,card:card.length===1?card[0]:null,cash:cash.length===1?cash[0]:null,currency:f.some(x=>x.currency)?'TRY':'',verified,amountConflict:!verified&&(totals.length>1||taxes.length>1||pairs.length>1)};
+}
+function mgsTurNotice(p){const text=p.text||'';if(mgsTurHints(text)<2&&!p.turkishDate&&!p.turkishFields)return '';const f=p.turkishFields||mgsTurFields(text),date=scanPageDate(p,'Einkauf / Rechnung').date;const amount=v=>v==null?'Nicht eindeutig':formatRegisterMoney(v)+(f.currency?' TL':' (Währung prüfen)');return `<div class="log"><b>Türkischer Beleg · erkannte Angaben</b><br>Datum: ${esc(date||'Nicht eindeutig – Original prüfen')}<br>Gesamt (TOPLAM): ${esc(amount(f.total))}<br>Steuer (KDV): ${esc(amount(f.tax))}<br>Netto (berechnet): ${esc(amount(f.total!=null&&f.tax!=null&&f.tax<=f.total?f.total-f.tax:null))}${f.card!=null?'<br>Kreditkarte: '+esc(amount(f.card)):''}${f.cash!=null?'<br>Bar: '+esc(amount(f.cash)):''}<br><small>${f.verified?'Beträge mit gedruckter Steueraufteilung und Zahlung abgeglichen. ':f.amountConflict?'Widersprüchliche Betragslesungen – bitte prüfen. ':''}${f.dateConflict?'Widersprüchliche Datumslesungen – bitte Datum am Original ergänzen. ':''}OCR-Qualität ist keine Garantie für korrekte Beträge. Original prüfen. Keine automatische Währungsumrechnung oder Kontierung.</small></div>`;}
+
+// OCR-only curved-line correction. The saved receipt is never altered.
+// Find a continuous dark separator near the TOPKDV label, then align its height across the receipt.
+function mgsTurSeparatorPath(gray,w,h,anchor,lineHeight){
+ const xs=[],step=Math.max(8,Math.round(w*.035)),half=Math.max(4,Math.round(step*.43));for(let x=Math.round(w*.06);x<w*.95;x+=step)xs.push(x);
+ const lo=Math.max(2,Math.floor(anchor-Math.max(lineHeight*3,h*.045))),hi=Math.min(h-2,Math.ceil(anchor+Math.max(lineHeight*2,h*.035))),n=hi-lo;if(n<8||xs.length<8)return null;
+ const radius=Math.max(5,Math.round(w*.016)),stride=w+1,integ=new Float64Array(stride*(h+1));for(let y=1;y<=h;y++){let sum=0;for(let x=1;x<=w;x++){sum+=gray[(y-1)*w+x-1];integ[y*stride+x]=integ[(y-1)*stride+x]+sum;}}
+ const scores=xs.map(x=>{const out=new Float64Array(n);for(let i=0;i<n;i++){let sum=0,count=0;for(let y=lo+i-1;y<=lo+i+1;y++)for(let xx=Math.max(0,x-half);xx<Math.min(w,x+half);xx++){const x0=Math.max(0,xx-radius),x1=Math.min(w,xx+radius+1),y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1),mean=(integ[y1*stride+x1]-integ[y0*stride+x1]-integ[y1*stride+x0]+integ[y0*stride+x0])/((x1-x0)*(y1-y0));sum+=Math.max(0,mean-gray[y*w+xx]-6);count++;}out[i]=sum/count;}return out;});
+ let dp=Float64Array.from(scores[0],(v,i)=>v-Math.abs(lo+i-anchor)*.9),back=[];const jump=Math.max(3,Math.round(step*.34));for(const sc of scores.slice(1)){const d=new Float64Array(n),b=new Int32Array(n);for(let i=0;i<n;i++){let best=-Infinity,at=i;for(let j=Math.max(0,i-jump);j<=Math.min(n-1,i+jump);j++){const v=dp[j]-Math.abs(j-i)*.32;if(v>best){best=v;at=j;}}d[i]=sc[i]+best;b[i]=at;}dp=d;back.push(b);}
+ let j=0;for(let i=1;i<n;i++)if(dp[i]>dp[j])j=i;const path=[j];for(let i=back.length-1;i>=0;i--){j=back[i][j];path.push(j);}path.reverse();const ys=path.map(i=>i+lo);const strength=path.reduce((sum,v,i)=>sum+scores[i][v],0)/path.length;
+ if(strength<3||Math.abs(ys[0]-anchor)>lineHeight*1.6||Math.max(...ys)-Math.min(...ys)>h*.13||Math.max(...ys)-Math.min(...ys)<2)return null;return {xs,ys,strength};
+}
+function mgsTurWarp(canvas,box){
+ const w=canvas.width,h=canvas.height,scale=Math.min(1,650/w,1600/h),c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(canvas,0,0,c.width,c.height);const data=ctx.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let i=0;i<g.length;i++)g[i]=Math.round(.299*data[i*4]+.587*data[i*4+1]+.114*data[i*4+2]);const lh=Math.max(5,(box.y1-box.y0)*scale),path=mgsTurSeparatorPath(g,c.width,c.height,box.y0*scale-lh*.85,lh);c.width=c.height=0;if(!path)return null;
+ const out=document.createElement('canvas');out.width=w;out.height=h;const oc=out.getContext('2d');oc.fillStyle='#fff';oc.fillRect(0,0,w,h);let k=0;for(let x=0;x<w;x++){const u=x*scale;while(k<path.xs.length-2&&u>path.xs[k+1])k++;const f=Math.max(0,Math.min(1,(u-path.xs[k])/(path.xs[k+1]-path.xs[k]))),shift=(path.ys[k]*(1-f)+path.ys[k+1]*f-path.ys[0])/scale;oc.drawImage(canvas,x,0,1,h,x,-shift,1,h);}return out;
+}
 
 async function extractFiles(files,forceOCR,onProgress,options={}){
- let worker,workerModels;const out=[];let pageStatus="";const preferredModels=mgsOCRModels(options.language);
+ let worker,workerModels;const out=[];let pageStatus="";const preferredModels=MGS_AUTO_MODELS;
  async function recognize(image,psm='3',digits=false,models=preferredModels){
   if(worker&&workerModels!==models){await worker.terminate();worker=null;workerModels=null;}
   if(!worker){const t=await getOCR();onProgress(pageStatus+' · Sprachmodelle werden geladen …');worker=await t.createWorker(models,1,{logger:m=>{if(m.status==='recognizing text')onProgress(pageStatus+' · OCR: '+Math.round(m.progress*100)+' %');else if(m.status==='loading language traineddata')onProgress(pageStatus+' · Sprachmodelle laden …');}});workerModels=models;}
@@ -596,38 +653,54 @@ async function extractFiles(files,forceOCR,onProgress,options={}){
   return reconcileRegister(best,reads.map(x=>x.read),extra);
  }
 
- async function readTurkishDate(read,canvas){
-  const f=mgsTurFields(read.text);if(f.date||f.dateConflict)return f.date;
-  const matching=(read.lines||[]).filter(l=>/^\s*(?:fatura\s+|fis\s+)?tarih(?:i)?\b/.test(mgsTurFold(l.text))&&l.bbox&&['x0','x1','y0','y1'].every(k=>Number.isFinite(l.bbox[k])));
-  const dates=[];for(const line of matching.slice(0,2)){
-   const crop=lineCrop(canvas,line.bbox,true);if(!crop)continue;
-   try{const r=await recognize(crop,'7','0123456789./-: ','tur');const ds=scanDateTokens(r.text);if((r.confidence??0)>=55&&ds.length===1)dates.push(ds[0]);}finally{crop.width=crop.height=0;}
-  }return new Set(dates).size===1?dates[0]:'';
+ function turCrop(canvas,x0,y0,x1,y1){x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(canvas.width,Math.ceil(x1));y1=Math.min(canvas.height,Math.ceil(y1));if(x1-x0<8||y1-y0<8)return null;const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;c.getContext('2d').drawImage(canvas,x0,y0,c.width,c.height,0,0,c.width,c.height);return c;}
+ async function turTargeted(canvas,reads){
+  const left=turCrop(canvas,0,0,canvas.width*.67,canvas.height);if(!left)return;
+  let warp=null,band=null;
+  try{
+   const labels=await recognize(left,'6',false,'tur');
+   const boxes=(labels.lines||[]).filter(l=>l.bbox&&['x0','x1','y0','y1'].every(k=>Number.isFinite(l.bbox[k])));
+   // Left column contains the date label; read its own region without a distant amount column.
+   const dateLine=boxes.find(l=>mgsTurLabel(l.text)==='date');
+   if(dateLine){const b=dateLine.bbox,lh=b.y1-b.y0,dc=turCrop(canvas,0,b.y0-lh*.6,canvas.width*.67,b.y1+lh*1.4);if(dc){try{const d=await recognize(dc,'6','0123456789./-: ','tur'),dates=mgsTurDates(d.text);if(dates.length===1&&(d.confidence??0)>=35)reads.push({text:'TARIH: '+dates[0]});}finally{dc.width=dc.height=0;}}}
+   const taxLine=boxes.find(l=>mgsTurLabel(l.text)==='tax');
+   if(taxLine){warp=mgsTurWarp(canvas,taxLine.bbox);if(warp){onProgress(pageStatus+' · Geknickte Betragszeilen ausrichten und nachlesen …');const wread=await recognize(warp,'6',false,'tur');reads.push(wread);}}
+  }finally{left.width=left.height=0;if(warp)warp.width=warp.height=0;if(band)band.width=band.height=0;}
  }
 
  async function readOptimized(source,photo=false,rect=null){
   const normal=makeOCRCanvas(source,rect,options.enhance!==false,true);let raw,clean;
   try{
-   const first=await recognize(normal,options.language==='tur'||rect?'6':'3'),reg=registerOf(first);
+   const first=await recognize(normal,rect?'6':'3'),reg=registerOf(first);
    if(registerComplete(reg))return first;
-   const auto=!options.language||options.language==='auto',hints=mgsTurHints(first.text),weak=(first.confidence??0)<70||String(first.text).replace(/\s/g,'').length<40;
+   const candidate=mgsAutoCandidate(first.text),hints=mgsTurHints(first.text),weak=(first.confidence??0)<70||String(first.text).replace(/\s/g,'').length<40;
    // Turkish receipts: use a dedicated model, including scanner PDFs, not only photo uploads.
-   if(!reg&&(options.language==='tur'||auto&&(hints>=2||weak))){
-    let best=first,bestCanvas=normal;
+   if(!reg&&(candidate?.model==='tur'||(!candidate&&(hints>=2||weak)))){
+    let best=first;
     try{
      raw=makeOCRCanvas(source,rect,false,true);onProgress(pageStatus+' · Türkische Belegsprache gezielt nachlesen …');
-     const tur=await recognize(options.language==='tur'?raw:normal,options.language==='tur'?'3':'6',false,'tur');
-     const score=r=>{const f=mgsTurFields(r.text);return ocrReadScore(r)+Math.min(6,mgsTurHints(r.text))*4+(f.date?18:0)+(f.total!==null?12:0);};
-     if((options.language==='tur'||mgsTurHints(tur.text)>=2)&&score(tur)>score(best)){best=tur;bestCanvas=options.language==='tur'?raw:normal;}
-     if(options.language==='tur'||mgsTurHints(best.text)>=2){
-      // A second layout helps when folds separate the amount column from the text.
-      if(!mgsTurFields(best.text).date||mgsTurFields(best.text).total===null){const alt=await recognize(raw,'11',false,'tur');if(score(alt)>score(best)){best=alt;bestCanvas=raw;}}
-      const a=mgsTurFields(first.text),b=mgsTurFields(best.text);const targeted=!b.date&&!b.dateConflict?await readTurkishDate(best,bestCanvas):'';
-      const date=targeted&&(!a.date||a.date===targeted)&&!a.dateConflict?targeted:'';
-      return {...best,layout:'Türkisch · Beleglayout',...(date?{turkishDate:date}:{})};
+     const tur=await recognize(raw,'6',false,'tur');
+     const reads=[first,tur];
+     const score=r=>{const f=mgsTurFields(r.text);return ocrReadScore(r)+Math.min(6,mgsTurHints(r.text))*4+(f.date?18:0)+(f.total!==null?12:0)+(f.tax!==null?10:0)+(f.checked?30:0);};
+     if(mgsTurHints(tur.text)>=2&&score(tur)>score(best))best=tur;
+     if(candidate?.model==='tur'||mgsTurHints(best.text)>=2){
+      let f=mgsTurCombine(reads);
+      if(!f.date||f.total===null||f.tax===null||f.amountConflict||!f.verified){
+       await turTargeted(raw,reads);f=mgsTurCombine(reads);
+       if(!f.date||f.total===null||f.tax===null){const alt=await recognize(normal,'11',false,'tur');reads.push(alt);if(score(alt)>score(best))best=alt;f=mgsTurCombine(reads);}
+      }
+      return {...best,layout:'Türkisch · Beleglayout / Betragsabgleich',turkishFields:f};
      }
     }catch(e){onProgress(pageStatus+' · Türkischer Zusatzlauf nicht verfügbar; bisherige Erkennung bleibt erhalten.');return best;}
-    if(!photo)return first;
+   }
+   // Re-read a likely language using its own model. Keep the initial read if the second pass is worse.
+   if(!reg&&candidate&&candidate.model!=='tur'){
+    try{
+     raw=raw||makeOCRCanvas(source,rect,false,true);
+     onProgress(pageStatus+' · '+candidate.label+' automatisch erkannt – gezielt nachlesen …');
+     const local=await recognize(raw,'6',false,candidate.model);
+     if(mgsAutoCandidate(local.text)?.model===candidate.model&&ocrReadScore(local)>=ocrReadScore(first))return {...local,layout:candidate.label+' · automatisch'};
+    }catch(e){onProgress(pageStatus+' · Sprach-Zusatzlauf nicht verfügbar; bisherige Erkennung bleibt erhalten.');}
    }
    if(!photo&&!reg&&(first.confidence??0)>=70)return first;
    onProgress(pageStatus+' · Zweite Erkennung im Originalformat …');raw=raw||makeOCRCanvas(source,rect,false,true);const second=await recognize(raw,rect?'3':'6');
@@ -641,9 +714,9 @@ async function extractFiles(files,forceOCR,onProgress,options={}){
  }
  try{for(const file of files){pageStatus='Lese '+file.name;onProgress(pageStatus+' …');if(file.size>OCR_LIMIT.bytes)throw Error(file.name+': maximal 200 MiB.');let pages=[];if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
  const lib=await getPDF(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;
- try{if(pdf.numPages>OCR_LIMIT.pages)throw Error('Maximal 500 PDF-Seiten pro Datei. Bitte aufteilen.');for(let i=1;i<=pdf.numPages;i++){pageStatus=file.name+' · Seite '+i+'/'+pdf.numPages;onProgress(pageStatus);const page=await pdf.getPage(i),text=readPDFLines(await page.getTextContent());let mode='PDF-Textschicht',result=text,recovery={};if(forceOCR||text.replace(/\s/g,'').length<25||!/\p{L}{3}/u.test(text)){const base=page.getViewport({scale:1}),scale=Math.min(3.5,Math.sqrt(OCR_LIMIT.pixels/(base.width*base.height))),vp=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;const read=await readOptimized(canvas);result=read.text;if(read.recoveredText)recovery={recoveredText:read.recoveredText,recoveryNote:read.recoveryNote};if(read.turkishDate)recovery.turkishDate=read.turkishDate;mode='OCR (PDF-Scan'+(read.layout?', '+read.layout:'')+')'+(read.confidence===null?'':' · OCR-Qualität '+read.confidence+'%');if(text.trim()) {result+='\n\n--- PDF-Textschicht (Kontierungsmarkierungen separat prüfen) ---\n'+text;}canvas.width=canvas.height=0;}pages.push({page:i,mode,text:result||'',...recovery});page.cleanup();}}finally{await pdf.destroy();}
- }else if(/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){const bitmap=await createImageBitmap(file);try{const rect=options.crop?.file===file?options.crop.rect:null;const read=await readOptimized(bitmap,true,rect);pages=[{page:1,mode:'OCR (Bild'+(rect?', Ausschnitt':'')+(read.layout?', '+read.layout:'')+')'+(read.confidence===null?'':' · OCR-Qualität '+read.confidence+'%'),text:read.text,...(read.turkishDate?{turkishDate:read.turkishDate}:{}),...(read.recoveredText?{recoveredText:read.recoveredText,recoveryNote:read.recoveryNote}:{})}];}finally{bitmap.close();}}
- else throw Error('Bitte PDF, PNG, JPG, WEBP oder BMP wählen.');if(options.language==='eng-us')pages.forEach(p=>p.dateOrder='MDY');out.push({name:file.name,pages});}
+ try{if(pdf.numPages>OCR_LIMIT.pages)throw Error('Maximal 500 PDF-Seiten pro Datei. Bitte aufteilen.');for(let i=1;i<=pdf.numPages;i++){pageStatus=file.name+' · Seite '+i+'/'+pdf.numPages;onProgress(pageStatus);const page=await pdf.getPage(i),text=readPDFLines(await page.getTextContent());let mode='PDF-Textschicht',result=text,recovery={};if(forceOCR||text.replace(/\s/g,'').length<25||!/\p{L}{3}/u.test(text)){const base=page.getViewport({scale:1}),scale=Math.min(3.5,Math.sqrt(OCR_LIMIT.pixels/(base.width*base.height))),vp=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;const read=await readOptimized(canvas);result=read.text;if(read.recoveredText)recovery={recoveredText:read.recoveredText,recoveryNote:read.recoveryNote};if(read.turkishDate)recovery.turkishDate=read.turkishDate;if(read.turkishFields)recovery.turkishFields=read.turkishFields;mode='OCR (PDF-Scan'+(read.layout?', '+read.layout:'')+')'+(read.confidence===null?'':' · OCR-Qualität '+read.confidence+'%');if(text.trim()) {result+='\n\n--- PDF-Textschicht (Kontierungsmarkierungen separat prüfen) ---\n'+text;}canvas.width=canvas.height=0;}pages.push({page:i,mode,text:result||'',...recovery});page.cleanup();}}finally{await pdf.destroy();}
+ }else if(/\.(png|jpe?g|webp|bmp)$/i.test(file.name)){const bitmap=await createImageBitmap(file);try{const rect=options.crop?.file===file?options.crop.rect:null;const read=await readOptimized(bitmap,true,rect);pages=[{page:1,mode:'OCR (Bild'+(rect?', Ausschnitt':'')+(read.layout?', '+read.layout:'')+')'+(read.confidence===null?'':' · OCR-Qualität '+read.confidence+'%'),text:read.text,...(read.turkishDate?{turkishDate:read.turkishDate}:{}),...(read.turkishFields?{turkishFields:read.turkishFields}:{}),...(read.recoveredText?{recoveredText:read.recoveredText,recoveryNote:read.recoveryNote}:{})}];}finally{bitmap.close();}}
+ else throw Error('Bitte PDF, PNG, JPG, WEBP oder BMP wählen.');out.push({name:file.name,pages});}
  return out;}finally{if(worker)await worker.terminate();}
 }
 
@@ -651,8 +724,7 @@ async function extractFiles(files,forceOCR,onProgress,options={}){
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-try{const saved=localStorage.getItem('mgs-ocr-language');if(MGS_OCR_LANGUAGES.has(saved))$('ocrLanguage').value=saved;}catch{}
-$('ocrLanguage').addEventListener('change',()=>{try{localStorage.setItem('mgs-ocr-language',$('ocrLanguage').value);}catch{}});
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let mode="1000";
 const PLAN_NAMES={1:'MGS Basis',2:'MGS Sortieren',3:'MGS DATEV'};
@@ -757,7 +829,7 @@ $('cropReset').onclick=()=>setCrop([0,0,100,100]);$('cropCancel').onclick=()=>$(
 $('cropApply').onclick=()=>{const [l,t,r,b]=cropValues();if(r-l<5||b-t<5)return;cropSelection={file:$('receiptFiles').files[0],rect:{left:l/100,top:t/100,right:r/100,bottom:b/100}};$('cropDialog').close();invalidateScan();updateCropStatus();};
 function cropPoint(e){const r=$('cropStage').getBoundingClientRect();return [Math.round(Math.max(0,Math.min(100,(e.clientX-r.left)*100/r.width))),Math.round(Math.max(0,Math.min(100,(e.clientY-r.top)*100/r.height)))];}
 $('cropStage').addEventListener('pointerdown',e=>{cropAnchor=cropPoint(e);$('cropStage').setPointerCapture(e.pointerId);});$('cropStage').addEventListener('pointermove',e=>{if(!cropAnchor)return;const [x,y]=cropPoint(e),[a,b]=cropAnchor;setCrop([Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)]);});for(const ev of ['pointerup','pointercancel'])$('cropStage').addEventListener(ev,()=>cropAnchor=null);
-async function readUploads(e){e.preventDefault();if(activePlan<2||processing||!work)return;const files=[...$('receiptFiles').files];if(!files.length)return;if(!scanReady||!$('scanApproved').checked||scanContext!==base()+'|'+mode){msg('Bitte zuerst die Scans vorbereiten und prüfen.',true);return;}processing=true;const url=base(),scope=mode,revision=work.revision;const locked=['client','period','modeCash','modeBank','readFiles','receiptFiles','prepareScan','cameraScan','scanApproved','forceOCR','enhanceOCR','ocrLanguage','clearFiles','cropImage','clearScope','sampleDoc','resetDemo','newRow','sampleImport','approveImport','export'];locked.forEach(id=>$(id).disabled=true);$('ocrProgress').textContent='Dateien werden lokal gelesen …';try{const documents=await extractFiles(files,$('forceOCR').checked,s=>$('ocrProgress').textContent=s,{crop:cropSelection,enhance:$('enhanceOCR').checked,language:$('ocrLanguage').value});if(url!==base()||scope!==mode)throw Error('Arbeitsbereich wurde geändert.');await applyWork(await api(url+'/add-documents',{...json({scope,revision,documents}),archiveFiles:files}));const last=work.documents.filter(d=>(d.scope||'1000')===mode).at(-1);if(last)showDoc(last.id);const selectedOCRLanguage=$('ocrLanguage').value;e.target.reset();$('ocrLanguage').value=selectedOCRLanguage;cropSelection=null;invalidateScan();setScanStep(3);$('ocrProgress').textContent=documents.length+' Datei(en) gelesen. Unter Belege sortieren die Seiten prüfen.';msg('Belege lokal gelesen. Seiten mit abweichendem Belegmonat sind im jeweiligen Monat sichtbar. Keine Buchung automatisch freigegeben.');}catch(e){$('ocrProgress').textContent='Erkennung fehlgeschlagen: '+e.message;msg(e.message,true);}finally{processing=false;locked.forEach(id=>$(id).disabled=false);updateCropStatus();updateScanControls();}}
+async function readUploads(e){e.preventDefault();if(activePlan<2||processing||!work)return;const files=[...$('receiptFiles').files];if(!files.length)return;if(!scanReady||!$('scanApproved').checked||scanContext!==base()+'|'+mode){msg('Bitte zuerst die Scans vorbereiten und prüfen.',true);return;}processing=true;const url=base(),scope=mode,revision=work.revision;const locked=['client','period','modeCash','modeBank','readFiles','receiptFiles','prepareScan','cameraScan','scanApproved','forceOCR','enhanceOCR','clearFiles','cropImage','clearScope','sampleDoc','resetDemo','newRow','sampleImport','approveImport','export'];locked.forEach(id=>$(id).disabled=true);$('ocrProgress').textContent='Dateien werden lokal gelesen …';try{const documents=await extractFiles(files,$('forceOCR').checked,s=>$('ocrProgress').textContent=s,{crop:cropSelection,enhance:$('enhanceOCR').checked});if(url!==base()||scope!==mode)throw Error('Arbeitsbereich wurde geändert.');await applyWork(await api(url+'/add-documents',{...json({scope,revision,documents}),archiveFiles:files}));const last=work.documents.filter(d=>(d.scope||'1000')===mode).at(-1);if(last)showDoc(last.id);e.target.reset();cropSelection=null;invalidateScan();setScanStep(3);$('ocrProgress').textContent=documents.length+' Datei(en) gelesen. Unter Belege sortieren die Seiten prüfen.';msg('Belege lokal gelesen. Seiten mit abweichendem Belegmonat sind im jeweiligen Monat sichtbar. Keine Buchung automatisch freigegeben.');}catch(e){$('ocrProgress').textContent='Erkennung fehlgeschlagen: '+e.message;msg(e.message,true);}finally{processing=false;locked.forEach(id=>$(id).disabled=false);updateCropStatus();updateScanControls();}}
 $('clearScope').onclick=()=>handle(async()=>{if(!confirm('Buchungen und ausschließlich diesem Monat zugeordnete Belegdateien des gewählten Testbereichs löschen? Gemischte Dateien und andere Monate bleiben erhalten.'))return;await applyWork(await api(base()+'/clear-scope',json({scope:mode,revision:work.revision})));activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';msg('Leerer Teststapel bereit. '+quotaRefundMessage(work.quotaRefund));});
 $('sampleDoc').onclick=()=>handle(async()=>{await applyWork(await api(base()+'/sample-doc',json({scope:mode})));msg('Musterbeleg hinzugefügt.');});
 $('sampleImport').onclick=()=>handle(async()=>{if(work.rows.length&&!confirm('Aktuelle Demo-Buchungen durch das Muster ersetzen?'))return;await applyWork(await api(base()+'/sample-import',json({scope:mode})));msg('Anonymisierte Muster-TRANSFER geladen.');});
@@ -795,7 +867,7 @@ $('prepareScan').onclick=async()=>{if(processing||!work)return;const files=[...$
 $('scanCards').onclick=e=>{const b=e.target.closest('button');if(!b||processing)return;if(b.dataset.scanPreview!==undefined){const c=scanCards[Number(b.dataset.scanPreview)];if(!c?.image)return;$('scanPreviewTitle').textContent=c.file.name;$('scanPreviewImage').src=c.image;$('scanPreviewDialog').showModal();}if(b.dataset.scanRemove!==undefined){setScanFiles([...$('receiptFiles').files].filter((_,i)=>i!==Number(b.dataset.scanRemove)));$('ocrProgress').textContent='Datei entfernt. Restliche Scans erneut vorbereiten.';}};
 function classifyScanPage(p){const text=String(p.recoveredText||p.text||'').split('\n\n--- PDF-Textschicht')[0];const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(/Z[- ]?Zähler\s*\/\s*GT[- ]?Bericht|Monatsabschluss|Monatsübersicht|Monatsbericht/i.test(text))return 'Monatsübersicht';if(parseZ1(lines)||/\bZ\s*[- ]?\s*(?:Bon|1)\b|Tagesabschluss|Tagesbericht|Finanzbericht\s*<?Z1/i.test(text))return 'Z-Abschluss';if(/Kontoauszug|Buchungstag.*Wertstellung|Anfangssaldo|Endsaldo/i.test(text))return 'Bankauszug';if(/Kassenschnitt|Terminalabschluss|EC[- ]?Abrechnung/i.test(text))return 'EC-Abrechnung';if(/Rechnung|Quittung|Kassenbon|Bar\s+bezahlt|Gesamtbetrag|Kaufbeleg/i.test(text))return 'Einkauf / Rechnung';
  if(/\b(?:bank statement|account statement|wyciąg bankowy|estratto conto|relevé de compte|extracto bancario|hesap ekstresi)\b|банковская выписка|выписка по сч[её]ту/iu.test(text))return 'Bankauszug';
- if(mgsTurHints(text)>=3&&/\b(?:kdv|toplam|tutar|fatura|fis)\b/.test(mgsTurFold(text)))return 'Einkauf / Rechnung';
+ if(p.turkishFields&&(p.turkishFields.total!==null||mgsTurHints(text)>=2)||mgsTurHints(text)>=3&&/\b(?:kdv|topkdv|toplam|tutar|fatura|fis)\b/.test(mgsTurFold(text)))return 'Einkauf / Rechnung';
  if(/\b(?:invoice|receipt|fatura|fi[şs]|faktura|paragon|scontrino|fattura|ricevuta|facture|factura|recibo|recibo fiscal)\b|кассовый чек|сч[её]т[- ]фактура|товарный чек|发票|領収書|영수증|فاتورة/iu.test(text))return 'Einkauf / Rechnung';return 'Unklar';}
 // Belegdatum is intentionally independent of booking dates and Z-Bon group assignment.
 function scanDateTokens(text,order='DMY'){
@@ -809,6 +881,7 @@ function scanDateTokens(text,order='DMY'){
 }
 function scanPageDate(p,type){
  const lines=String(p.text||p.recoveredText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(type==='Einkauf / Rechnung'&&p.turkishFields){const f=p.turkishFields;return f.dateConflict?{date:'',source:'Widersprüchliche türkische Belegdaten – prüfen'}:f.date&&abrFromDate(f.date)?{date:f.date,source:'Türkisches Belegdatum nachgelesen – prüfen'}:{date:'',source:'Türkisches Belegdatum nicht eindeutig – prüfen'};}
  if(type==='Einkauf / Rechnung'&&(mgsTurHints(p.text)>=2||p.turkishDate)){const f=mgsTurFields(p.text);if(f.dateConflict||(f.date&&p.turkishDate&&f.date!==p.turkishDate))return {date:'',source:'Mehrere mögliche Belegdaten – prüfen'};if(f.date)return {date:f.date,source:'Türkisches Belegdatum (Tarih) erkannt'};if(p.turkishDate&&abrFromDate(p.turkishDate))return {date:p.turkishDate,source:'Türkisches Belegdatum gezielt nachgelesen – prüfen'};}
  const exclude=/\b(?:vorh\.?\s*bericht|vos\s+bericht|vor\s+bericht|vorheriger\s+bericht|vorbericht|lieferzeitraum|lieferdatum|leistungszeitraum|leistungsdatum|fällig(?:keit)?|zahlbar|bar\s+(?:erhalten|empfangen)|bezahlt\s+am|zahlungsdatum|wertstellung|valuta|tse[- ]|gültig\s+bis|gedruckt\s+am|buchungsdatum)\b/i;
  const specific=type==='Einkauf / Rechnung'?/\b(?:rechnungsdatum|belegdatum|bon[- ]?datum)\b/i:type==='Z-Abschluss'?/\b(?:abschlussdatum|belegdatum|tagesbericht\s+vom)\b/i:type==='Bankauszug'?/\b(?:auszugsdatum|belegdatum|erstellt\s+am)\b/i:/\b(?:belegdatum|abrechnungsdatum|auszugsdatum|rechnungsdatum|abschlussdatum)\b/i;
