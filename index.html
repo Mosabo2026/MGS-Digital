@@ -764,7 +764,7 @@ updateCropStatus();updateScanControls();
 }
 
  // Fit four corners to connected regions at several contrast levels.
- function detect(src){
+ function detectLegacy(src){
   const scale=Math.min(1,420/Math.max(src.width,src.height));
   const c=make(src.width*scale,src.height*scale),w=c.width,h=c.height;
   if(Math.min(w,h)<12){release(c);return null;}
@@ -863,8 +863,98 @@ updateCropStatus();updateScanControls();
   if(best){const ex=extent(best);if(ex.height>=.72&&ex.width>=.48&&bestScore>=12){const p=padded(best);if(validQuad(p))return {points:p,kind:'outer'};}}
   return null;
  }
+function outerReceipt(pixels,w,h){
+ const n=w*h, g=new Float32Array(n);
+ for(let i=0;i<n;i++)g[i]=.299*pixels[4*i]+.587*pixels[4*i+1]+.114*pixels[4*i+2];
+ // Contrast across a line, not within the paper. Average small bands to reduce print noise.
+ const gx=new Float32Array(n),gy=new Float32Array(n);
+ for(let y=5;y<h-5;y++)for(let x=5;x<w-5;x++){
+  let a=0,b=0;for(let j=-2;j<=2;j++)for(let k=2;k<=4;k++){a+=g[(y+j)*w+x+k]-g[(y+j)*w+x-k];b+=g[(y+k)*w+x+j]-g[(y-k)*w+x+j];}gx[y*w+x]=a/15;gy[y*w+x]=b/15;
+ }
+ function scoreLine(vert,m,s,start,end){
+  const len=vert?h:w, center=(len-1)/2, map=vert?gx:gy;
+  let sum=0,hits=0,sign=0,abs=0,blocks=[];
+  for(let j=0;j<24;j++){
+   let v=0,sg=0;for(let k=0;k<3;k++){
+    const t=Math.round(start+(end-start)*(j+(k+.5)/3)/24),p=Math.round(m+s*(t-center));let best=0;
+    for(let d=-2;d<=2;d++){const x=vert?p+d:t,y=vert?t:p+d;if(x<5||x>=w-5||y<5||y>=h-5)continue;const z=map[y*w+x];if(Math.abs(z)>Math.abs(best))best=z;}
+    v+=Math.min(55,Math.abs(best));sg+=Math.max(-55,Math.min(55,best));
+   }v/=3;sg/=3;sum+=v;sign+=sg;abs+=Math.abs(sg);if(v>=8)hits++;blocks.push(v);
+  }
+  blocks.sort((a,b)=>a-b);const q=blocks[6],coverage=hits/24,coherence=Math.abs(sign)/(abs||1);
+  return {score:(sum/24*.65+q*.35)*(.55+.45*coverage)*(.72+.28*coherence),coverage,q,sign:sign/24,coherence};
+ }
+ function candidates(vert,lo,hi,start,end,maxSlope,limit){
+  const dim=vert?w:h,len=vert?h:w,all=[];
+  for(let s=-maxSlope;s<=maxSlope+.001;s+=.02)for(let m=lo;m<=hi;m+=2){
+   const a=m+s*(start-(len-1)/2),b=m+s*(end-(len-1)/2);if(Math.min(a,b)<5||Math.max(a,b)>dim-6)continue;
+   const v=scoreLine(vert,m,s,start,end);if(v.coverage>=.55&&v.q>=3)all.push({m,s,...v});
+  }
+  all.sort((a,b)=>b.score-a.score);const out=[];for(const a of all){if(out.some(b=>Math.abs(a.m-b.m)<dim*.027&&Math.abs(a.s-b.s)<.055))continue;out.push(a);if(out.length>=limit)break;}return out;
+ }
+ const left=candidates(true,w*.045,w*.48,h*.10,h*.90,.28,10),right=candidates(true,w*.52,w*.955,h*.10,h*.90,.28,10);
+ const at=(l,y)=>l.m+l.s*(y-(h-1)/2);
+ const inter=(v,t)=>{const y=(t.m+t.s*(v.m-v.s*(h-1)/2-(w-1)/2))/(1-t.s*v.s);return [at(v,y),y];};
+ let best=null;
+ for(const a of left)for(const b of right){
+  const width=b.m-a.m;if(width<w*.24||width>w*.90||Math.abs(a.s-b.s)>.25)continue;
+  if(a.score<16||b.score<16||Math.min(a.coverage,b.coverage)<.80)continue;
+  const start=a.m+width*.12,end=b.m-width*.12;
+  const tops=candidates(false,h*.035,h*.23,start,end,.12,12),bots=candidates(false,h*.77,h*.965,start,end,.12,8);
+  for(const t of tops)for(const u of bots){
+   const q=[inter(a,t),inter(b,t),inter(b,u),inter(a,u)];if(q.some(([x,y])=>x<1||x>w-2||y<1||y>h-2))continue;
+   const height=(q[2][1]+q[3][1]-q[0][1]-q[1][1])/2;
+   if(height<h*.53||height/width<1.05||t.score<7||u.score<7)continue;
+   // Paper should generally be lighter than its shadow on the right or bottom;
+   // allow dark paper on a light desk on either side.
+   const area=width*height/n;
+   const val=(a.score+b.score)*.32+(t.score+u.score)*.18;
+   const balance=Math.min(a.score,b.score,t.score,u.score);
+   function endEvidence(l,y,dir){
+    const inner=scoreLine(true,l.m,l.s,Math.max(5,Math.min(h-6,y+dir*h*.025)),Math.max(5,Math.min(h-6,y+dir*h*.12)));
+    const outer=scoreLine(true,l.m,l.s,Math.max(5,Math.min(h-6,y-dir*h*.025)),Math.max(5,Math.min(h-6,y-dir*h*.10)));
+    return Math.max(-15,Math.min(25,inner.score-outer.score));
+   }
+   const endpoint=(endEvidence(a,q[0][1],1)+endEvidence(b,q[1][1],1)+endEvidence(a,q[3][1],-1)+endEvidence(b,q[2][1],-1))/4;
+   const s=val+balance*.20+area*65+endpoint*.35 - Math.abs(a.s-b.s)*15 - (Math.abs(t.s)+Math.abs(u.s))*12;
+   if(!best||s>best.score)best={q,score:s,a,b,t,u};
+  }
+ }
+ if(!best||best.score<55)return null;
+ const {q,a,b,t,u}=best;
+ // A weak horizontal edge may be a fold: keep that end of the image.
+ const topSafe=t.score>=22&&t.coverage>=.80&&t.coherence>=.65;
+ const bottomSafe=u.score>=22&&u.coverage>=.80&&u.coherence>=.65;
+ const clamp=v=>Math.max(0,Math.min(1,v));
+ const px=Math.max(5,w*.032),py=Math.max(5,h*.035);
+ const points=q.map(([x,y],i)=>{
+  const top=i<2,left=i===0||i===3;
+  if(top&&!topSafe){y=0;x=at(left?a:b,y);}
+  if(!top&&!bottomSafe){y=h-1;x=at(left?a:b,y);}
+  return [clamp((x+(left?-px:px))/(w-1)),clamp((y+(top?-py:py))/(h-1))];
+ });
+ return {points,kind:topSafe&&bottomSafe?'outer':'partial'};
+}
+
+ function detect(src){
+  const legacy=detectLegacy(src);
+  if(legacy?.kind==='outer'||src.height<src.width*.95)return legacy;
+  const scale=Math.min(1,420/Math.max(src.width,src.height));
+  const c=make(src.width*scale,src.height*scale),w=c.width,h=c.height;
+  if(Math.min(w,h)<30){release(c);return legacy;}
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h).data;release(c);
+  const candidate=outerReceipt(pixels,w,h);
+  if(!candidate||!validQuad(candidate.points))return legacy;
+  // When two independent detectors disagree on the side edges, retain the whole image.
+  if(legacy?.kind==='sides'){
+   const xAt=(p,y,left)=>{const a=p[left?0:1],b=p[left?3:2];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]||1);};
+   if([.2,.5,.8].some(y=>[true,false].some(left=>Math.abs(xAt(legacy.points,y,left)-xAt(candidate.points,y,left))>.10)))return null;
+  }
+  return candidate;
+ }
  function validQuad(p){return p.every((a,i)=>{const b=p[(i+1)%4],c=p[(i+2)%4];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>.0003;});}
- function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?'Äußere Ränder vorgeschlagen, mit Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
+ function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?.kind==='partial'?'Seitenränder erkannt. Unsichere Enden bleiben vollständig erhalten.':found?'Äußere Ränder vorgeschlagen, mit Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
  function openEditor(src,index){
   resetEditor();
   const page=pages[index];
