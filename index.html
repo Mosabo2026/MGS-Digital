@@ -210,11 +210,13 @@ body.demo-public #headerLogout,body.demo-auth-locked #headerLogout{display:none!
  <div class="ss-head"><div><div class="eyebrow">DOKUMENTENSCANNER</div><h2 id="ssTitle">Belege scannen</h2></div><button id="ssClose" type="button" class="x-button" aria-label="Scanner schließen">×</button></div>
  <p id="ssContext"></p><p><small>Beleg flach auf dunklen Untergrund legen, alle vier Ecken und Beträge aufnehmen. Nur anonymisierte Testbelege. Bilder werden lokal bearbeitet.</small></p>
  <div class="ss-tools"><button id="ssCamera" type="button" class="primary">Kamera starten</button><button id="ssNative" type="button">Kamera / Foto aufnehmen</button><button id="ssPick" type="button">Fotos auswählen</button><input id="ssNativeInput" type="file" accept="image/*" capture="environment" hidden><input id="ssFileInput" type="file" accept="image/*" multiple hidden></div>
+ <label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" id="ssAutoCrop" checked> Hintergrund automatisch entfernen</label>
+ <div id="ssQuality" hidden role="alert" style="border:2px solid #d5aa69;background:#35291d;border-radius:12px;padding:14px;margin:12px 0"><strong style="color:#f1d39c">⚠ Scanqualität prüfen</strong><p id="ssQualityReason"></p><div class="ss-stage"><img id="ssQualityImage" alt="Aufnahme zur Qualitätsprüfung" style="max-width:100%;max-height:32dvh;object-fit:contain"></div><p>Beleg erneut aufnehmen? Bei Ja wird dieses Foto verworfen und nicht in den Stapel übernommen.</p><div class="ss-tools"><button id="ssQualityRetry" type="button" class="primary">Ja – erneut scannen</button><button id="ssQualityKeep" type="button">Nein – trotzdem behalten</button></div></div>
  <div id="ssLive" hidden><div class="ss-stage"><video id="ssVideo" autoplay playsinline muted></video></div><div class="ss-tools"><button id="ssCapture" type="button" class="primary">● Seite aufnehmen</button><button id="ssStop" type="button">Kamera stoppen</button></div></div>
  <div id="ssEdit" hidden><h3>1. Belegrahmen prüfen</h3><div class="ss-stage"><canvas id="ssCanvas" aria-label="Beleg mit vier verschiebbaren Eckpunkten"></canvas></div><p id="ssCornerHelp">Die vier Eckpunkte mit Maus oder Finger auf die tatsächlichen Belegecken ziehen. Die rechte Betragsspalte muss vollständig sichtbar sein.</p><div class="ss-tools"><button id="ssAuto" type="button">Ränder automatisch finden</button><button id="ssFull" type="button">Ganzes Bild</button><button id="ssRotate" type="button">↻ 90° drehen</button><button id="ssPreview" type="button" class="primary">2. Begradigen &amp; Vorschau</button><button id="ssDiscard" type="button">Bearbeitung abbrechen</button></div></div>
- <div id="ssPreviewPanel" hidden><h3>2. Scan optimieren</h3><div class="ss-stage"><canvas id="ssResult" aria-label="Begradigter Scan"></canvas></div><div class="ss-tools"><label>Bildfilter <select id="ssFilter"><option value="color">Farbe (Original)</option><option value="gray" selected>Graustufen / Kontrast</option><option value="bw">Schwarz-Weiß / Schatten reduzieren</option></select></label><button id="ssBack" type="button">Rahmen ändern</button><button id="ssSave" type="button" class="primary">✓ Änderungen speichern</button></div></div>
+ <div id="ssPreviewPanel" hidden><h3>2. Scan optimieren</h3><div class="ss-stage"><canvas id="ssResult" aria-label="Begradigter Scan"></canvas></div><label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" id="ssDeskew" checked> Text automatisch gerade ausrichten</label><div class="ss-tools"><label>Bildfilter <select id="ssFilter"><option value="color">Farbe (Original)</option><option value="gray" selected>Graustufen / Kontrast</option><option value="bw">Schwarz-Weiß / Schatten reduzieren</option></select></label><button id="ssBack" type="button">Rahmen ändern</button><button id="ssSave" type="button" class="primary">✓ Änderungen speichern</button></div></div>
  <p id="ssStatus" role="status" aria-live="polite"></p>
- <h3 id="ssPageTitle">Scan-Stapel · 0 Seiten</h3><button id="ssEditFirst" type="button" disabled>Stapel bearbeiten</button><div id="ssPages"></div><p><small>Tippe auf eine Seite, um sie zu beschneiden, zu drehen oder erneut zu bearbeiten. Unbearbeitete Seiten werden als vollständiges Foto übernommen. PDF-Seiten behalten ihr jeweiliges Seitenverhältnis; keine DIN-A4-Vorgabe. Die Texterkennung startet erst nach Übernahme und Sichtprüfung.</small></p>
+ <h3 id="ssPageTitle">Scan-Stapel · 0 Seiten</h3><button id="ssEditFirst" type="button" disabled>Stapel bearbeiten</button><div id="ssPages"></div><p><small>Tippe auf eine Seite, um sie zu beschneiden, zu drehen oder erneut zu bearbeiten. Bei aktivierter Hintergrundentfernung werden sicher erkannte Ränder automatisch zugeschnitten. Unsichere Bereiche bleiben erhalten. Das Original bleibt während der Stapelbearbeitung verfügbar. PDF-Seiten behalten ihr jeweiliges Seitenverhältnis; keine DIN-A4-Vorgabe. Die Texterkennung startet erst nach Übernahme und Sichtprüfung.</small></p>
  <div class="ss-tools"><button id="ssPdfDownload" type="button" disabled>PDF speichern</button><button id="ssUsePdf" type="button" disabled>Als PDF übernehmen</button><button id="ssUse" type="button" class="primary" disabled>Scans übernehmen &amp; weiter</button></div>
 </dialog>
 <dialog id="scanPreviewDialog"><div class="row"><h2 id="scanPreviewTitle">Scan-Vorschau</h2><button id="scanPreviewClose" type="button" class="x-button" aria-label="Schließen">×</button></div><img id="scanPreviewImage" alt="Scan-Vorschau"></dialog>
@@ -715,7 +717,7 @@ updateCropStatus();updateScanControls();
  function make(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
  function release(c){if(c)c.width=c.height=0;}
  function stopCamera(){cameraRequest++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;el('ssLive').hidden=true;}
- function controls(){const editing=!!source, available=!busy&&!editing&&!stream&&pages.length>0;for(const id of ['ssPdfDownload','ssUsePdf','ssUse'])el(id).disabled=!available;for(const id of ['ssCamera','ssNative','ssPick'])el(id).disabled=busy||editing||pages.length>=MAX;for(const id of ['ssAuto','ssFull','ssRotate','ssPreview','ssDiscard','ssBack','ssSave','ssFilter','ssCapture'])el(id).disabled=busy;el('ssPageTitle').textContent='Scan-Stapel · '+pages.length+' Seite(n)';el('ssEditFirst').disabled=!available;el('ssCapture').disabled=busy||pages.length>=MAX;}
+ function controls(){const editing=!!source, available=!busy&&!editing&&!stream&&pages.length>0;for(const id of ['ssPdfDownload','ssUsePdf','ssUse'])el(id).disabled=!available;for(const id of ['ssCamera','ssNative','ssPick'])el(id).disabled=busy||editing||pages.length>=MAX;for(const id of ['ssAuto','ssFull','ssRotate','ssPreview','ssDiscard','ssBack','ssSave','ssFilter','ssDeskew','ssCapture','ssAutoCrop'])el(id).disabled=busy;el('ssPageTitle').textContent='Scan-Stapel · '+pages.length+' Seite(n)';el('ssEditFirst').disabled=!available;el('ssCapture').disabled=busy||pages.length>=MAX;el('ssStop').disabled=busy;}
  function resetEditor(){release(source);release(corrected);source=corrected=null;release(canvas);release(result);el('ssEdit').hidden=true;el('ssPreviewPanel').hidden=true;drag=-1;editIndex=-1;rotation=0;}
  function cleanup(){stopCamera();resetEditor();pages.forEach(p=>URL.revokeObjectURL(p.url));pages=[];editIndex=-1;el('ssPages').replaceChildren();el('ssNativeInput').value=el('ssFileInput').value='';busy=false;controls();}
  function close(){if(busy)return;if((pages.length||source)&&!confirm('Scanner schließen? Noch nicht übernommene Scans werden verworfen.'))return;dialog.close();}
@@ -936,6 +938,73 @@ function outerReceipt(pixels,w,h){
  return {points,kind:topSafe&&bottomSafe?'outer':'partial'};
 }
 
+ // Refine a reliable side frame using independent horizontal paper-end evidence.
+ // Never force a crop at an end that may extend outside the photo.
+ function refineReceiptEnds(pixels,w,h,frame){
+  const gray=new Float32Array(w*h);for(let i=0;i<gray.length;i++)gray[i]=.299*pixels[4*i]+.587*pixels[4*i+1]+.114*pixels[4*i+2];
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const at=(left,y)=>{const a=frame[left?0:1],b=frame[left?3:2];return (a[0]+(b[0]-a[0])*(y/(h-1)-a[1])/(b[1]-a[1]||1))*(w-1);};
+  const pix=(x,y)=>gray[clamp(Math.round(y),0,h-1)*w+clamp(Math.round(x),0,w-1)];
+  const mean=(a)=>a.reduce((s,v)=>s+v,0)/a.length;
+  const midWidth=at(false,h/2)-at(true,h/2);
+  if(midWidth<30)return null;
+  // Estimate the actual paper-side position inside the padded side frame.
+  const sideOffsets=[true,false].map(left=>{
+   let best={score:-1,d:0};
+   for(let d=-3;d<=Math.min(w*.10,midWidth*.20);d++){
+    const vals=[];for(let y=h*.24;y<h*.76;y+=3){const x=at(left,y)+(left?d:-d);let s=0;for(let j=-1;j<=1;j++)for(let k=2;k<=4;k++)s+=pix(x+k,y+j)-pix(x-k,y+j);vals.push(Math.min(65,Math.abs(s/9)));}
+    const score=mean(vals);if(score>best.score)best={score,d};
+   }return best.d;
+  });
+  const edgeX=(left,y)=>at(left,y)+(left?1:-1)*sideOffsets[left?0:1];
+  function measureSide(left,y){let v=0;const x=edgeX(left,y);for(let d=-3;d<=3;d++){let s=0;for(let j=-1;j<=1;j++)for(let k=2;k<=4;k++)s+=pix(x+d+k,y+j)-pix(x+d-k,y+j);v=Math.max(v,Math.min(65,Math.abs(s/9)));}return v;}
+  const sideProfiles=[true,false].map(left=>Float32Array.from({length:h},(_,y)=>measureSide(left,y)));
+  const sideStrength=(left,y)=>sideProfiles[left?0:1][clamp(Math.round(y),0,h-1)];
+  function end(top){
+   const dir=top?1:-1, candidates=[];
+   const lo=top?Math.max(7,h*.015):h*.75,hi=top?h*.25:Math.min(h-8,h*.985);
+   for(let y=lo;y<=hi;y+=1)for(let slope=-.15;slope<=.151;slope+=.025){
+    const l=edgeX(true,y),r=edgeX(false,y),width=r-l,cx=(l+r)/2;
+    if(width<25)continue;
+    const diffs=[];
+    for(let i=0;i<25;i++){
+     const x=l+width*(.10+.80*(i+.5)/25),yy=y+slope*(x-cx);if(yy<5||yy>h-6)continue;
+     let d=0;for(let j=-1;j<=1;j++)for(let k=2;k<=5;k++)d+=pix(x+j,yy+dir*k)-pix(x+j,yy-dir*k);diffs.push(d/12);
+    }
+    if(diffs.length<22)continue;
+    const abs=diffs.map(Math.abs), signed=mean(diffs), magnitude=mean(abs),coherence=Math.abs(signed)/(magnitude||1),support=abs.filter(v=>v>=9).length/abs.length;
+    if(magnitude<10||support<.68||coherence<.55)continue;
+    const evidence=[];
+    for(const left of [true,false]){
+     const yy=y+slope*(edgeX(left,y)-cx),ins=[],outs=[];
+     for(let k=6;k<=Math.max(10,Math.min(24,h*.065));k+=2){if(yy+dir*k>=4&&yy+dir*k<h-4)ins.push(sideStrength(left,yy+dir*k));if(yy-dir*k>=4&&yy-dir*k<h-4)outs.push(sideStrength(left,yy-dir*k));}
+     if(ins.length>=3&&outs.length>=3)evidence.push(mean(ins)-mean(outs));
+    }
+    const drop=evidence.length===2?mean(evidence):0;
+    // Reject print/fold lines unless at least one paper side also terminates.
+    if(evidence.length<2||Math.max(...evidence)<20||drop<20)continue;
+    const score=Math.min(48,magnitude)*.65+support*8+coherence*6+Math.min(30,drop)*.85-Math.abs(slope)*8;
+    if(score>=40)candidates.push({y,slope,cx,score,drop,magnitude,support,coherence});
+   }
+   candidates.sort((a,b)=>b.score-a.score);if(!candidates.length)return null;
+   // Prefer an outer edge of comparable confidence, not an internal fold.
+   const best=candidates[0], outer=candidates.filter(c=>c.score>=best.score*.95&&Math.abs(c.y-best.y)<h*.07).sort((a,b)=>top?a.y-b.y:b.y-a.y)[0];
+   return outer||best;
+  }
+  const t=end(true),b=end(false);if(!t&&!b)return null;
+  const points=frame.map(p=>p.slice());
+  for(const [top,e] of [[true,t],[false,b]])if(e){
+   for(const i of top?[0,1]:[2,3]){
+    const left=i===0||i===3;
+    const y0=e.y+e.slope*(at(true,e.y)-e.cx),y1=e.y+e.slope*(at(false,e.y)-e.cx);
+    const y=clamp((top?Math.min(y0,y1):Math.max(y0,y1))+(top?-1:1)*Math.max(5,h*.018),0,h-1);
+    points[i]=[clamp(at(left,y)/(w-1),0,1),y/(h-1)];
+   }
+  }
+  if(!validQuad(points))return null;
+  return {points,kind:t&&b?'outer':'partial',ends:{top:!!t,bottom:!!b}};
+ }
+
  function detect(src){
   const legacy=detectLegacy(src);
   if(legacy?.kind==='outer'||src.height<src.width*.95)return legacy;
@@ -944,17 +1013,13 @@ function outerReceipt(pixels,w,h){
   if(Math.min(w,h)<30){release(c);return legacy;}
   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);
   const pixels=ctx.getImageData(0,0,w,h).data;release(c);
+  if(legacy?.kind==='sides'){return refineReceiptEnds(pixels,w,h,legacy.points)||legacy;}
   const candidate=outerReceipt(pixels,w,h);
   if(!candidate||!validQuad(candidate.points))return legacy;
-  // When two independent detectors disagree on the side edges, retain the whole image.
-  if(legacy?.kind==='sides'){
-   const xAt=(p,y,left)=>{const a=p[left?0:1],b=p[left?3:2];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]||1);};
-   if([.2,.5,.8].some(y=>[true,false].some(left=>Math.abs(xAt(legacy.points,y,left)-xAt(candidate.points,y,left))>.10)))return null;
-  }
   return candidate;
  }
  function validQuad(p){return p.every((a,i)=>{const b=p[(i+1)%4],c=p[(i+2)%4];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>.0003;});}
- function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?.kind==='partial'?'Seitenränder erkannt. Unsichere Enden bleiben vollständig erhalten.':found?'Äußere Ränder vorgeschlagen, mit Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
+ function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?.kind==='partial'?(found.ends?.top?'Seiten und oberer Rand erkannt. Unten bleibt das Bild vollständig erhalten.':found.ends?.bottom?'Seiten und unterer Rand erkannt. Oben bleibt das Bild vollständig erhalten.':'Seitenränder erkannt. Unsichere Enden bleiben vollständig erhalten.'):found?'Äußere Ränder vorgeschlagen, mit Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
  function openEditor(src,index){
   resetEditor();
   const page=pages[index];
@@ -963,12 +1028,12 @@ function outerReceipt(pixels,w,h){
   source.getContext('2d').drawImage(src,0,0);
   corners=full();
   el('ssEdit').hidden=false;
-  el('ssFilter').value=page.edit?.filter||'gray';
+  el('ssFilter').value=page.edit?.filter||'gray';el('ssDeskew').checked=page.edit?.deskew!==false;
   if(page.edit){
    for(let i=0;i<page.edit.rotation;i++)rotate();
    corners=page.edit.corners.map(p=>p.slice());
    draw();
-   el('ssCornerHelp').textContent='Gespeicherter Rahmen. Bitte alle vier Ecken und Beträge prüfen.';status('Seite '+(index+1)+' bearbeiten.');
+   el('ssCornerHelp').textContent=(page.edit.automatic?'Automatisch vorgeschlagener Rahmen.':'Gespeicherter Rahmen.')+' Bitte alle vier Ecken und Beträge prüfen.';status('Seite '+(index+1)+' bearbeiten.');
   }else auto();
   el('ssEdit').scrollIntoView({block:'nearest'});
  }
@@ -984,13 +1049,74 @@ function outerReceipt(pixels,w,h){
    return await fn(img);
   }finally{URL.revokeObjectURL(url);}
  }
+ // Inspect a small, unfiltered image of the document itself. Background and
+ // paper edges should not dominate the sharpness score. This is a heuristic,
+ // not a guarantee of OCR readability.
+ function qualityPixels(data,w,h,originalShort){
+  if(originalShort<300)return 'Die Auflösung ist sehr niedrig. Kleine Beträge könnten unlesbar sein.';
+  if(w<30||h<30)return 'Der Beleg ist sehr klein im Bild.';
+  const gray=new Float32Array(w*h),hist=new Uint32Array(256);
+  for(let i=0;i<gray.length;i++)gray[i]=.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2];
+  const x0=Math.max(2,Math.round(w*.09)),x1=Math.min(w-2,Math.round(w*.91)),y0=Math.max(2,Math.round(h*.06)),y1=Math.min(h-2,Math.round(h*.94));
+  let count=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){hist[Math.round(gray[y*w+x])]++;count++;}
+  const pct=p=>{let n=0;for(let i=0;i<256;i++){n+=hist[i];if(n>=count*p)return i;}return 255;};
+  const lo=pct(.05),hi=pct(.95);
+  if(hi<65)return 'Die Aufnahme ist sehr dunkel. Bitte besser beleuchten.';
+  if(hi-lo<19)return 'Die Aufnahme hat sehr wenig Kontrast. Schrift könnte nicht lesbar sein.';
+  // Score local tiles using first and second derivatives; a blurred edge has
+  // much less high-frequency energy than a sharp printed character.
+  const tiles=[];const cols=4,rows=Math.max(4,Math.min(16,Math.round((y1-y0)/(x1-x0)*cols)));
+  for(let ty=0;ty<rows;ty++)for(let tx=0;tx<cols;tx++){
+   const a=Math.round(x0+(x1-x0)*tx/cols),b=Math.round(x0+(x1-x0)*(tx+1)/cols),t=Math.round(y0+(y1-y0)*ty/rows),u=Math.round(y0+(y1-y0)*(ty+1)/rows);
+   let grad=0,lap=0,n=0,edges=0;
+   for(let y=t;y<u;y++)for(let x=a;x<b;x++){
+    const k=y*w+x,v=gray[k],gx=gray[k+1]-gray[k-1],gy=gray[k+w]-gray[k-w],g=(gx*gx+gy*gy)/4,l=gray[k-1]+gray[k+1]+gray[k-w]+gray[k+w]-4*v;
+    grad+=g;lap+=l*l;n++;if(g>=64)edges++;
+   }
+   if(n&&edges/n>=.035&&grad/n>=20)tiles.push({ratio:lap/Math.max(1,grad),energy:lap/n});
+  }
+  if(!tiles.length)return 'Es sind kaum scharfe Schriftkanten erkennbar. Ist der Beleg lesbar?';
+  tiles.sort((a,b)=>a.ratio-b.ratio);const q=tiles[Math.floor((tiles.length-1)*.65)];
+  if(q.ratio<.20||q.energy<5)return 'Der Beleg wirkt verschwommen oder unscharf. Bitte erneut aufnehmen oder Lesbarkeit prüfen.';
+  return '';
+ }
+ function qualityCheck(src,found){
+  const f=Math.min(1,1200/Math.max(src.width,src.height)),small=make(src.width*f,src.height*f);
+  let region=small;
+  try{
+   small.getContext('2d').drawImage(src,0,0,small.width,small.height);
+   if(found&&validQuad(found.points))region=warp(small,found.points);
+   const {width:w,height:h}=region,originalShort=Math.min(w,h)/f;
+   return qualityPixels(region.getContext('2d').getImageData(0,0,w,h).data,w,h,originalShort);
+  }finally{if(region!==small)release(region);release(small);}
+ }
+ async function qualityDecision(c,reason){
+  const panel=el('ssQuality'),img=el('ssQualityImage'),url=URL.createObjectURL(await blob(c));
+  el('ssQualityReason').textContent=reason;img.src=url;panel.hidden=false;panel.scrollIntoView({block:'nearest'});
+  try{return await new Promise(resolve=>{el('ssQualityRetry').onclick=()=>resolve(false);el('ssQualityKeep').onclick=()=>resolve(true);});}
+  finally{panel.hidden=true;img.removeAttribute('src');URL.revokeObjectURL(url);el('ssQualityRetry').onclick=el('ssQualityKeep').onclick=null;}
+ }
  async function collect(src){
   const factor=Math.min(1,Math.sqrt(MAX_PIXELS/(src.width*src.height)));
   const c=make(src.width*factor,src.height*factor),ctx=c.getContext('2d');
   try{
    ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(src,0,0,c.width,c.height);
+   const found=detect(c);
+   const reason=qualityCheck(c,found);
+   if(reason&&!(await qualityDecision(c,reason)))return false;
    const original=await blob(c);
-   pages.push({original,blob:original,w:c.width,h:c.height,url:URL.createObjectURL(original)});
+   let image=original,w=c.width,h=c.height,edit=null,autoKind=null;
+   if(el('ssAutoCrop').checked&&found&&validQuad(found.points)){
+    let cropped=null,straight=null;
+    try{
+     cropped=warp(c,found.points);const model=textSkew(cropped);straight=model?straightenText(cropped,model):cropped;
+     image=await blob(straight);w=straight.width;h=straight.height;
+     edit={rotation:0,corners:found.points.map(p=>p.slice()),filter:'color',deskew:true,automatic:true};autoKind=found.kind;
+    }catch{image=original;w=c.width;h=c.height;edit=null;autoKind=null;}
+    finally{if(straight&&straight!==cropped)release(straight);release(cropped);}
+   }
+   pages.push({original,blob:image,w,h,url:URL.createObjectURL(image),edit,autoKind,qualityWarning:!!reason});
+   return true;
   }finally{release(c);}
  }
  function collected(){renderPages();status(pages.length+' Seite(n) im Stapel. Weitere Seiten aufnehmen oder im Stapel bearbeiten.');}
@@ -1001,17 +1127,17 @@ function outerReceipt(pixels,w,h){
   task(async()=>{
    stopCamera();
    if(pages.length+files.length>MAX)throw Error('Maximal 50 Seiten pro Scan-Stapel.');
-   let failures=0;
-   for(const file of files){try{await decode(file,collect);}catch{failures++;}}
+   let failures=0,rejected=0;
+   for(const file of files){try{if(!(await decode(file,collect)))rejected++;}catch{failures++;}}
    collected();
-   if(failures)status(failures+' Bild(er) konnten nicht hinzugefügt werden. Bitte JPG oder PNG verwenden.',true);
+   if(failures||rejected)status([rejected?rejected+' Aufnahme(n) verworfen. Bitte erneut scannen.':'',failures?failures+' Bild(er) konnten nicht geöffnet werden. Bitte JPG oder PNG verwenden.':'',pages.length+' Seite(n) im Stapel.'].filter(Boolean).join(' '),!!failures);
   });
  };
 
  el('ssCamera').onclick=()=>task(async()=>{stopCamera();if(!navigator.mediaDevices?.getUserMedia)throw Error('Live-Kamera benötigt HTTPS oder localhost. Alternativ Kamera / Foto aufnehmen verwenden.');const token=++cameraRequest;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false});if(token!==cameraRequest||!dialog.open){s.getTracks().forEach(t=>t.stop());return;}stream=s;video.srcObject=s;el('ssLive').hidden=false;await video.play();status('Beleg vollständig ins Bild halten und Aufnahme drücken.');}catch(e){stopCamera();throw Error('Kamera nicht verfügbar oder Berechtigung fehlt. Alternativ Kamera / Foto aufnehmen verwenden.');}});
  el('ssStop').onclick=()=>{stopCamera();controls();};el('ssCapture').onclick=()=>task(async()=>{if(!video.videoWidth)throw Error('Kamera ist noch nicht bereit.');if(pages.length>=MAX)return;
   const frame=make(video.videoWidth,video.videoHeight);
-  try{frame.getContext('2d').drawImage(video,0,0);await collect(frame);collected();}
+  try{frame.getContext('2d').drawImage(video,0,0);const kept=await collect(frame);collected();if(!kept)status('Aufnahme verworfen. Bitte erneut auf Seite aufnehmen tippen. '+pages.length+' Seite(n) im Stapel.');}
   finally{release(frame);}
   if(pages.length>=MAX)stopCamera();});
  function point(e){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];}
@@ -1021,13 +1147,68 @@ function outerReceipt(pixels,w,h){
  // Projective mapping from output rectangle to source quadrilateral, bilinear sampling.
  function warp(src,p){if(!validQuad(p))throw Error('Bitte vier gültige Ecken setzen.');const q=p.map(([x,y])=>[x*(src.width-1),y*(src.height-1)]),[a,b,c,d]=q,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let w=Math.max(dist(a,b),dist(d,c)),h=Math.max(dist(a,d),dist(b,c));const f=Math.min(1,Math.sqrt(MAX_PIXELS/(w*h)));const out=make(w*f+1,h*f+1);w=out.width;h=out.height;const dx1=b[0]-c[0],dx2=d[0]-c[0],dx3=a[0]-b[0]+c[0]-d[0],dy1=b[1]-c[1],dy2=d[1]-c[1],dy3=a[1]-b[1]+c[1]-d[1],den=dx1*dy2-dx2*dy1;if(Math.abs(den)<1e-8)throw Error('Belegrahmen ungültig.');const g=(dx3*dy2-dx2*dy3)/den,k=(dx1*dy3-dx3*dy1)/den,A=b[0]-a[0]+g*b[0],B=d[0]-a[0]+k*d[0],D=b[1]-a[1]+g*b[1],E=d[1]-a[1]+k*d[1],sw=src.width,sh=src.height,sd=src.getContext('2d').getImageData(0,0,sw,sh).data,ctx=out.getContext('2d'),im=ctx.createImageData(w,h),od=im.data;for(let y=0;y<h;y++){const v=y/Math.max(1,h-1);for(let x=0;x<w;x++){const u=x/Math.max(1,w-1),z=1+g*u+k*v,sx=Math.max(0,Math.min(sw-1,(A*u+B*v+a[0])/z)),sy=Math.max(0,Math.min(sh-1,(D*u+E*v+a[1])/z)),ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,i=(iy*sw+ix)*4,j=(iy*sw+Math.min(sw-1,ix+1))*4,l=(Math.min(sh-1,iy+1)*sw+ix)*4,m=(Math.min(sh-1,iy+1)*sw+Math.min(sw-1,ix+1))*4,o=(y*w+x)*4;for(let ch=0;ch<3;ch++)od[o+ch]=(sd[i+ch]*(1-fx)+sd[j+ch]*fx)*(1-fy)+(sd[l+ch]*(1-fx)+sd[m+ch]*fx)*fy;od[o+3]=255;}}ctx.putImageData(im,0,0);return out;}
  function filter(){if(!corrected)return;result.width=corrected.width;result.height=corrected.height;const ctx=result.getContext('2d',{willReadFrequently:true});ctx.drawImage(corrected,0,0);const mode=el('ssFilter').value;if(mode==='color')return;const w=result.width,h=result.height,im=ctx.getImageData(0,0,w,h),d=im.data,n=w*h,hist=new Uint32Array(256),gray=new Uint8Array(n);for(let i=0;i<n;i++){const j=i*4;gray[i]=Math.round(.299*d[j]+.587*d[j+1]+.114*d[j+2]);hist[gray[i]]++;}let lo=0,hi=255,count=0;while(lo<255&&(count+=hist[lo])<n*.01)lo++;count=0;while(hi>0&&(count+=hist[hi])<n*.01)hi--;if(hi-lo<20){lo=0;hi=255;}let bg=null;if(mode==='bw'){const small=make(Math.min(160,w),Math.max(1,Math.round(h*Math.min(160,w)/w)));small.height=Math.min(320,small.height);const sc=small.getContext('2d');sc.drawImage(corrected,0,0,small.width,small.height);const blurred=make(small.width,small.height),bc=blurred.getContext('2d');bc.filter='blur(5px)';bc.drawImage(small,0,0);bc.filter='none';bg={w:blurred.width,h:blurred.height,data:bc.getImageData(0,0,blurred.width,blurred.height).data};release(small);release(blurred);}for(let i=0;i<n;i++){let g=gray[i];if(bg){const x=i%w,y=Math.floor(i/w),j=(Math.min(bg.h-1,Math.floor(y*bg.h/h))*bg.w+Math.min(bg.w-1,Math.floor(x*bg.w/w)))*4,b=.299*bg.data[j]+.587*bg.data[j+1]+.114*bg.data[j+2];g=g<Math.max(40,b-23)?0:255;}else g=Math.max(0,Math.min(255,(g-lo)*255/(hi-lo)));d[i*4]=d[i*4+1]=d[i*4+2]=g;}ctx.putImageData(im,0,0);}
- el('ssPreview').onclick=()=>task(async()=>{status('Perspektive wird korrigiert …');await new Promise(r=>setTimeout(r,20));release(corrected);corrected=warp(source,corners);filter();el('ssEdit').hidden=true;el('ssPreviewPanel').hidden=false;status('Bitte insbesondere Datum und alle Beträge prüfen.');});el('ssFilter').onchange=()=>task(async()=>filter());el('ssBack').onclick=()=>{el('ssPreviewPanel').hidden=true;el('ssEdit').hidden=false;draw();};
+ // Estimate text baselines on a small copy of the rectified scan. Local contrast
+ // and character-sized components reject shadows, long folds and paper edges.
+ function textSkew(src){
+  const scale=Math.min(1,1000/Math.max(src.width,src.height),440/src.width),c=make(src.width*scale,src.height*scale),w=c.width,h=c.height;
+  if(w<80||h<80){release(c);return null;}
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);const data=ctx.getImageData(0,0,w,h).data;release(c);
+  const n=w*h,g=new Uint8Array(n),stride=w+1,ii=new Float64Array(stride*(h+1));
+  for(let y=0;y<h;y++){let sum=0;for(let x=0;x<w;x++){const k=y*w+x,i=k*4;g[k]=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);sum+=g[k];ii[(y+1)*stride+x+1]=ii[y*stride+x+1]+sum;}}
+  const r=Math.max(3,Math.round(w*.035)),mask=new Uint8Array(n),queue=new Int32Array(n);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=Math.max(0,x-r),b=Math.min(w,x+r+1),t=Math.max(0,y-r),u=Math.min(h,y+r+1),mean=(ii[u*stride+b]-ii[u*stride+a]-ii[t*stride+b]+ii[t*stride+a])/((b-a)*(u-t));if(mean-g[y*w+x]>12)mask[y*w+x]=1;}
+  const pts=[];
+  for(let k=0;k<n;k++){if(!mask[k])continue;let head=0,tail=1,x0=w,x1=0,y0=h,y1=0,sx=0,sy=0;queue[0]=k;mask[k]=0;
+   while(head<tail){const i=queue[head++],x=i%w,y=Math.floor(i/w);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);sx+=x;sy+=y;
+    if(x&&mask[i-1]){mask[i-1]=0;queue[tail++]=i-1;}if(x<w-1&&mask[i+1]){mask[i+1]=0;queue[tail++]=i+1;}if(y&&mask[i-w]){mask[i-w]=0;queue[tail++]=i-w;}if(y<h-1&&mask[i+w]){mask[i+w]=0;queue[tail++]=i+w;}}
+   const ww=x1-x0+1,hh=y1-y0+1;if(x0<w*.06||x1+1>w*.94||y0<2||y1+1>=h-2||ww>w*.09||hh>w*.075||hh<2||tail<3||ww>hh*4||hh>ww*5)continue;
+   pts.push([sx/tail,sy/tail,Math.min(3,Math.sqrt(tail))]);
+  }
+  if(pts.length<45)return null;
+  const bands=[];
+  for(const center of [.16,.33,.50,.67,.84]){
+   const p=pts.filter(v=>Math.abs(v[1]-h*center)<h*.17);if(p.length<22)continue;
+   const span=Math.max(...p.map(v=>v[0]))-Math.min(...p.map(v=>v[0]));if(span<w*.35)continue;
+   const bin=Math.max(2,w/130),bins=new Float64Array(Math.ceil((h+2*w)/bin)+5),scores=[];
+   for(let j=0;j<=110;j++){const s=(j-55)/100;bins.fill(0);for(const [x,y,weight] of p){const pos=(y-s*(x-w/2)+w)/bin,i=Math.floor(pos),f=pos-i;bins[i]+=weight*(1-f);bins[i+1]+=weight*f;}let v=0;for(const b of bins)v+=b*b;scores.push(v);}
+   const j=scores.indexOf(Math.max(...scores)),peak=scores[j],median=scores.slice().sort((a,b)=>a-b)[55];
+   if(j===0||j===110||peak/median<1.23)continue;
+   bands.push({y:center-.5,m:(j-55)/100,weight:Math.min(3,peak/median)*Math.sqrt(p.length),ratio:peak/scores[55]});
+  }
+  if(bands.length<3||!bands.some(b=>b.ratio>=1.12))return null;
+  // Fit a smooth slope field: a constant tilt or a perspective-induced fan of lines.
+  function fit(bs){let sw=0,x=0,y=0,xx=0,xy=0;for(const p of bs){sw+=p.weight;x+=p.y*p.weight;y+=p.m*p.weight;xx+=p.y*p.y*p.weight;xy+=p.y*p.m*p.weight;}const d=sw*xx-x*x,b=d>1e-8?(sw*xy-x*y)/d:0;return {a:(y-b*x)/sw,b};}
+  let model=fit(bands),good=bands.filter(p=>Math.abs(p.m-model.a-model.b*p.y)<.105);
+  if(good.length<3)return null;model=fit(good);
+  if(Math.abs(model.b)<.08){model.a=good.reduce((s,p)=>s+p.m*p.weight,0)/good.reduce((s,p)=>s+p.weight,0);model.b=0;}
+  if(Math.max(Math.abs(model.a-model.b/2),Math.abs(model.a+model.b/2))<.025)return null;
+  if(Math.abs(model.a)+Math.abs(model.b)/2>.60||Math.abs(model.b)*w/h>.65)return null;
+  return model;
+ }
+ // Correct the remaining text tilt without cutting any pixels off the scan.
+ // x stays fixed, y is remapped with a smooth row-dependent shear. Expand the
+ // output bounds to include all four original corners; fill exposed areas white.
+ function straightenText(src,model){
+  if(!model)return src;
+  const w=src.width,h=src.height,{a,b}=model,cx=(w-1)/2,hy=Math.max(1,h-1);
+  const forward=(x,y)=>(y-(a-b/2)*(x-cx))/(1+b*(x-cx)/hy);
+  const ys=[forward(0,0),forward(w-1,0),forward(0,h-1),forward(w-1,h-1)],top=Math.floor(Math.min(...ys)),bottom=Math.ceil(Math.max(...ys)),oh=bottom-top+1;
+  if(!Number.isFinite(oh)||oh>h*1.65||oh<1)return src;
+  const scale=Math.min(1,Math.sqrt(MAX_PIXELS/(w*oh))),out=make(w*scale,oh*scale),ow=out.width,hh=out.height,ctx=out.getContext('2d'),im=ctx.createImageData(ow,hh),od=im.data,sd=src.getContext('2d').getImageData(0,0,w,h).data;
+  od.fill(255);
+  for(let y=0;y<hh;y++){const yy=top+y*(oh-1)/Math.max(1,hh-1),m=a+b*(yy/hy-.5);for(let x=0;x<ow;x++){const sx=x*(w-1)/Math.max(1,ow-1),sy=yy+m*(sx-cx);if(sy<0||sy>h-1)continue;const ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy,i=(iy*w+ix)*4,j=(iy*w+Math.min(w-1,ix+1))*4,l=(Math.min(h-1,iy+1)*w+ix)*4,k=(Math.min(h-1,iy+1)*w+Math.min(w-1,ix+1))*4,o=(y*ow+x)*4;for(let ch=0;ch<3;ch++)od[o+ch]=(sd[i+ch]*(1-fx)+sd[j+ch]*fx)*(1-fy)+(sd[l+ch]*(1-fx)+sd[k+ch]*fx)*fy;}}
+  ctx.putImageData(im,0,0);return out;
+ }
+ function rebuildCorrection(){release(corrected);corrected=null;const warped=warp(source,corners);corrected=warped;let model=null;if(el('ssDeskew').checked){model=textSkew(warped);if(model){const straight=straightenText(warped,model);if(straight!==warped){corrected=straight;release(warped);}else model=null;}}filter();return model;}
+
+ function correctionStatus(model){status((model?'Text automatisch ausgerichtet. ':el('ssDeskew').checked?'Keine sichere zusätzliche Textkorrektur erforderlich oder erkannt. ':'Automatische Textausrichtung deaktiviert. ')+'Bitte Datum, Beträge und vollständige Belegkanten prüfen.');}
+ el('ssPreview').onclick=()=>task(async()=>{status('Perspektive und Textausrichtung werden korrigiert …');await new Promise(r=>setTimeout(r,20));const model=rebuildCorrection();el('ssEdit').hidden=true;el('ssPreviewPanel').hidden=false;correctionStatus(model);});el('ssDeskew').onchange=()=>task(async()=>{if(source){await new Promise(r=>setTimeout(r,20));correctionStatus(rebuildCorrection());}});el('ssFilter').onchange=()=>task(async()=>filter());el('ssBack').onclick=()=>{el('ssPreviewPanel').hidden=true;el('ssEdit').hidden=false;draw();};
  function blob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Scan konnte nicht gespeichert werden.')),'image/jpeg',.94));}
  function renderPages(){
   const root=el('ssPages');root.replaceChildren();
   pages.forEach((page,i)=>{
    const card=document.createElement('div');card.className='ss-page';
-   card.innerHTML=`<button type="button" class="ss-thumb" data-edit="${i}" aria-label="Seite ${i+1} bearbeiten"><img alt=""><strong>Seite ${i+1}</strong><small>${page.edit?'Bearbeitet':'Bearbeiten'}</small></button><div><button type="button" data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="Seite nach vorne">←</button> <button type="button" data-move="1" data-index="${i}" ${i===pages.length-1?'disabled':''} aria-label="Seite nach hinten">→</button> <button type="button" data-remove="${i}" aria-label="Seite entfernen">×</button></div>`;
+   card.innerHTML=`<button type="button" class="ss-thumb" data-edit="${i}" aria-label="Seite ${i+1} bearbeiten"><img alt=""><strong>Seite ${i+1}</strong><small>${page.edit?.automatic?(page.autoKind==='outer'?'Automatisch zugeschnitten':'Teilweise zugeschnitten – prüfen'):page.edit?'Bearbeitet':'Rahmen prüfen'}${page.qualityWarning?' · Qualität prüfen':''}</small></button><div><button type="button" data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="Seite nach vorne">←</button> <button type="button" data-move="1" data-index="${i}" ${i===pages.length-1?'disabled':''} aria-label="Seite nach hinten">→</button> <button type="button" data-remove="${i}" aria-label="Seite entfernen">×</button></div>`;
    card.querySelector('img').src=page.url;root.append(card);
   });
   controls();
@@ -1037,7 +1218,7 @@ function outerReceipt(pixels,w,h){
   stopCamera();
   await decode(pages[index].original,src=>openEditor(src,index));
  });}
- el('ssEditFirst').onclick=()=>edit(Math.max(0,pages.findIndex(p=>!p.edit)));
+ el('ssEditFirst').onclick=()=>edit(Math.max(0,pages.findIndex(p=>!p.edit||p.edit.automatic)));
  el('ssPages').onclick=e=>{
   const b=e.target.closest('button');if(!b||busy||source)return;
   if(b.dataset.edit!==undefined){edit(Number(b.dataset.edit));return;}
@@ -1054,7 +1235,7 @@ function outerReceipt(pixels,w,h){
   if(!corrected||editIndex<0)return;
   const page=pages[editIndex],image=await blob(result),url=URL.createObjectURL(image);
   URL.revokeObjectURL(page.url);
-  Object.assign(page,{blob:image,url,w:result.width,h:result.height,edit:{rotation,corners:corners.map(p=>p.slice()),filter:el('ssFilter').value}});
+  Object.assign(page,{blob:image,url,w:result.width,h:result.height,edit:{rotation,corners:corners.map(p=>p.slice()),filter:el('ssFilter').value,deskew:el('ssDeskew').checked}});
   resetEditor();collected();el('ssPageTitle').scrollIntoView({block:'nearest'});
  });
  el('ssDiscard').onclick=()=>{resetEditor();collected();el('ssPageTitle').scrollIntoView({block:'nearest'});};
