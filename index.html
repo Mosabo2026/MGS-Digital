@@ -213,7 +213,7 @@ body.demo-public #headerLogout,body.demo-auth-locked #headerLogout{display:none!
  <p id="ssContext"></p><p><small>Beleg flach auf dunklen Untergrund legen, alle vier Ecken und Beträge aufnehmen. Nur anonymisierte Testbelege. Bilder werden lokal bearbeitet.</small></p>
  <div class="ss-tools"><button id="ssCamera" type="button" class="primary">Kamera starten</button><button id="ssNative" type="button">Kamera / Foto aufnehmen</button><button id="ssPick" type="button">Fotos auswählen</button><input id="ssNativeInput" type="file" accept="image/*" capture="environment" hidden><input id="ssFileInput" type="file" accept="image/*" multiple hidden></div>
  <label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" id="ssAutoCrop" checked> Hintergrund automatisch entfernen</label>
- <div id="ssQuality" hidden role="alert" style="border:2px solid #d5aa69;background:#35291d;border-radius:12px;padding:14px;margin:12px 0"><strong style="color:#f1d39c">⚠ Scanqualität prüfen</strong><p id="ssQualityReason"></p><div class="ss-stage"><img id="ssQualityImage" alt="Aufnahme zur Qualitätsprüfung" style="max-width:100%;max-height:32dvh;object-fit:contain"></div><p>Beleg erneut aufnehmen? Bei Ja wird nur diese Aufnahme verworfen. Alle anderen Seiten bleiben erhalten.</p><div class="ss-tools"><button id="ssQualityRetry" type="button" class="primary">Ja – erneut scannen</button><button id="ssQualityKeep" type="button">Nein – trotzdem behalten</button></div></div>
+ <div id="ssQuality" hidden role="alert" style="border:2px solid #d5aa69;background:#35291d;border-radius:12px;padding:14px;margin:12px 0"><strong style="color:#f1d39c">⚠ Scanqualität prüfen</strong><p id="ssQualityReason"></p><div class="ss-stage"><img id="ssQualityImage" alt="Aufnahme zur Qualitätsprüfung" style="max-width:100%;max-height:32dvh;object-fit:contain"></div><p>Möchtest du den Beleg erneut aufnehmen oder ein besseres Bild auswählen? Bei Ja wird nur dieses Bild verworfen. Alle anderen Seiten bleiben erhalten.</p><div class="ss-tools"><button id="ssQualityRetry" type="button" class="primary">Ja – erneut scannen</button><button id="ssQualityKeep" type="button">Nein – trotzdem behalten</button></div></div>
  <div id="ssLive" hidden><div class="ss-stage"><video id="ssVideo" autoplay playsinline muted></video></div><div class="ss-tools"><button id="ssCapture" type="button" class="primary">● Seite aufnehmen</button><button id="ssStop" type="button">Kamera stoppen</button></div></div>
  <div id="ssEdit" hidden><h3>1. Belegrahmen prüfen</h3><div class="ss-stage"><canvas id="ssCanvas" aria-label="Beleg mit vier verschiebbaren Eckpunkten"></canvas></div><p id="ssCornerHelp">Die vier Eckpunkte mit Maus oder Finger auf die tatsächlichen Belegecken ziehen. Die rechte Betragsspalte muss vollständig sichtbar sein.</p><div class="ss-tools"><button id="ssAuto" type="button">Ränder automatisch finden</button><button id="ssFull" type="button">Ganzes Bild</button><button id="ssRotate" type="button">↻ 90° drehen</button><button id="ssPreview" type="button" class="primary">2. Begradigen &amp; Vorschau</button><button id="ssDiscard" type="button">Bearbeitung abbrechen</button></div></div>
  <div id="ssPreviewPanel" hidden><h3>2. Scan optimieren</h3><div class="ss-stage"><canvas id="ssResult" aria-label="Begradigter Scan"></canvas></div><label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" id="ssDeskew" checked> Text automatisch gerade ausrichten</label><div class="ss-tools"><label>Bildfilter <select id="ssFilter"><option value="color">Farbe (Original)</option><option value="gray" selected>Graustufen / Kontrast</option><option value="bw">Schwarz-Weiß / Schatten reduzieren</option></select></label><button id="ssBack" type="button">Rahmen ändern</button><button id="ssSave" type="button" class="primary">✓ Änderungen speichern</button></div></div>
@@ -221,6 +221,7 @@ body.demo-public #headerLogout,body.demo-auth-locked #headerLogout{display:none!
  <h3 id="ssPageTitle">Scan-Stapel · 0 Seiten</h3><button id="ssEditFirst" type="button" disabled>Stapel bearbeiten</button><div id="ssPages"></div><p><small>Tippe auf eine Seite, um sie zu beschneiden, zu drehen oder erneut zu bearbeiten. Bei aktivierter Hintergrundentfernung werden sicher erkannte Ränder automatisch zugeschnitten. Unsichere Bereiche bleiben erhalten. Das Original bleibt während der Stapelbearbeitung verfügbar. PDF-Seiten behalten ihr jeweiliges Seitenverhältnis; keine DIN-A4-Vorgabe. Die Texterkennung startet erst nach Übernahme und Sichtprüfung.</small></p>
  <div class="ss-tools"><button id="ssPdfDownload" type="button" disabled>PDF speichern</button><button id="ssUsePdf" type="button" disabled>Als PDF übernehmen</button><button id="ssUse" type="button" class="primary" disabled>Scans übernehmen &amp; weiter</button></div>
 </dialog>
+<dialog id="uploadQualityDialog" aria-labelledby="uploadQualityTitle"><h2 id="uploadQualityTitle">⚠ Bildqualität prüfen</h2><p id="uploadQualityName"></p><p id="uploadQualityReason"></p><div class="ss-stage"><img id="uploadQualityImage" alt="Bild zur Qualitätsprüfung" style="max-width:100%;max-height:38dvh;object-fit:contain"></div><p>Unscharfes Bild verwerfen und ein neues auswählen? Andere Dateien bleiben erhalten.</p><div class="ss-tools"><button type="button" class="primary" id="uploadQualityRetry">Ja – Bild verwerfen</button><button type="button" id="uploadQualityKeep">Nein – trotzdem behalten</button></div></dialog>
 <dialog id="scanPreviewDialog"><div class="row"><h2 id="scanPreviewTitle">Scan-Vorschau</h2><button id="scanPreviewClose" type="button" class="x-button" aria-label="Schließen">×</button></div><img id="scanPreviewImage" alt="Scan-Vorschau"></dialog>
 <script>
 const MMS_HEADER = [[":::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Text Export Datei der Finanzbuchhaltung der MMS GmbH Bonn", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["::", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Anzahl Buchungen: {count}", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Mandant:          {client}", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Wirtschaftsjahr:  {year}", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Anzahl Konten:    {accounts}", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Pfad:             ", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Datum, Zeit:      {timestamp}", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], [":: Diese Datei ist keine Komplettsicherung des Mandanten, sondern nur eine Teilsicherung.", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["*** MMS GmbH *** Buchung Export/Import *** Format Version 1.4 *** 5-stellig, SKR03, WIN *****************", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], ["Nr", " Betrag", " GGKto", " KSt", " Beleg", " Datum", " Konto", " Skonto", " Skonto-Konto", " Abr", " Kommentar", " Faelligkeit", " Valuta", " UStID", " Altteile"]];
@@ -1086,6 +1087,62 @@ function outerReceipt(pixels,w,h){
  }
 
  function detect(src){return tightenPaper(src,detectCoarse(src));}
+ // Trace non-straight paper ends (e.g. a folded receipt). Only remove pixels
+ // connected to an outer dark background, never internal fold shadows.
+ function paperEndPaths(data,w,h){
+  if(w<60||h<80)return [null,null];
+  const gray=new Float32Array(w*h);for(let i=0;i<gray.length;i++)gray[i]=.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2];
+  const maxY=Math.min(Math.round(h*.16),Math.round(w*.52)),step=3;
+  function trace(bottom){
+   const get=(x,y)=>gray[(bottom?h-1-y:y)*w+Math.max(0,Math.min(w-1,x))];
+   let dark=0,total=0;for(let x=0;x<w;x++)for(let y=0;y<Math.min(5,h);y++){total++;if(get(x,y)<115)dark++;}
+   if(dark/total<.58)return null; // No dark exterior at this end: do not erase paper.
+   const xs=[];for(let x=2;x<w-2;x+=step)xs.push(x);if(xs.length<15||maxY<12)return null;
+   const n=xs.length,depth=maxY+1,back=new Int16Array(n*depth),evidence=new Float32Array(n*depth),scores=new Float32Array(n*depth);
+   for(let j=0;j<n;j++){
+    const x=xs[j];for(let y=4;y<maxY-5;y++){
+     let inner=0,outer=0,far=0,deep=0;for(let dx=-2;dx<=2;dx++)for(let k=2;k<=5;k++){inner+=get(x+dx,y+k);outer+=get(x+dx,y-k);far+=get(x+dx,Math.max(0,y-k-5));deep+=get(x+dx,y+k+7);}
+     inner/=20;outer/=20;far/=20;deep/=20;
+     // A fold inside the paper is not enough: the outside band must also be dark.
+     const diff=inner-outer,contrast=inner-Math.max(outer,far);
+     if(inner>=125&&deep>=140&&diff>=15&&contrast>=12&&outer<155){evidence[j*depth+y]=Math.min(85,diff)*.7+Math.min(85,contrast)*.3;}
+    }
+   }
+   // A continuous contour may bend; prefer the outermost plausible edge.
+   for(let j=0;j<n;j++)for(let y=0;y<depth;y++){
+    const ev=evidence[j*depth+y],local=ev?ev-10-y*.07:(y===0?0:-16-y*.05);
+    if(!j){scores[y]=local;continue;}
+    let best=-Infinity,prev=0;for(let d=-6;d<=6;d++){const z=y+d;if(z<0||z>=depth)continue;const val=scores[(j-1)*depth+z]-Math.abs(d)*2.1;if(val>best){best=val;prev=z;}}
+    scores[j*depth+y]=best+local;back[j*depth+y]=prev;
+   }
+   let y=0;for(let k=1;k<depth;k++)if(scores[(n-1)*depth+k]>scores[(n-1)*depth+y])y=k;
+   const path=new Array(n);for(let j=n-1;j>=0;j--){path[j]=y;y=back[j*depth+y];}
+   let hits=0,strong=0;for(let j=0;j<n;j++){const v=evidence[j*depth+path[j]];if(v>=18)hits++;if(v>=32)strong++;}
+   if(hits/n<.72||strong/n<.45)return null;
+   // Do not jump over a missing section: keep a conservative outer envelope.
+   const safe=path.map((v,j)=>{
+    if(evidence[j*depth+v]<12){
+     let a=j-1,b=j+1;while(a>=0&&j-a<=3&&evidence[a*depth+path[a]]<12)a--;while(b<n&&b-j<=3&&evidence[b*depth+path[b]]<12)b++;
+     if(a<0||b>=n||j-a>3||b-j>3)return 0;
+     const m=Math.min(path[a],path[b])-3;let dark=0;for(let y=0;y<m;y++)if(get(xs[j],y)<150)dark++;return m>0&&dark/m>.7?m:0;
+    }return Math.max(0,Math.min(...path.slice(Math.max(0,j-1),j+2))-2);
+   });
+   const out=new Float32Array(w);for(let x=0;x<w;x++){const t=Math.max(0,Math.min(n-1,(x-xs[0])/step)),a=Math.floor(t),b=Math.min(n-1,a+1);out[x]=safe[a]+(safe[b]-safe[a])*(t-a);}
+   return out;
+  }
+  return [trace(false),trace(true)];
+ }
+ function cleanPaperEnds(src){
+  const scale=Math.min(1,320/src.width,1100/src.height),c=make(src.width*scale,src.height*scale),w=c.width,h=c.height;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0,w,h);const paths=paperEndPaths(ctx.getImageData(0,0,w,h).data,w,h);release(c);
+  if(!paths.some(Boolean))return src;
+  const sw=src.width,sh=src.height,out=make(sw,sh),oc=out.getContext('2d');oc.drawImage(src,0,0);
+  // White is used only outside the confidently traced paper. No inpainting.
+  oc.fillStyle='#fff';for(let x=0;x<sw;x++){const k=Math.min(w-1,Math.round(x*(w-1)/Math.max(1,sw-1)));if(paths[0]){const n=Math.floor(paths[0][k]*sh/h);if(n>0)oc.fillRect(x,0,1,n);}if(paths[1]){const n=Math.floor(paths[1][k]*sh/h);if(n>0)oc.fillRect(x,sh-n,1,n);}}
+  const min=p=>p?Math.floor(Math.min(...p)*sh/h):0,top=min(paths[0]),bottom=min(paths[1]);
+  if(top+bottom>0&&sh-top-bottom>sh*.7){const cropped=make(sw,sh-top-bottom);cropped.getContext('2d').drawImage(out,0,top,sw,cropped.height,0,0,sw,cropped.height);release(out);return cropped;}
+  return out;
+ }
  function validQuad(p){return p.every((a,i)=>{const b=p[(i+1)%4],c=p[(i+2)%4];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>.0003;});}
  function auto(){const found=detect(source);corners=found?found.points:full();draw();const message=found?.kind==='sides'?'Lange Seitenränder erkannt. Oben und unten bleibt das Bild vollständig erhalten.':found?.kind==='partial'?(found.ends?.top?'Seiten und oberer Rand erkannt. Unten bleibt das Bild vollständig erhalten.':found.ends?.bottom?'Seiten und unterer Rand erkannt. Oben bleibt das Bild vollständig erhalten.':'Seitenränder erkannt. Unsichere Enden bleiben vollständig erhalten.'):found?'Äußere Papierkanten vorgeschlagen, mit kleinem Sicherheitsabstand.':'Ränder nicht sicher erkannt. Ganzes Bild bleibt erhalten.';el('ssCornerHelp').textContent=message+' Bitte alle vier Ecken und Beträge prüfen; bei Bedarf den Rahmen verschieben.';status(message);}
  function openEditor(src,index){
@@ -1120,7 +1177,7 @@ function outerReceipt(pixels,w,h){
  // Inspect a small, unfiltered image of the document itself. Background and
  // paper edges should not dominate the sharpness score. This is a heuristic,
  // not a guarantee of OCR readability.
- function qualityPixels(data,w,h,originalShort){
+ function qualityPixels(data,w,h,originalShort,imported=false,fine=false){
   if(originalShort<300)return 'Die Auflösung ist sehr niedrig. Kleine Beträge könnten unlesbar sein.';
   if(w<30||h<30)return 'Der Beleg ist sehr klein im Bild.';
   const gray=new Float32Array(w*h),hist=new Uint32Array(256);
@@ -1146,14 +1203,22 @@ function outerReceipt(pixels,w,h){
   if(!tiles.length)return 'Es sind kaum scharfe Schriftkanten erkennbar. Ist der Beleg lesbar?';
   const quantile=(key,p)=>tiles.map(t=>t[key]).sort((a,b)=>a-b)[Math.floor((tiles.length-1)*p)];
   const ratio=quantile('ratio',.65),strength=quantile('strength',.65),energy=quantile('energy',.5);
+  if(fine){
+   if(ratio<.60||(ratio<1.25&&strength<38)||(strength<26&&energy<140))return 'Das hochgeladene Bild zeigt auch in der Detailprüfung unscharfe Schrift. Bitte ein besseres Foto auswählen.';
+   return '';
+  }
   // At a consistent document scale, weak gradients plus weak fine detail
   // indicate blur even when JPEG noise or paper folds create sharp pixels.
   if(ratio<.65||strength<20||(strength<36&&ratio<5.2)||(strength<38&&energy<850))return 'Der Beleg wirkt verschwommen oder unscharf. Kleine Zahlen und Texte könnten unlesbar sein. Bitte erneut aufnehmen oder Lesbarkeit prüfen.';
+  if(imported){
+   const weak=tiles.filter(t=>t.strength<40&&t.ratio<5.8||t.strength<44&&t.energy<1000).length/tiles.length;
+   if(weak>=.65&&(strength<43||ratio<3.8))return 'Das ausgewählte Bild wirkt unscharf. Bitte ein schärferes Foto auswählen oder die Lesbarkeit bestätigen.';
+  }
   return '';
  }
- function qualityCheck(src,found){
-  const f=Math.min(1,1600/Math.max(src.width,src.height)),small=make(src.width*f,src.height*f);
-  let region=small,normalized=null;
+ function qualityCheck(src,found,imported=false){
+  const f=Math.min(1,(imported?2200:1600)/Math.max(src.width,src.height)),small=make(src.width*f,src.height*f);
+  let region=small,normalized=null,fine=null;
   try{
    const ctx=small.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(src,0,0,small.width,small.height);
    if(found&&validQuad(found.points))region=warp(small,found.points);
@@ -1161,36 +1226,43 @@ function outerReceipt(pixels,w,h){
    const scale=Math.min(1,320/Math.min(region.width,region.height),1600/Math.max(region.width,region.height));
    normalized=make(region.width*scale,region.height*scale);
    const nc=normalized.getContext('2d',{willReadFrequently:true});nc.imageSmoothingQuality='high';nc.drawImage(region,0,0,normalized.width,normalized.height);
-   return qualityPixels(nc.getImageData(0,0,normalized.width,normalized.height).data,normalized.width,normalized.height,originalShort);
-  }finally{release(normalized);if(region!==small)release(region);release(small);}
+   const coarse=qualityPixels(nc.getImageData(0,0,normalized.width,normalized.height).data,normalized.width,normalized.height,originalShort,imported);
+   if(coarse||!imported||Math.min(region.width,region.height)<480)return coarse;
+   const fs=Math.min(1,640/Math.min(region.width,region.height),2200/Math.max(region.width,region.height));
+   if(Math.min(region.width,region.height)*fs<420)return coarse;
+   fine=make(region.width*fs,region.height*fs);const fc=fine.getContext('2d',{willReadFrequently:true});fc.imageSmoothingQuality='high';fc.drawImage(region,0,0,fine.width,fine.height);
+   return qualityPixels(fc.getImageData(0,0,fine.width,fine.height).data,fine.width,fine.height,originalShort,true,true);
+  }finally{release(fine);release(normalized);if(region!==small)release(region);release(small);}
  }
- async function qualityDecision(c,reason){
+ async function qualityDecision(c,reason,imported=false){
   const panel=el('ssQuality'),img=el('ssQualityImage'),url=URL.createObjectURL(await blob(c));
-  el('ssQualityReason').textContent=reason;img.src=url;panel.hidden=false;panel.scrollIntoView({block:'nearest'});
+  el('ssQualityRetry').textContent=imported?'Ja – Bild verwerfen':'Ja – erneut scannen';el('ssQualityReason').textContent=reason;img.src=url;panel.hidden=false;panel.scrollIntoView({block:'nearest'});
   try{return await new Promise(resolve=>{el('ssQualityRetry').onclick=()=>resolve(false);el('ssQualityKeep').onclick=()=>resolve(true);});}
   finally{panel.hidden=true;img.removeAttribute('src');URL.revokeObjectURL(url);el('ssQualityRetry').onclick=el('ssQualityKeep').onclick=null;}
  }
- async function collect(src){
+ async function collect(src,imported=false){
   const factor=Math.min(1,Math.sqrt(MAX_PIXELS/(src.width*src.height)));
   const c=make(src.width*factor,src.height*factor),ctx=c.getContext('2d');
   try{
    ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(src,0,0,c.width,c.height);
    const found=detect(c);
-   let reason=qualityCheck(c,found);
+   let reason=qualityCheck(c,found,imported);
    const original=await blob(c);
    let image=original,w=c.width,h=c.height,edit=null,autoKind=null;
    if(el('ssAutoCrop').checked&&found&&validQuad(found.points)){
-    let cropped=null,straight=null;
+    let cropped=null,cleaned=null,straight=null;
     try{
-     cropped=warp(c,found.points);const model=textSkew(cropped);straight=model?straightenText(cropped,model):cropped;
-     reason=reason||qualityCheck(straight,null);
+     cropped=warp(c,found.points);
+     reason=reason||qualityCheck(cropped,null,imported);
+     cleaned=cleanPaperEnds(cropped);const model=textSkew(cleaned);straight=model?straightenText(cleaned,model):cleaned;
+     reason=reason||qualityCheck(straight,null,imported);
      image=await blob(straight);w=straight.width;h=straight.height;
      edit={rotation:0,corners:found.points.map(p=>p.slice()),filter:'color',deskew:true,automatic:true};autoKind=found.kind;
     }catch{image=original;w=c.width;h=c.height;edit=null;autoKind=null;}
-    finally{if(straight&&straight!==cropped)release(straight);release(cropped);}
+    finally{if(straight&&straight!==cleaned)release(straight);if(cleaned&&cleaned!==cropped)release(cleaned);release(cropped);}
    }
-   if(reason&&!(await qualityDecision(c,reason)))return false;
-   pages.push({original,blob:image,w,h,url:URL.createObjectURL(image),edit,autoKind,qualityWarning:!!reason});
+   if(reason&&!(await qualityDecision(c,reason,imported)))return false;
+   pages.push({original,blob:image,w,h,url:URL.createObjectURL(image),edit,autoKind,qualityWarning:!!reason,imported});
    return true;
   }finally{release(c);}
  }
@@ -1203,7 +1275,7 @@ function outerReceipt(pixels,w,h){
    stopCamera();
    if(pages.length+files.length>MAX)throw Error('Maximal 50 Seiten pro Scan-Stapel.');
    let failures=0,rejected=0;
-   for(const file of files){try{if(!(await decode(file,collect)))rejected++;}catch{failures++;}}
+   for(const file of files){try{if(!(await decode(file,src=>collect(src,id==='ssFileInput'))))rejected++;}catch{failures++;}}
    collected();
    if(failures||rejected)status([rejected?rejected+' Aufnahme(n) verworfen. Bitte erneut scannen.':'',failures?failures+' Bild(er) konnten nicht geöffnet werden. Bitte JPG oder PNG verwenden.':'',pages.length+' Seite(n) im Stapel.'].filter(Boolean).join(' '),!!failures);
   });
@@ -1272,7 +1344,7 @@ function outerReceipt(pixels,w,h){
   for(let y=0;y<h;y++){const t=y/hy,m=(a+b*(t-.5))*Math.sin(Math.PI*t)*strength;for(let x=0;x<w;x++){const sy=Math.max(0,Math.min(h-1,y+m*(x-cx))),iy=Math.floor(sy),fy=sy-iy,i=(iy*w+x)*4,j=(Math.min(h-1,iy+1)*w+x)*4,o=(y*w+x)*4;for(let ch=0;ch<3;ch++)od[o+ch]=sd[i+ch]*(1-fy)+sd[j+ch]*fy;od[o+3]=255;}}
   ctx.putImageData(im,0,0);return out;
  }
- function rebuildCorrection(){release(corrected);corrected=null;const warped=warp(source,corners);corrected=warped;let model=null;if(el('ssDeskew').checked){model=textSkew(warped);if(model){const straight=straightenText(warped,model);if(straight!==warped){corrected=straight;release(warped);}else model=null;}}filter();return model;}
+ function rebuildCorrection(){release(corrected);corrected=null;let warped=warp(source,corners);if(el('ssAutoCrop').checked){const cleaned=cleanPaperEnds(warped);if(cleaned!==warped){release(warped);warped=cleaned;}}corrected=warped;let model=null;if(el('ssDeskew').checked){model=textSkew(warped);if(model){const straight=straightenText(warped,model);if(straight!==warped){corrected=straight;release(warped);}else model=null;}}filter();return model;}
 
  function correctionStatus(model){status((model?'Text innerhalb des Belegrahmens ausgerichtet. ':el('ssDeskew').checked?'Keine sichere zusätzliche Textkorrektur erforderlich oder erkannt. ':'Automatische Textausrichtung deaktiviert. ')+'Bitte Datum, Beträge und vollständige Belegkanten prüfen.');}
  el('ssPreview').onclick=()=>task(async()=>{status('Perspektive und Textausrichtung werden korrigiert …');await new Promise(r=>setTimeout(r,20));const model=rebuildCorrection();el('ssEdit').hidden=true;el('ssPreviewPanel').hidden=false;correctionStatus(model);});el('ssDeskew').onchange=()=>task(async()=>{if(source){await new Promise(r=>setTimeout(r,20));correctionStatus(rebuildCorrection());}});el('ssFilter').onchange=()=>task(async()=>filter());el('ssBack').onclick=()=>{el('ssPreviewPanel').hidden=true;el('ssEdit').hidden=false;draw();};
@@ -1307,8 +1379,8 @@ function outerReceipt(pixels,w,h){
  el('ssSave').onclick=()=>task(async()=>{
   if(!corrected||editIndex<0)return;
   const page=pages[editIndex];
-  const reason=qualityCheck(corrected,null);
-  if(reason&&!page.qualityWarning&&!(await qualityDecision(result,reason))){
+  const reason=qualityCheck(corrected,null,page.imported);
+  if(reason&&!page.qualityWarning&&!(await qualityDecision(result,reason,page.imported))){
    URL.revokeObjectURL(page.url);pages.splice(editIndex,1);resetEditor();renderPages();
    status('Unscharfe Aufnahme verworfen. Bitte erneut aufnehmen. '+pages.length+' Seite(n) im Stapel.');el('ssCamera').scrollIntoView({block:'nearest'});return;
   }
@@ -1325,6 +1397,27 @@ function outerReceipt(pixels,w,h){
  const filename=()=>`MGS-Scan-${currentPeriod}-${mode==='1000'?'Kasse':'Bank'}-${Date.now()}`;
  el('ssPdfDownload').onclick=()=>task(async()=>{if(context!==base()+'|'+mode||!work)throw Error('Arbeitsbereich geändert. Bitte Scanner erneut öffnen.');const pdf=await pdfBlob(pages);if(activePlan===1){const bytes=await pdf.arrayBuffer();let fingerprint;if(globalThis.crypto?.subtle){const hash=await crypto.subtle.digest('SHA-256',bytes);fingerprint=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');}else{const a=new Uint8Array(bytes);let h=2166136261;for(const v of a)h=Math.imul(h^v,16777619);fingerprint=a.length+'-'+(h>>>0);}work=await (await api(base()+'/count-scan-export',json({scope:mode,fingerprint}))).json();paintReceiptQuota();}download(pdf,filename()+'.pdf');status('Scan-PDF erstellt.');});
  async function transfer(asPdf){if(activePlan<2)throw Error('OCR-Übernahme ist ab MGS Sortieren verfügbar.');if(context!==base()+'|'+mode||!work||processing)throw Error('Arbeitsbereich geändert. Bitte Scanner erneut öffnen.');const name=filename(),files=asPdf?[new File([await pdfBlob(pages)],name+'.pdf',{type:'application/pdf'})]:pages.map((p,i)=>new File([p.blob],name+'-'+String(i+1).padStart(2,'0')+'.jpg',{type:'image/jpeg'}));if(files.some(f=>f.size>200*1024*1024))throw Error('Scan-PDF größer als 200 MiB. Bitte als einzelne Scans übernehmen.');setScanFiles([...el('receiptFiles').files,...files]);dialog.close();el('ocrProgress').textContent=files.length+' Scan-Datei(en) hinzugefügt. Jetzt Scans vorbereiten und vor OCR prüfen.';}
+ // The separate upload control previously bypassed the scanner quality gate.
+ async function directQualityDecision(file,reason){
+  const d=el('uploadQualityDialog'),img=el('uploadQualityImage'),url=URL.createObjectURL(file);
+  el('uploadQualityName').textContent=file.name;el('uploadQualityReason').textContent=reason;img.src=url;
+  try{return await new Promise(resolve=>{el('uploadQualityRetry').onclick=()=>resolve(false);el('uploadQualityKeep').onclick=()=>resolve(true);d.oncancel=e=>{e.preventDefault();resolve(false);};d.showModal();});}
+  finally{d.close();d.oncancel=null;el('uploadQualityRetry').onclick=el('uploadQualityKeep').onclick=null;img.removeAttribute('src');URL.revokeObjectURL(url);}
+ }
+ el('receiptFiles').addEventListener('change',async()=>{
+  if(processing)return;const files=[...el('receiptFiles').files];if(!files.length)return;
+  processing=true;const contextAtStart=base()+'|'+mode,ids=['client','period','modeCash','modeBank','receiptFiles','clearFiles','cropImage','cameraScan','prepareScan','readFiles'];ids.forEach(id=>el(id).disabled=true);
+  const kept=[];let rejected=0,errors=0;
+  try{for(let i=0;i<files.length;i++){
+   const file=files[i];if(!/\.(png|jpe?g|webp|bmp)$/i.test(file.name)&&!file.type.startsWith('image/')){kept.push(file);continue;}
+   el('ocrProgress').textContent='Bildqualität '+(i+1)+'/'+files.length+' wird geprüft …';
+   let reason;try{reason=await decode(file,src=>{const f=Math.min(1,Math.sqrt(MAX_PIXELS/(src.width*src.height))),c=make(src.width*f,src.height*f);try{c.getContext('2d').drawImage(src,0,0,c.width,c.height);const found=detect(c);return qualityCheck(c,found,true);}finally{release(c);}});}catch{reason='Dieses Bild konnte nicht sicher geprüft werden. Bitte ein lesbares JPG oder PNG auswählen.';errors++;}
+   if(reason&&!(await directQualityDecision(file,reason))){rejected++;continue;}kept.push(file);
+  }
+  if(contextAtStart===base()+'|'+mode){setScanFiles(kept);el('ocrProgress').textContent=(rejected?rejected+' Bild(er) verworfen. ':'')+(errors?'Nicht alle Bilder konnten geprüft werden. ':'')+kept.length+' Datei(en) ausgewählt. Jetzt Scans vorbereiten.';}
+  }catch(e){el('receiptFiles').value='';invalidateScan();el('ocrProgress').textContent='Bildprüfung fehlgeschlagen. Bitte Dateien erneut auswählen.';}
+  finally{processing=false;ids.forEach(id=>el(id).disabled=false);updateCropStatus();updateScanControls();}
+ });
  el('ssUse').onclick=()=>task(()=>transfer(false));el('ssUsePdf').onclick=()=>task(()=>transfer(true));window.addEventListener('pagehide',stopCamera);
 })();
 
