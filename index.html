@@ -720,6 +720,10 @@ function report(w,period,scope,allRows=w.rows){let errors=[],warnings=[...w.warn
     if(posted)errors.push(d.name+' · '+q.invoiceNumber+': Diese Zahlung ist auch in der Bank erfasst. Kassenbuchung bitte prüfen.');
     continue;
    }
+   if(q.invoiceRecognition&&q.belegAccount&&posted&&matched.every(row=>row.fields[2]!==q.account)){
+    warnings.push(d.name+' · Rechnung '+q.invoiceNumber+' · Gegenkonto am Beleg '+q.account+
+     ', erfasst '+matched.map(row=>row.fields[2]+' (Nr. '+row.fields[0]+')').join(', ')+'.');
+   }
    if(!posted)pending.set(q.page,(pending.get(q.page)||0)+1);
   }
   for(const [page,count] of pending){
@@ -975,10 +979,24 @@ if(action==='read-bookings'){
  const existing=[...ctx.buckets.values()].flatMap(b=>b.rows);
  const completed=body.autoDrafts===true&&body.scope==='1000'?
   completeSavedZ1Bookings(w,[doc],c,config.general,period,existing,pageNumber):{count:0,repaired:[]};
+ const upgraded=[];
+ if(!pageNumber&&body.autoDrafts===true&&body.scope==='1000'){
+  for(const q of proposeDocument(doc,'1000',c,config.general,period)){
+   if(!q.invoiceRecognition||!q.belegAccount||q.account==='1792'||!q.invoiceNumber||monthOfDate(q.date)!==period)continue;
+   const matches=w.rows.filter(row=>row.sourceKey===doc.id+':'+q.key&&!row.confirmed&&row.fields[2]==='1792'&&
+    row.fields[6]==='1000'&&row.fields[5]===q.date&&
+    (row.fields[4]===q.invoiceNumber||row.fields[10].split(/\s+/).includes(q.invoiceNumber))&&
+    kassSignedAmount(row.fields[1])===kassSignedAmount(q.amount)&&
+    !w.changes.some(change=>change.action==='Korrektur/Freigabe'&&change.after?.id===row.id));
+   if(matches.length!==1)continue;
+   matches[0].fields[2]=q.account;
+   upgraded.push({id:matches[0].id,account:q.account,invoice:q.invoiceNumber});
+  }
+ }
  const count=completed.count+(body.autoDrafts===true?createRecognizedDrafts(w,[doc],body.scope,c,config.general,period,existing,accept):0);
- if(!count&&!changed&&!completed.repaired.length)return response({...w,autoDraftCount:0});
- log('Beleg automatisch ausgewertet',{docId:doc.id,count,belegnummern:completed.repaired});
- return response({...saveMonth(ctx,id,period,w),autoDraftCount:count});
+ if(!count&&!changed&&!completed.repaired.length&&!upgraded.length)return response({...w,autoDraftCount:0});
+ log('Beleg automatisch ausgewertet',{docId:doc.id,count,belegnummern:completed.repaired,kontierungen:upgraded});
+ return response({...saveMonth(ctx,id,period,w),autoDraftCount:count,accountUpdateCount:upgraded.length});
 }
 if(action==='count-scan-export'){if(!['1000','1200'].includes(body.scope)||typeof body.fingerprint!=='string'||!body.fingerprint||body.fingerprint.length>128)return fail('Ungültiger Scan.');const month=w.receiptQuota.month,exportKey=month+'|'+body.scope+'|'+body.fingerprint;if([...ctx.buckets.values()].some(b=>b.scanExportKeys?.includes(exportKey)))return response(w);if(quotaRemaining(w.receiptQuota,body.scope)<1)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ausgeschöpft. Im nächsten Kalendermonat stehen wieder 200 Belege zur Verfügung.');incrementReceiptQuota(w,month,body.scope,1);(w.scanExportKeys??=[]).push(exportKey);log('Scan-PDF lokal erstellt',{count:1,scope:body.scope});return save()}
 if(action==='delete-document'){
@@ -1643,6 +1661,13 @@ function readTsvLines(tsv,height){
   return [Math.round(y*10000/height),words.sort((a,b)=>a.x-b.x).map(w=>w.text).join(' ')];
  }).sort((a,b)=>a[0]-b[0]);
 }
+function invoiceTotalWords(tsv,width,height){
+ return String(tsv||'').split('\n').flatMap(row=>{
+  const cols=row.split('\t');
+  if(cols[0]!=='5'||+cols[10]<60||!cols[11]?.trim())return [];
+  return [{left:+cols[6]/width,top:+cols[7]/height,width:+cols[8]/width,height:+cols[9]/height,text:cols[11].trim()}];
+ });
+}
 function turnoverTextRows(text){
  return String(text||'').split(/\r?\n/).flatMap((line,index)=>{
   if(/saldo|kontostand|anfangsbestand|endbestand/i.test(line))return [];
@@ -2041,7 +2066,7 @@ function invoiceHeaderDate(page) {
  if(page.mode==='OCR-Text manuell korrigiert')readings.splice(0,readings.length,page.text);
  for(const reading of readings) {
   const lines=String(reading||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-  for(const pattern of [/^(?:Rechnungsdatum|Invoice date|Fatura tarihi)\b/i,/\bDatum\s*:/i]) {
+ for(const pattern of [/^[\s|¦]*(?:Rechnungsdatum|Invoice date|Fatura tarihi)\b/i,/\bDatum\s*:/i]) {
    const dates=[...new Set(lines.flatMap((line,i)=>{
     if(!pattern.test(line)||/Liefer|Zahlungsdatum|bezahlt|fällig/i.test(line))return [];
     const next=lines[i+1]||'',year=lines[i+2]||'';
@@ -2072,6 +2097,20 @@ function invoiceIssuer(page,lines){
  return localNames[0]||displayed||printedNames.find(name=>name.split(/\s+/).length>=3)||printedNames[0]||'';
 }
 const receiptTotalLabel=/^(?:Gesamtbetrag|Rechnungssumme|Rechnungsbetrag|Endbetrag|Gesamtsumme|Gesamt\s+Brutto|Summe\s+Brutto|(?:Summe|Gesamt|Total)(?=\s*[:=]?\s*(?:EUR\b|€|\d|$))|Zu\s+(?:zahlen|bezahlen)|Grand\s+total|Toplam)\b\s*[:=]?/i;
+function invoiceTableTotal(lines){
+ const result=[];
+ for(const [index,line] of lines.entries()){
+  if(!/\b(?:warenwert|netto|mwst|brutto)\b.*\brechnungsbetrag\b\s*$/i.test(line))continue;
+  const rows=lines.slice(index+1,index+5);
+  const totals=rows.filter(row=>/^\s*[\d.,]+\s*(?:€|EUR)\s*$/i.test(row))
+   .flatMap(row=>registerLineMoney(row)).filter(value=>value>0);
+  // A separately printed total in a labeled VAT table needs supporting gross amounts.
+  const amounts=rows.filter(row=>/^\s*\d[\d.,%€\s]+$/.test(row))
+   .map(row=>registerMoney(row)).filter(values=>values.length>=4).map(values=>values.at(-1));
+  if(totals.length===1&&amounts.length&&amounts.reduce((sum,value)=>sum+value,0)===totals[0])result.push(totals[0]);
+ }
+ return result;
+}
 const receiptCashLine=/\b(?:bar\s+(?:erhalten|bezahlt|gezahlt|empfangen)|bezahlt\s*[:=]?\s*bar|zahlungsart\s*[:=]?\s*bar)\b|^(?:barzahlung|bar\s*gesamt|bar(?:\s+(?:EUR|€))?(?=\s*[:=]?\s*\d))\b/i;
 const nonCashReceipt=/\b(?:Kartenzahlung|Kreditkarte|EC[- ]?Karte|Visa|Mastercard|Maestro|Girocard|unbar|per\s+(?:Bank|Überweisung)|Zahlungsart\s*[:=]?\s*(?:Karte|Überweisung)|Lastschrift|Storno|Gutschrift|Erstattung|nicht\s+bezahlt|unbezahlt)\b/i;
 function readInvoicePage(page) {
@@ -2080,7 +2119,10 @@ function readInvoicePage(page) {
  const part=index?Number(index[1]):0, pageCount=index?Number(index[2]):0;
  const native=readablePdfText(page);
  const primaryTotals=registerValues(native?native.split(/\r?\n/).map(line=>line.trim()):[],receiptTotalLabel);
- const printedTotals=[...new Set((primaryTotals.length?primaryTotals:registerValues(lines,receiptTotalLabel)).map(item=>item.value))];
+ const printedTotals=[...new Set([
+  ...(primaryTotals.length?primaryTotals:registerValues(lines,receiptTotalLabel)).map(item=>item.value),
+  ...invoiceTableTotal(lines)
+ ])];
  const printed=printedTotals.length===1?{value:printedTotals[0]}:null;
  const amountConflict=printedTotals.length>1;
  const cashTotals=registerValues(lines,/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b\s*[:=]?/i);
@@ -2088,7 +2130,7 @@ function readInvoicePage(page) {
  const change=registerValue(lines,/^(?:rückgeld|wechselgeld)\b\s*[:=]?/i);
  const cashAmountConflict=!!printed&&(cashTotals.some(cash=>cash.value!==printed.value)||
   !!tender&&tender.value-(change?.value||0)!==printed.value);
- const layout=!!printed&&/(Betrag\s+Netto|Betrag\s+MwSt|St[- .]?Code|Steuerbetrag|Zwischensumme|Nettobetrag)/i.test(text);
+ const layout=!!printed&&/(Rechnungsbetrag|Betrag\s+Netto|Betrag\s+MwSt|St[- .]?Code|Steuerbetrag|Zwischensumme|Nettobetrag)/i.test(text);
  const invoiceWords=/\b(?:Rechnung(?:sdatum|snummer|snr)?|Fatura|Invoice)\b/i.test(text);
  const isReceipt=/\b(?:Quittung|Kassenbon|Kaufbeleg|receipt|fi[şs])\b/i.test(text)||
   mgsTurHints(text)>=3&&mgsTurFields(text).total!==null;
@@ -2097,8 +2139,14 @@ function readInvoicePage(page) {
  const structured=page.azureFields?.total;
  const raw=structured?.value;
  const structuredCents=structured?.confidence>=.85&&typeof (raw?.amount??raw)==='number'?Math.round((raw?.amount??raw)*100):null;
- const cashLines=lines.filter(line=>receiptCashLine.test(line)&&!/\bnicht\b/i.test(line));
- const paymentDates=[...new Set(cashLines.flatMap(line=>scanDateTokens(line)))];
+ const notes=(page.handwriting||[]).filter(note=>note?.confidence>=.85).map(note=>String(note.text||''));
+ const paymentLines=[...lines,...notes];
+ const cashLines=paymentLines.filter(line=>receiptCashLine.test(line)&&!/\bnicht\b/i.test(line));
+ const paymentDates=[...new Set(paymentLines.flatMap((line,index)=>{
+  if(!cashLines.includes(line))return [];
+  const next=paymentLines[index+1]||'';
+  return scanDateTokens(line).concat(/^\s*\d{1,2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*20\d{2}\s*$/.test(next)?scanDateTokens(next):[]);
+ }))];
  const paidNote=lines.some(line=>/^\s*(?:bereits\s+)?bezahlt\s*[.!✓]?\s*$/i.test(line));
  const hasCash=cashLines.length>0;
  const paymentConflict=nonCashReceipt.test(text)||cashAmountConflict;
@@ -2224,7 +2272,7 @@ function invoiceBookingProposals(invoices,client,general) {
     invoice.amount<=0||!invoice.merchant||!invoice.number&&!invoice.receipt)return [];
   const amount='-'+formatRegisterMoney(invoice.amount),comment=[invoice.merchant,invoice.number].filter(Boolean).join(' ');
   const ruleAccount=ruleFor(invoice.merchant,'Kasse',client,general,amount);
-  const {account,note}=receiptAccount(invoice,ruleAccount,[...client.rules,...general]);
+  const {account,note,fromBeleg}=receiptAccount(invoice,ruleAccount,[...client.rules,...general]);
   const basis=invoice.paymentDate?'':'Kassenerfassung · Rechnungsdatum als Buchungsdatum. ';
   const paymentNote=invoice.cash?'':'Barzahlung aus Auswahl Kasse übernommen. ';
   if(invoiceAllocationMatches(invoice.splits,invoice.amount)){
@@ -2237,12 +2285,13 @@ function invoiceBookingProposals(invoices,client,general) {
   const unresolvedAllocation=needsInvoiceAllocation(invoice);
   return [{key:invoice.page+':azure-cash',page:invoice.page,line:invoice.cash?'Rechnungsbetrag und Barzahlungsvermerk gelesen':'Rechnungsbetrag gelesen · Bereich Kasse',
    amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
-   account:unresolvedAllocation?'1792':account,
+   account:unresolvedAllocation?'1792':account,belegAccount:!unresolvedAllocation&&!!fromBeleg,
    note:paymentNote+basis+(unresolvedAllocation?'Kontierungsaufteilung weicht ab oder ist unvollständig. Gesamtbetrag vorläufig auf 1792.':note),
    autoDraft:true,invoiceRecognition:true}];
  });
 }
 
+const confirmedPurchaseAccounts=new Set(['3300','3400']);
 function mgsAccountMarks(page,text=invoiceLines(page).join('\n')){
  const labelled=/^(?:Gegenkonto|GGKTO|Kontierung|Sachkonto)\s*[:=]?\s*(\d{3,10})\s*$/i;
  const code=value=>/^[1-9]\d{2,9}$/.test(value)&&value!=='1000'&&value!=='1200'?value:'';
@@ -2250,28 +2299,31 @@ function mgsAccountMarks(page,text=invoiceLines(page).join('\n')){
   if(typeof note?.text!=='string')return [];
   const words=note.text.trim(), line=String(note.line||'').trim();
   const match=words.match(labelled)||line.match(labelled);
-  const account=code(match?.[1]||words);
-  if(!account||!new RegExp('(?:^|\\D)'+account+'(?:$|\\D)').test(words))return [];
-  return [{account,explicit:!!match&&note.confidence>=.85,isolated:line===account&&words===account&&note.confidence>=.90}];
+  const digits=words.replace(/(?<=\d)[oO]{1,2}$/,suffix=>'0'.repeat(suffix.length));
+  const account=code(match?.[1]||digits);
+  if(!account||!new RegExp('(?:^|\\D)'+account+'(?:$|\\D)').test(digits))return [];
+  const isolated=digits===account&&(line===words||!line)&&note.confidence>=.90;
+  return [{account,explicit:!!match&&note.confidence>=.85,isolated}];
  });
  const overlay=String(page.text||'').split('\n\n--- PDF-Textschicht')[1]?.split('\n').slice(1).map(l=>l.trim()).filter(Boolean)||[];
  const overlayCodes=overlay.length&&overlay.every(l=>/^(?:[1-9]\d{3,5}|(?:\d+[,.]\d{2}\s*=\s*[1-9]\d{3,7})|(?:[1-9]\d{3,7}\s*=\s*\d+[,.]\d{2}))$/.test(l))?
   overlay.map(l=>code(l.split('=').find(x=>/^\s*\d+\s*$/.test(x))?.trim()||'')).filter(Boolean):[];
- const proposed=[...new Set([...handwritten.filter(n=>!n.explicit).map(n=>n.account),...overlayCodes])];
+ const nearTotal=/^[1-9]\d{3,5}$/.test(page.classicAccountAtTotal||'')?code(page.classicAccountAtTotal):'';
+ const proposed=[...new Set([...handwritten.filter(n=>!n.explicit).map(n=>n.account),...overlayCodes,nearTotal].filter(Boolean))];
  const printed=[...new Set(String(text).split(/\r?\n/).map(line=>code(line.trim().match(labelled)?.[1]||'')).filter(Boolean))];
  return {
   markedAccounts:[...new Set([...printed.filter(account=>!proposed.includes(account)),...handwritten.filter(n=>n.explicit).map(n=>n.account)])],
-  handwrittenAccounts:[...new Set([...handwritten.map(n=>n.account),...overlayCodes])],
-  isolatedAccounts:[...new Set(handwritten.filter(n=>n.isolated).map(n=>n.account))]
+  handwrittenAccounts:[...new Set([...handwritten.map(n=>n.account),...overlayCodes,nearTotal].filter(Boolean))],
+  isolatedAccounts:[...new Set([...handwritten.filter(n=>n.isolated).map(n=>n.account),nearTotal].filter(Boolean))]
  };
 }
 function receiptAccount({markedAccounts=[],handwrittenAccounts=[],isolatedAccounts=[]},rule,rules=[]){
  if(markedAccounts.length>1)return {account:rule||'1792',note:'Mehrere Kontierungsvermerke: Original und Kontierungsstamm abgleichen.'};
  const marked=markedAccounts[0];
- if(marked)return {account:marked,note:rule&&rule!==marked?'Abweichender Kontierungsvermerk am Beleg. Vor Freigabe mit Kontierungsstamm abgleichen.':'Kontierungsvermerk erkannt. Vor Freigabe prüfen.'};
+ if(marked)return {account:marked,fromBeleg:true,note:rule&&rule!==marked?'Abweichender Kontierungsvermerk am Beleg. Vor Freigabe mit Kontierungsstamm abgleichen.':'Kontierungsvermerk erkannt. Vor Freigabe prüfen.'};
  const isolated=isolatedAccounts[0];
- if(handwrittenAccounts.length===1&&isolated&&(!rule||rule===isolated)&&rules.some(entry=>entry.account===isolated&&(!entry.scope||entry.scope==='Kasse'))){
-  return {account:isolated,note:'Handschriftlichen Kontocode erkannt und im Kontierungsstamm gefunden. Vor Freigabe prüfen.'};
+ if(handwrittenAccounts.length===1&&isolated&&(confirmedPurchaseAccounts.has(isolated)||rules.some(entry=>entry.account===isolated&&(!entry.scope||entry.scope==='Kasse')))){
+  return {account:isolated,fromBeleg:true,note:'Handschriftliches Gegenkonto '+isolated+' am Beleg erkannt. Vor Freigabe prüfen.'};
  }
  if(handwrittenAccounts.length){
   const read=handwrittenAccounts.join(', ');
@@ -2462,6 +2514,10 @@ function classicFields(reading){
   .filter(key=>typeof reading?.[key]==='string'&&reading[key].trim())
   .map(key=>[key,reading[key].slice(0,key==='classicBankText'?45000:50000)]));
  if([2,3,4,5,6,7,8,9,CLASSIC_READING_VERSION].includes(reading?.classicReadingVersion))fields.classicReadingVersion=reading.classicReadingVersion;
+ if(typeof reading?.classicAccountVersion==='number'&&reading.classicAccountVersion===1){
+  fields.classicAccountVersion=1;
+  fields.classicAccountAtTotal=/^[1-9]\d{3,5}$/.test(reading.classicAccountAtTotal||'')?reading.classicAccountAtTotal:'';
+ }
  return fields;
 }
 function classicPlan(page){
@@ -2472,6 +2528,10 @@ function classicPlan(page){
  if(reg&&!reg.pos&&!reg.fiscal){
   return !(page.classicReadingVersion>=CLASSIC_READING_VERSION)&&!registerComplete(reg)?{z1:true}:null;
  }
+ const invoice=type==='Einkauf / Rechnung'?readInvoicePage(page):null;
+ const accountCrop=invoice?.isInvoice&&!invoice.isReceipt&&!page.classicAccountVersion&&
+  !invoice.markedAccounts.length&&!invoice.isolatedAccounts.length&&!invoice.splits.length;
+ if(accountCrop)return {accountCrop:true,full:!readablePdfText(page)&&!page.classicText};
  if(page.classicReadingVersion>=6){
   if(page.classicReadingVersion<8&&type==='Einkauf / Rechnung'){
    const invoice=readInvoicePage(page);
@@ -2487,11 +2547,11 @@ function classicPlan(page){
  if(type==='Monatsübersicht'||type==='Bankauszug'||type==='EC-Abrechnung')return null;
  if(type==='Z-Abschluss')return (!page.classicReadingVersion||page.classicReadingVersion<4)&&(!registerComplete(reg)||!reg.strongReference)?{full:true,header:true,cash:!!reg?.pos}:null;
  if(type==='Unklar')return {full:!page.classicText,receiptRetry:true};
- const invoice=readInvoicePage(page), receipt=invoice.isReceipt;
- const hasAmount=invoice.printed!==null||invoice.structuredCents!==null;
- const receiptRetry=!hasAmount||!invoice.date||!invoice.merchant||!invoice.currency;
- const full=!page.classicText&&(!!invoice.number&&!receipt||receiptRetry);
- const invoiceCrop=!page.classicInvoiceText&&invoice.isInvoice&&!receipt&&(!invoice.currency||!invoice.date);
+ const candidate=invoice||readInvoicePage(page), receipt=candidate.isReceipt;
+ const hasAmount=candidate.printed!==null||candidate.structuredCents!==null;
+ const receiptRetry=!hasAmount||!candidate.date||!candidate.merchant||!candidate.currency;
+ const full=!page.classicText&&(!!candidate.number&&!receipt||receiptRetry);
+ const invoiceCrop=!page.classicInvoiceText&&candidate.isInvoice&&!receipt&&(!candidate.currency||!candidate.date);
  return full||invoiceCrop||receiptRetry?{full,invoiceCrop,receiptRetry}:null;
 }
 function receiptLightingCanvas(source,rect){
@@ -2521,6 +2581,49 @@ function receiptLightingCanvas(source,rect){
  background.width=background.height=field.width=field.height=0;
  return canvas;
 }
+function accountBelowTotal(words,amount){
+ const labels=words.filter(word=>/^(?:rechnungsbetrag|gesamtbetrag|endbetrag|rechnungssumme)$/i.test(word.text));
+ const totals=words.filter(word=>registerMoney(word.text)[0]===amount&&word.height>0);
+ const candidates=totals.filter(word=>labels.some(label=>
+  word.left+word.width>label.left&&word.left<label.left+label.width+.1&&
+  Math.abs(word.top-label.top)<.065&&word.top>=label.top-label.height*.45));
+ if(!candidates.length)return null;
+ const total=candidates.reduce((rightmost,word)=>word.left>rightmost.left?word:rightmost);
+ const {left,top,width,height}=total;
+ return {left:Math.max(0,left-width*.1),right:Math.min(1,left+width*1.3),
+  top:top+height*1.08,bottom:Math.min(1,top+height*4)};
+}
+function accountInkBounds(canvas){
+ const {width,height}=canvas,data=canvas.getContext('2d').getImageData(0,0,width,height).data;
+ let left=width,top=height,right=0,bottom=0,pixels=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const at=(y*width+x)*4;
+  if((data[at]+data[at+1]+data[at+2])/3>182)continue;
+  left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+1);bottom=Math.max(bottom,y+1);pixels++;
+ }
+ return pixels>12&&right-left>=width*.3&&bottom-top>=height*.2?
+  {left:left/width,top:top/height,right:right/width,bottom:bottom/height}:null;
+}
+function deskewAccountImage(source,rect,degrees,threshold=0){
+ const cropped=makeOCRCanvas(source,rect,true);
+ if(threshold){
+  const context=cropped.getContext('2d'),image=context.getImageData(0,0,cropped.width,cropped.height);
+  for(let i=0;i<image.data.length;i+=4){
+   const color=image.data[i]<threshold?0:255;
+   image.data[i]=image.data[i+1]=image.data[i+2]=color;
+  }
+  context.putImageData(image,0,0);
+ }
+ const canvas=document.createElement('canvas'),angle=degrees*Math.PI/180;
+ canvas.width=Math.ceil(Math.cos(angle)*cropped.width+Math.abs(Math.sin(angle))*cropped.height)+30;
+ canvas.height=Math.ceil(Math.cos(angle)*cropped.height+Math.abs(Math.sin(angle))*cropped.width)+30;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle);
+ ctx.drawImage(cropped,-cropped.width/2,-cropped.height/2);
+ cropped.width=cropped.height=0;
+ return canvas;
+}
 async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCrop=null,retryRegister=false){
  const targo=targoStatement({scope:'1200',pages});
  const pending=pages.flatMap(page=>{
@@ -2532,13 +2635,55 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
  let worker,pdf;
  const output=[];
  let label='';
- async function recognize(source,rect,psm,{scaleUp=true,enhance=true,positions=false,receiptLighting=false}={}){
+ async function recognize(source,rect,psm,{scaleUp=true,enhance=true,positions=false,receiptLighting=false,whitelist=''}={}){
   const raster=receiptLighting?receiptLightingCanvas(source,rect):makeOCRCanvas(source,rect,enhance,scaleUp);
   try{
-   await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});
+   await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1',tessedit_char_whitelist:whitelist});
    const {data}=positions?await worker.recognize(raster,{}, {tsv:true}):await worker.recognize(raster);
+   if(positions==='invoice')return {words:invoiceTotalWords(data.tsv,raster.width,raster.height),text:data.text?.trim()||''};
    return positions?readTsvLines(data.tsv,raster.height):data.text?.trim()||'';
   }finally{raster.width=raster.height=0;}
+ }
+ async function readAccountByTotal(source,words,invoice){
+  const amount=invoice.printed??invoice.structuredCents;
+  if(amount===null||invoice.amountConflict)return '';
+  const area=accountBelowTotal(words,amount);
+  if(!area||area.bottom<=area.top)return '';
+  const cropped=makeOCRCanvas(source,area,false,true);
+  try{
+   const ink=accountInkBounds(cropped);
+   if(!ink||ink.right>=.98||ink.bottom>=.98||ink.top<.01)return '';
+   const settings={whitelist:'0123456789oOuUwW',scaleUp:false,enhance:false};
+   const readings=[];
+   for(const degrees of [0,12,22]){
+    const level=deskewAccountImage(cropped,ink,degrees);
+    try{readings.push(await recognize(level,null,'7',settings));}
+    finally{level.width=level.height=0;}
+   }
+   const normalized=readings.map(value=>value.replace(/\s+/g,'').replace(/(?<=\d)[oO]{1,2}$/,suffix=>'0'.repeat(suffix.length)));
+   const codes=normalized.filter(code=>/^[1-9]\d{3,5}$/.test(code));
+   const unique=[...new Set(codes)];
+   if(unique.length===1&&codes.length>=2)return unique[0];
+   // Closed or joined handwritten zeros can be segmented as an o or a w.
+   // Require corroboration from a separate reading of the digit prefix.
+   if(unique.some(code=>confirmedPurchaseAccounts.has(code)))return '';
+   const width=ink.right-ink.left,prefixes=[],suffixes=[];
+   for(const [part,degrees,psm,threshold] of [[.57,12,'7',174],[.60,20,'8',174],[.62,16,'7',188],[.63,20,'13',174]]){
+    const level=deskewAccountImage(cropped,{...ink,right:ink.left+width*part},degrees,threshold);
+    try{prefixes.push((await recognize(level,null,psm,{...settings,whitelist:'0123456789'})).replace(/\s+/g,''));}
+    finally{level.width=level.height=0;}
+   }
+   for(const [part,degrees] of [[.57,12],[.59,22]]){
+    const level=deskewAccountImage(cropped,{...ink,left:ink.left+width*part},degrees,184);
+    try{suffixes.push(await recognize(level,null,'8',settings));}
+    finally{level.width=level.height=0;}
+   }
+   const joinedZeros=/(?:[0oO]{2}|[oO][wWuU]|[wWuU][oO]|[wW])\s*$/;
+   if(suffixes.filter(value=>joinedZeros.test(value)).length!==suffixes.length)return '';
+   const agreed=[...confirmedPurchaseAccounts].find(code=>
+    prefixes.filter(value=>value===code.slice(0,-2)).length>=3);
+   return agreed||'';
+  }finally{cropped.width=cropped.height=0;}
  }
  async function read(source,page,plan){
   const result={page:page.page,classicReadingVersion:CLASSIC_READING_VERSION};
@@ -2573,7 +2718,12 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
    output.push(result);
    return;
   }
-  if(plan.full)result.classicText=await recognize(source,imageCrop,'3');
+  if(plan.accountCrop&&!imageCrop){
+   const reading=await recognize(source,null,'6',{positions:'invoice',scaleUp:false,enhance:false});
+   result.classicAccountAtTotal=await readAccountByTotal(source,reading.words,readInvoicePage({...page,classicText:reading.text||page.classicText}));
+   result.classicAccountVersion=1;
+   if(reading.text&&(!page.classicText||plan.full))result.classicText=reading.text;
+  }else if(plan.full)result.classicText=await recognize(source,imageCrop,'3');
   const enriched={...page,...result};
   const type=classifyScanPage(enriched);
   if((plan.bank||isSparkasseTurnover(scanReading(enriched)))&&!imageCrop){
@@ -3750,7 +3900,8 @@ $('docText').addEventListener('click',event=>{
    showDoc(doc.id);
    const updated=work.documents.find(item=>item.id===doc.id);
    const invoices=updated?recognizedInvoices(updated).length:0;
-   msg(invoices+' Rechnungen und Quittungen erkannt · '+(work.autoDraftCount||0)+' neue offene Buchungen.'+notice,!!notice);
+   msg(invoices+' Rechnungen und Quittungen erkannt · '+(work.autoDraftCount||0)+' neue offene Buchungen.'+
+    (work.accountUpdateCount?' '+work.accountUpdateCount+' handschriftliche Kontierung(en) in offenen Buchungen übernommen.':'')+notice,!!notice);
   }finally{
    processing=false;
    if(work)renderRows();
