@@ -2100,12 +2100,15 @@ function documentRegisters(doc){
 function formatRegisterMoney(c){return Math.floor(c/100)+','+String(c%100).padStart(2,'0');}
 
 // Structured Azure receipt to an OPEN cash draft. No currency conversion or inferred payment method.
+function registerEuroEvidence(page,text=scanReading(page)){
+ const source=[text,page.classicRegisterText,page.classicRegisterVariants,page.classicCurrencyText].filter(Boolean).join('\n');
+ return /€|\bEUR(?:O)?\b|\bU?St[- .]?IdNr[.,:]?\s*(?:D|0)E(?:ST)?\s*(?:[0-9]\s*){9}/i.test(source);
+}
 function mgsForeignPage(p){
  const f=p.azureFields||{},text=scanReading(p);
- const registerSource=[text,p.classicRegisterText,p.classicRegisterVariants].filter(Boolean).join('\n');
  return [f.total,f.tax,f.subtotal].some(x=>x?.value?.currencyCode&&String(x.value.currencyCode).toUpperCase()!=='EUR')||
   mgsTurHints(text)>=3||/\b(?:TRY|TL|USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b|[₺$¥]\s*\d/i.test(text)||
-  (/£/.test(text)&&!(registerFromPage(p)&&/€|\bU?St[- .]?IdNr[.,:]?\s*DE(?=\s*\d)|\bEUR(?:O)?\b/i.test(registerSource)));
+  (/£/.test(text)&&!(registerFromPage(p)&&registerEuroEvidence(p,text)));
 }
 function mgsCashDraft(doc,p,scope,client,general){
  if(scope!=='1000'||mgsForeignPage(p)||classifyScanPage(p)!=='Einkauf / Rechnung')return null;
@@ -2695,12 +2698,12 @@ function getClassicOCR(){
  }
  return classicOCRLibrary;
 }
-const CLASSIC_READING_VERSION=11;
+const CLASSIC_READING_VERSION=12;
 function classicFields(reading){
- const fields=Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText','classicRegisterText','classicCashText','classicBankText','classicReceiptText','classicRegisterVariants']
+ const fields=Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText','classicRegisterText','classicCashText','classicBankText','classicReceiptText','classicRegisterVariants','classicCurrencyText']
   .filter(key=>typeof reading?.[key]==='string'&&reading[key].trim())
   .map(key=>[key,reading[key].slice(0,key==='classicBankText'?45000:50000)]));
- if([2,3,4,5,6,7,8,9,10,CLASSIC_READING_VERSION].includes(reading?.classicReadingVersion))fields.classicReadingVersion=reading.classicReadingVersion;
+ if([2,3,4,5,6,7,8,9,10,11,CLASSIC_READING_VERSION].includes(reading?.classicReadingVersion))fields.classicReadingVersion=reading.classicReadingVersion;
   if(typeof reading?.classicRegisterNumbers==='string'&&reading.classicRegisterNumbers.trim()){
   fields.classicRegisterNumbers=reading.classicRegisterNumbers.slice(0,10000);
  }
@@ -2716,8 +2719,9 @@ function classicPlan(page){
  if(native&&isSparkasseTurnover(native)&&turnoverTextRows(native).length)return null;
  const type=classifyScanPage(page),reg=registerFromPage(page);
  if((reg&&!reg.pos&&!reg.fiscal)||(!reg&&looksLikeZ1(scanReading(page)))){
-  return page.classicReadingVersion<CLASSIC_READING_VERSION||!page.classicReadingVersion
-   ?(!registerComplete(reg)||!reg.strongReference?{z1:true}:null):null;
+  if(page.classicReadingVersion>=CLASSIC_READING_VERSION)return null;
+  const currency=/£/.test(scanReading(page))&&!registerEuroEvidence(page);
+  return !registerComplete(reg)||!reg.strongReference?{z1:true,currency}:currency?{currency:true}:null;
  }
  const invoice=type==='Einkauf / Rechnung'?readInvoicePage(page):null;
  const accountCrop=invoice?.isInvoice&&!invoice.isReceipt&&!page.classicAccountVersion&&
@@ -2925,7 +2929,15 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
    }finally{narrow.width=narrow.height=0;}
    output.push(result);
   };
-  if(plan.z1){await readThermal();return;}
+  if(plan.z1||plan.currency){
+   if(plan.z1)await readThermal();
+   if(plan.currency&&!registerEuroEvidence({...page,...result})){
+    const area=imageCrop?null:{left:0,top:.78,right:1,bottom:1};
+    result.classicCurrencyText=await recognize(source,area,'6',{scaleUp:false,enhance:false});
+   }
+   if(!plan.z1)output.push(result);
+   return;
+  }
   if(plan.accountCrop&&!imageCrop){
    const reading=await recognize(source,null,'6',{positions:'invoice',scaleUp:false,enhance:false});
    result.classicAccountAtTotal=await readAccountByTotal(source,reading.words,readInvoicePage({...page,classicText:reading.text||page.classicText}));
