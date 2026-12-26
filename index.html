@@ -317,8 +317,22 @@ const state=new Map();
 let onlineSession=null;
 // Original scan files are stored locally, separately from OCR metadata.
 function archiveDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('mgs-demo-originals-v1:'+key,1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error('Lokaler Belegspeicher nicht verfügbar.'));r.onblocked=()=>reject(Error('Belegspeicher blockiert. Andere App-Tabs schließen.'));});}
-async function archiveTransaction(mode,fn){const db=await archiveDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('files',mode),store=tx.objectStore('files');let request;tx.oncomplete=()=>resolve(request?.result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Lokaler Belegspeicher fehlgeschlagen.'));try{request=fn(store);}catch(e){tx.abort();reject(e);}});}finally{db.close();}}
-const localOriginal=id=>archiveTransaction('readonly',s=>s.get(id));
+async function archiveTransaction(mode,fn){
+ const db=await archiveDB();
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('files',mode),store=tx.objectStore('files');let request,requestError;
+  tx.oncomplete=()=>resolve(request?.result);
+  tx.onerror=event=>{requestError=event.target?.error||tx.error;};
+  tx.onabort=()=>reject(requestError||tx.error||Error('Lokaler Belegspeicher fehlgeschlagen.'));
+  try{request=fn(store);}catch(error){tx.abort();reject(error);}
+ });}finally{db.close();}
+}
+const tabOriginals=new Map();
+const localOriginal=id=>tabOriginals.get(key+id)||archiveTransaction('readonly',s=>s.get(id));
+async function pdfFingerprint(file){
+ const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
 const archiveGet=id=>onlineSession?onlineSession.originals.get(id):localOriginal(id);
 const archivePut=entries=>onlineSession?onlineSession.originals.put(entries):
  archiveTransaction('readwrite',s=>{for(const [id,file] of entries)s.put(file,id);});
@@ -612,13 +626,36 @@ if(action==='import-csv'){
  return response({...saveMonth(ctx,id,period,w),csvImported:imported,csvSkipped:entries.length-imported});
 }
 if(action==='add-documents'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut laden.');if(!['1000','1200'].includes(body.scope)||!Array.isArray(body.documents))return fail('Ungültiger Belegstapel.');const files=opt.archiveFiles;if(!Array.isArray(files)||files.length!==body.documents.length||files.some(f=>!(f instanceof Blob)))return fail('Originaldateien fehlen. Bitte erneut auswählen.');let added=0;const originals=[],imported=[],newDocIds=[];for(let i=0;i<body.documents.length;i++){const d=body.documents[i],matches=[...ctx.buckets.values()].flatMap(b=>b.documents).concat(w.documents).filter(x=>(x.scope||'1000')===body.scope&&x.name===d.name&&x.pages.length===d.pages.length);let duplicate=null;
- for(const x of matches){const stored=originals.find(([id])=>id===x.id)?.[1]||await archiveGet(x.id);if(!stored){if(JSON.stringify(x.pages)!==JSON.stringify(d.pages))continue;duplicate=x;originals.push([x.id,files[i]]);break;}if(stored.size!==files[i].size)continue;const a=new Uint8Array(await stored.arrayBuffer()),b=new Uint8Array(await files[i].arrayBuffer());if(a.every((v,j)=>v===b[j])){duplicate=x;break;}}
+ for(const x of matches){const stored=originals.find(([id])=>id===x.id)?.[1]||await archiveGet(x.id);if(!stored){
+  const identical=x.fileFingerprint?x.fileFingerprint===await pdfFingerprint(files[i]):JSON.stringify(x.pages)===JSON.stringify(d.pages);
+  if(!identical)continue;
+  duplicate=x;originals.push([x.id,files[i]]);break;
+ }if(stored.size!==files[i].size)continue;const a=new Uint8Array(await stored.arrayBuffer()),b=new Uint8Array(await files[i].arrayBuffer());if(a.every((v,j)=>v===b[j])){duplicate=x;break;}}
  const months=[...new Set(d.pages.map(p=>monthOfDate(pageDateInfo({...d,scope:body.scope},p).date)||period))];
  if(duplicate){
   const target=w.documents.find(x=>x.id===duplicate.id);
   if(target){target.pages=target.pages.map((page,i)=>({...page,...classicFields(d.pages[i])}));}
   imported.push({name:d.name,id:duplicate.id,pages:d.pages.length,months,duplicate:true});continue;
- }const id=uid();w.documents.push({...d,id,scope:body.scope,quotaUploadMonth:w.receiptQuota.month});originals.push([id,files[i]]);newDocIds.push(id);added++;imported.push({name:d.name,pages:d.pages.length,months,duplicate:false});}const remaining=quotaRemaining(w.receiptQuota,body.scope);if(added>remaining)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ('+w.receiptQuota.month+'): noch '+remaining+' von 200 Belegen frei. Der Stapel wurde nicht gespeichert.');if(originals.length)await archivePut(originals);if(added)incrementReceiptQuota(w,w.receiptQuota.month,body.scope,added);let autoDraftCount=0;
+ }const id=uid();w.documents.push({...d,id,scope:body.scope,quotaUploadMonth:w.receiptQuota.month});originals.push([id,files[i]]);newDocIds.push(id);added++;imported.push({name:d.name,id,pages:d.pages.length,months,duplicate:false});}const remaining=quotaRemaining(w.receiptQuota,body.scope);if(added>remaining)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ('+w.receiptQuota.month+'): noch '+remaining+' von 200 Belegen frei. Der Stapel wurde nicht gespeichert.');if(originals.length){
+ try{
+  await archivePut(originals);
+  for(const [docId] of originals){
+   const doc=w.documents.find(item=>item.id===docId);
+   if(doc)delete doc.originalOnDevice;
+  }
+ }catch(error){
+  if(onlineSession||error?.name!=='QuotaExceededError')throw error;
+  for(const [docId,file] of originals){
+   const doc=w.documents.find(item=>item.id===docId);
+   if(!doc)continue;
+   doc.originalOnDevice=true;
+   doc.fileFingerprint=await pdfFingerprint(file);
+   tabOriginals.set(key+docId,file);
+   const item=imported.find(item=>item.id===docId);
+   if(item)item.originalOnDevice=true;
+  }
+ }
+}if(added)incrementReceiptQuota(w,w.receiptQuota.month,body.scope,added);let autoDraftCount=0;
  if(body.autoDrafts===true)autoDraftCount=createRecognizedDrafts(w,w.documents.filter(d=>newDocIds.includes(d.id)),body.scope,c,config.general,period,[...ctx.buckets.values()].flatMap(b=>b.rows));
  log('Belege lokal gelesen',{count:added,scope:body.scope,autoDraftCount});return response({...saveMonth(ctx,id,period,w),importSummary:imported,autoDraftCount})}
 if(action==='read-bookings'){
@@ -721,7 +758,7 @@ if(action==='export'){
  return new Response(raw,{headers:{'Content-Type':'text/csv; charset='+(format==='mms'?'windows-1252':'utf-8')}});
 }
 return fail('Diese Funktion ist in der Demo nicht verfügbar.')}catch(e){return fail(e.message)}}
-return {fetch:fetchDemo,matchRecognizedBooking,duplicateInvoicePayment,archiveGet:localOriginal,archiveClear,localArchive,withOnlineArchive,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';c.bankTextPolicy=x.bankTextPolicy||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length,...copy(originalConfig.general));for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;delete config.clients[i].bankTextPolicy;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules);config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
+return {fetch:fetchDemo,matchRecognizedBooking,duplicateInvoicePayment,archiveGet:localOriginal,pdfFingerprint,archiveClear,localArchive,withOnlineArchive,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';c.bankTextPolicy=x.bankTextPolicy||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length,...copy(originalConfig.general));for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;delete config.clients[i].bankTextPolicy;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules);config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
 })();
 
 
@@ -2695,7 +2732,7 @@ let archiveSession=null,archiveSequence=0;
 function archiveStatus(t){$('archiveViewStatus').textContent=t;$('archiveViewStatus').hidden=!t;}
 function releaseArchive(s){if(!s)return;if(s.renderTask)try{s.renderTask.cancel();}catch{}if(s.pdf)Promise.resolve(s.pdf.destroy()).catch(()=>{});if(s.url)URL.revokeObjectURL(s.url);if(s.saveUrl)URL.revokeObjectURL(s.saveUrl);}
 function closeArchive(){const s=archiveSession;archiveSession=null;archiveSequence++;releaseArchive(s);$('archiveViewImage').removeAttribute('src');$('archiveViewImage').hidden=true;$('archiveViewCanvas').hidden=true;$('archiveViewCanvas').width=$('archiveViewCanvas').height=0;$('archiveOpenFile').hidden=true;$('archiveOpenFile').removeAttribute('href');$('archiveSavePdf').disabled=true;$('archivePdfDownload').hidden=true;$('archivePdfDownload').removeAttribute('href');$('archiveSaveHint').hidden=true;$('archiveSaveHint').textContent='';}
-async function openArchive(id,page,saveRequested=false){const d=work?.documents.find(x=>x.id===id&&(x.scope||'1000')===mode);if(!d)return;const pages=visibleDocPages(d,currentPeriod).map(p=>p.page);if(!pages.length)return;closeArchive();const s={id,pages,index:Math.max(0,pages.indexOf(page)),zoom:false,name:d.name,whole:pages.length===d.pages.length};archiveSession=s;$('archiveFileName').textContent=d.name;$('archiveViewBody').classList.remove('zoomed');$('archiveZoom').textContent='Vergrößern';$('archiveZoom').disabled=true;$('archivePrev').disabled=$('archiveNext').disabled=true;$('archivePageLabel').textContent='';archiveStatus('Original wird geladen …');const dlg=$('archiveViewer');if(!dlg.open)dlg.showModal();try{const file=await archiveOriginal(id);if(archiveSession!==s)return;if(!file){archiveStatus('Für diesen älteren Beleg wurde nur der erkannte Text gespeichert. Die ursprüngliche Bild- oder PDF-Datei ist nicht im lokalen Archiv vorhanden. Bitte die Originaldatei erneut auswählen, falls vorhanden.');return;}s.file=file;s.url=URL.createObjectURL(file);s.isPDF=file.type==='application/pdf'||/\.pdf$/i.test(d.name);prepareArchiveSave(s,saveRequested);if(pages.length===d.pages.length){$('archiveOpenFile').href=s.url;$('archiveOpenFile').hidden=false;}if(s.isPDF){const lib=await getPDF();if(archiveSession!==s)return;const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;if(archiveSession!==s){await pdf.destroy();return;}s.pdf=pdf;}await renderArchivePage();}catch(e){if(archiveSession===s)archiveStatus('Original konnte nicht angezeigt werden. '+(s.url&&!$('archiveOpenFile').hidden?'Bitte „Original öffnen“ verwenden. ':'')+(e.message||''));}}
+async function openArchive(id,page,saveRequested=false){const d=work?.documents.find(x=>x.id===id&&(x.scope||'1000')===mode);if(!d)return;const pages=visibleDocPages(d,currentPeriod).map(p=>p.page);if(!pages.length)return;closeArchive();const s={id,pages,index:Math.max(0,pages.indexOf(page)),zoom:false,name:d.name,whole:pages.length===d.pages.length};archiveSession=s;$('archiveFileName').textContent=d.name;$('archiveViewBody').classList.remove('zoomed');$('archiveZoom').textContent='Vergrößern';$('archiveZoom').disabled=true;$('archivePrev').disabled=$('archiveNext').disabled=true;$('archivePageLabel').textContent='';archiveStatus('Original wird geladen …');const dlg=$('archiveViewer');if(!dlg.open)dlg.showModal();try{const file=await archiveOriginal(id);if(archiveSession!==s)return;if(!file){archiveStatus('Das Archiv enthält die erkannten Daten. Bitte öffnen Sie die Originaldatei auf Ihrem Gerät oder wählen Sie sie erneut in der App aus.');return;}s.file=file;s.url=URL.createObjectURL(file);s.isPDF=file.type==='application/pdf'||/\.pdf$/i.test(d.name);prepareArchiveSave(s,saveRequested);if(pages.length===d.pages.length){$('archiveOpenFile').href=s.url;$('archiveOpenFile').hidden=false;}if(s.isPDF){const lib=await getPDF();if(archiveSession!==s)return;const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;if(archiveSession!==s){await pdf.destroy();return;}s.pdf=pdf;}await renderArchivePage();}catch(e){if(archiveSession===s)archiveStatus('Original konnte nicht angezeigt werden. '+(s.url&&!$('archiveOpenFile').hidden?'Bitte „Original öffnen“ verwenden. ':'')+(e.message||''));}}
 async function prepareArchiveSave(s,focus=false){
  const button=$('archiveSavePdf'),link=$('archivePdfDownload'),hint=$('archiveSaveHint');
  if(!s.whole){button.title=hint.textContent='Datei enthält Seiten aus anderen Monaten. Vollständiger PDF-Export hier nicht verfügbar.';hint.hidden=false;return;}
@@ -3070,21 +3107,28 @@ async function retainJobFiles(files,onProgress){
 const jobRead=owner=>jobStore(owner,'readonly',s=>s.get('meta'));
 const jobFiles=owner=>jobStore(owner,'readonly',s=>s.get('files'));
 const jobSave=j=>jobStore(j.owner,'readwrite',s=>s.put(j,'meta'));
-const jobCreate=(j,files)=>jobStore(j.owner,'readwrite',s=>{s.put(files,'files');s.add(j,'meta');});
+const tabUploadFiles=new Map();
+const jobCreate=(j,files)=>jobStore(j.owner,'readwrite',s=>{
+ if(files)s.put(files,'files');
+ s.add(j,'meta');
+});
 const jobClear=owner=>jobStore(owner,'readwrite',s=>s.clear());
 function jobCounts(j){const done=j.entries.reduce((n,e)=>n+e.pages.length,0),failed=j.entries.reduce((n,e)=>n+e.pages.filter(p=>p.azureError).length,0);return {done,failed,recognized:done-failed,total:j.entries.reduce((n,e)=>n+e.count,0)};}
 function jobFailedPages(j){return j.entries.flatMap(e=>e.pages.filter(p=>p.azureError).map(p=>e.name+' · Seite '+p.page));}
 function paintJob(j,detail=''){
  currentJob=j;jobPanel.hidden=!j||document.body.classList.contains('demo-public');if(!j)return;
+ const needsOriginals=j.tabFilesOnly&&!tabUploadFiles.has(j.id)&&!j.server?.imported;
  const c=jobCounts(j),remote=j.server?.state,base=j.server?.baseDone||0,baseFailed=j.server?.baseFailed||0;
  const done=Math.max(c.done,base+(remote?.next||0)),failed=Math.max(c.failed,baseFailed+(remote?.failed||0)),total=c.total,pct=Math.floor(100*done/Math.max(1,total));
  const running=remote&&['queued','running'].includes(remote.status),stale=running&&Date.now()-Date.parse(remote.updated)>300000;
  $('mgsJobState').textContent=jobRunning?(jobPause?'Pause angefordert':'Upload / Übernahme läuft'):j.status==='done'?'Abgeschlossen':j.server?.imported?'Archiviert · Azure-Aufräumen':remote?.status==='done'?'Azure fertig · Übernahme bereit':running?'Azure arbeitet im Hintergrund':remote?.status==='uploading'?'Upload fortsetzen':'Fortsetzung erforderlich';
+ if(needsOriginals)$('mgsJobState').textContent='Originaldatei erneut auswählen';
  $('mgsJobInfo').textContent=done+' von '+total+' Seiten bearbeitet · '+pct+' % · '+(done-failed)+' erkannt · '+failed+' zur Prüfung · '+(config?.clients.find(c=>c.id===j.client)?.name||j.client)+' · '+monthLabel(j.period)+' · '+(j.scope==='1000'?'Kasse':'Bank');
  $('mgsJobProgress').max=Math.max(1,total);$('mgsJobProgress').value=done;
  $('mgsJobDetail').textContent=(detail||(j.status==='done'?j.detail:remote?.detail)||j.detail||'Zwischenstand gespeichert.')+(failed&&c.failed?' | Nicht erkannt: '+jobFailedPages(j).join('; '):'');
  $('mgsJobResume').textContent=remote?.status==='done'||j.server?.imported?'Ergebnisse übernehmen / abschließen':stale?'Azure-Auftrag erneut anstoßen':'Verarbeitung fortsetzen';
- $('mgsJobResume').hidden=jobRunning||j.status==='done'||(running&&!stale);$('mgsJobResume').disabled=processing||activePlan<2;
+ if(needsOriginals)$('mgsJobDetail').textContent='Für diesen Auftrag muss dieselbe Originaldatei im ursprünglichen Mandanten, Monat und Bereich erneut ausgewählt werden.';
+ $('mgsJobResume').hidden=needsOriginals||jobRunning||j.status==='done'||(running&&!stale);$('mgsJobResume').disabled=processing||activePlan<2;
  $('mgsJobPause').hidden=!jobRunning;$('mgsJobPause').disabled=jobPause;
  $('mgsJobDiscard').hidden=jobRunning||j.status==='done'||running||j.server?.imported;$('mgsJobDiscard').disabled=processing;
 }
@@ -3108,7 +3152,7 @@ async function restoreJob(){
   paintJob(job,job.server?'':'Lokaler Auftrag gefunden. Verarbeitung fortsetzen, um offene Seiten an Azure zu übertragen.');
   const ready=job.server?.imported||job.server?.state?.status==='done';
   const sameWorkspace=selected===job.client&&currentPeriod===job.period&&mode===job.scope;
-  if(ready&&!job.manualResume&&!processing&&!reviewBusy&&!document.hidden&&
+  if(ready&&(!job.tabFilesOnly||tabUploadFiles.has(job.id)||job.server?.imported)&&!job.manualResume&&!processing&&!reviewBusy&&!document.hidden&&
     !document.querySelector('dialog[open]')&&(sameWorkspace||!validMonth(currentPeriod))){
    await resumeStoredJob(owner,job.id,!sameWorkspace);
   }
@@ -3139,13 +3183,13 @@ async function serverDocuments(j,files){
 }
 async function jobLock(owner,fn){if(!navigator.locks?.request)throw Error('Bitte einen aktuellen Edge, Chrome oder anderen Browser mit Web Locks verwenden.');return navigator.locks.request('mgs-ocr-job:'+owner,{ifAvailable:true},async lock=>{if(!lock)throw Error('Dieser Auftrag läuft bereits in einem anderen Tab.');return fn();});}
 $('mgsJobPause').onclick=()=>{jobPause=true;paintJob(currentJob,'Aktuelle Seite wird beendet und gespeichert.');};
-$('mgsJobDiscard').onclick=()=>handle(async()=>{if(processing||!currentJob)return;const owner=jobOwner();await jobLock(owner,async()=>{if(!confirm('Nur den unterbrochenen Auftrag und seine lokalen Zwischenergebnisse verwerfen? Bereits archivierte Belege bleiben erhalten. Azure-Verbrauch wird nicht erstattet.'))return;if(currentJob.server){try{await serverPost('close',currentJob);}catch(e){if(e.httpStatus!==404)throw e;}}await jobClear(owner);paintJob(null);msg('Auftrag verworfen.');});});
+$('mgsJobDiscard').onclick=()=>handle(async()=>{if(processing||!currentJob)return;const owner=jobOwner();await jobLock(owner,async()=>{if(!confirm('Nur den unterbrochenen Auftrag und seine lokalen Zwischenergebnisse verwerfen? Bereits archivierte Belege bleiben erhalten. Azure-Verbrauch wird nicht erstattet.'))return;if(currentJob.server){try{await serverPost('close',currentJob);}catch(e){if(e.httpStatus!==404)throw e;}}await jobClear(owner);tabUploadFiles.delete(currentJob.id);paintJob(null);msg('Auftrag verworfen.');});});
 async function resumeStoredJob(owner,id,openWorkspace){
  await jobLock(owner,async()=>{
   const job=await jobRead(owner);
   if(!job||(id&&job.id!==id)||mgsAccount?.oid!==owner||processing)return;
-  const files=await jobFiles(owner);
-  if(!files||files.length!==job.entries.length)throw Error('Originaldateien im Zwischenstand fehlen.');
+  const files=job.tabFilesOnly?tabUploadFiles.get(job.id):await jobFiles(owner);
+  if((!files||files.length!==job.entries.length)&&!job.server?.imported)throw Error('Originaldateien im Zwischenstand fehlen. Bitte dieselben Dateien erneut auswählen.');
   if(!config.clients.some(c=>c.id===job.client))throw Error('Mandant ist nicht mehr verfügbar.');
   if(openWorkspace){
    $('client').value=job.client;$('period').value=job.period;switchMode(job.scope);
@@ -3153,7 +3197,7 @@ async function resumeStoredJob(owner,id,openWorkspace){
   }
   if(selected!==job.client||currentPeriod!==job.period||mode!==job.scope)return;
   if(job.manualResume){job.manualResume=false;await jobSave(job);}
-  await runJob(job,files);
+  await runJob(job,files||[]);
  });
 }
 $('mgsJobResume').onclick=()=>handle(async()=>{if(!processing&&activePlan>=2)await resumeStoredJob(jobOwner(),null,true);});
@@ -3161,7 +3205,22 @@ let savingUpload=false;
 async function readUploads(e){e?.preventDefault();if(activePlan<2||processing||savingUpload||!work)return;const files=[...$('receiptFiles').files];if(!files.length)return;if(!scanReady||!$('scanApproved').checked||scanContext!==base()+'|'+mode){msg('Bitte zuerst die Scans vorbereiten und prüfen.',true);return;}
  savingUpload=true;
  const context=base()+'|'+mode;
- try{const owner=jobOwner();await jobLock(owner,async()=>{const old=await jobRead(owner);if(old){paintJob(old);throw Error('Bitte zuerst den gespeicherten Auftrag fortsetzen oder verwerfen.');}
+ try{const owner=jobOwner();await jobLock(owner,async()=>{
+  const old=await jobRead(owner);
+  if(old){
+   if(!old.tabFilesOnly||tabUploadFiles.has(old.id)||old.client!==selected||old.period!==currentPeriod||old.scope!==mode){
+    paintJob(old);throw Error('Bitte zuerst den gespeicherten Auftrag fortsetzen.');
+   }
+   const hashes=await Promise.all(files.map(DemoAPI.pdfFingerprint));
+   if(files.length!==old.entries.length||files.some((file,i)=>file.name!==old.entries[i].name||hashes[i]!==old.fileFingerprints[i])){
+    paintJob(old);throw Error('Für diesen Auftrag werden dieselben Originaldateien benötigt.');
+   }
+   if(context!==base()+'|'+mode||jobOwner()!==owner)throw Error('Arbeitsbereich geändert. Bitte erneut einlesen.');
+   tabUploadFiles.set(old.id,files);
+   old.manualResume=false;
+   await jobSave(old);
+   await runJob(old,files);return;
+  }
   const entries=files.map((f,i)=>({name:f.name,count:scanCards[i]?.pageCount,pages:[],crop:cropSelection?.file===f?cropSelection.rect:null}));if(entries.some(e=>!Number.isInteger(e.count)||e.count<1||e.count>500))throw Error('Seitenzahl fehlt. Scans erneut vorbereiten.');
   const j={id:crypto.randomUUID(),owner,client:selected,period:currentPeriod,scope:mode,entries,status:'pending',detail:'Originaldateien gespeichert.',created:new Date().toISOString()};
   const status=message=>{$('ocrProgress').textContent=message;};
@@ -3171,7 +3230,16 @@ async function readUploads(e){e?.preventDefault();if(activePlan<2||processing||s
    throw Error('Dateiauswahl oder Arbeitsbereich geändert. Bitte erneut einlesen.');
   }
   status('OCR-Auftrag wird im Browser gespeichert …');
-  await jobCreate(j,originals);await runJob(j,originals);
+  try{await jobCreate(j,originals);}
+  catch(error){
+   if(error?.name!=='QuotaExceededError')throw error;
+   status('Der Browserspeicher ist knapp. Das Original wird für diesen Auftrag aus dem geöffneten Tab gelesen.');
+   j.tabFilesOnly=true;
+   j.fileFingerprints=await Promise.all(originals.map(DemoAPI.pdfFingerprint));
+   await jobCreate(j,null);
+   tabUploadFiles.set(j.id,originals);
+  }
+  await runJob(j,originals);
  });}catch(e){
   const message=jobErrorText(e,'OCR-Auftrag konnte nicht gestartet werden.');
   msg(message,true);$('ocrProgress').textContent=message;
@@ -3207,9 +3275,11 @@ async function runJob(j,files){
  }).length,0):0;
  const last=work.documents.filter(d=>(d.scope||'1000')===mode).at(-1);if(last)showDoc(last.id);
   $('uploadForm').reset();cropSelection=null;invalidateScan();setScanStep(3);const summary=work.importSummary||[],count=summary.filter(x=>!x.duplicate).length,dupes=summary.length-count;
-  const title=files.length+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent=title+'. Belege in den jeweiligen Monaten prüfen.'+localNotice;
-  const box=$('batchImportSummary');box.hidden=false;$('bookingNextSteps').hidden=activePlan<3||!scopedRows().length;box.innerHTML='<p><b>'+esc(title)+'</b></p>'+summary.map(x=>'<p><small>'+esc(x.name)+' · '+x.pages+' Seite(n) · '+esc(x.months.map(monthLabel).join(', '))+(x.duplicate?' · bereits vorhanden':'')+'</small></p>').join('');
-  if(j.server){j.server.imported=true;await jobSave(j);await serverPost('close',j);}await jobClear(j.owner);j.status='done';const counts=jobCounts(j);j.detail=title+'. '+(activePlan===2
+  const fromDevice=summary.filter(item=>item.originalOnDevice).length;
+ if(fromDevice)localNotice+=' '+fromDevice+' Originaldatei(en) passen nicht ins lokale Archiv und bleiben auf Ihrem Gerät. Erkannte Daten sind gespeichert.';
+ const title=(files.length||j.entries.length)+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent=title+'. Belege in den jeweiligen Monaten prüfen.'+localNotice;
+  const box=$('batchImportSummary');box.hidden=false;$('bookingNextSteps').hidden=activePlan<3||!scopedRows().length;box.innerHTML='<p><b>'+esc(title)+'</b></p>'+summary.map(x=>'<p><small>'+esc(x.name)+' · '+x.pages+' Seite(n) · '+esc(x.months.map(monthLabel).join(', '))+(x.duplicate?' · bereits vorhanden':'')+(x.originalOnDevice?' · Original auf Ihrem Gerät':'')+'</small></p>').join('');
+  if(j.server){j.server.imported=true;await jobSave(j);await serverPost('close',j);}await jobClear(j.owner);tabUploadFiles.delete(j.id);j.status='done';const counts=jobCounts(j);j.detail=title+'. '+(activePlan===2
   ?counts.total+' Seite(n) verarbeitet.'+(sortReview?' '+sortReview+' mit unklarer Belegart oder ohne eindeutiges Belegdatum.':' Alle Seiten nach Belegdatum sortiert.')
   :counts.recognized+' von '+counts.total+' Seiten erkannt, '+counts.failed+' zur Prüfung. '+(work.autoDraftCount||0)+' offene Buchung(en) automatisch erstellt. Keine automatische Freigabe.')+localNotice;
   msg(j.detail,counts.failed>0||sortReview>0||!!localNotice);
