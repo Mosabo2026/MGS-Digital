@@ -3365,7 +3365,14 @@ function choosePlan(n){if(document.body.classList.contains('demo-public')){windo
 let config,work,editing=null,activeDoc=null,selected='',currentPeriod='',view='plans',report=null;
 const scopedRows=()=>work?work.rows.filter(r=>r.fields[6]===mode&&(!monthOfDate(r.fields[5])||monthOfDate(r.fields[5])===currentPeriod)):[];
 const client=()=>config.clients.find(c=>c.id===selected); const base=()=>`/api/${encodeURIComponent(selected)}/${currentPeriod}`;
-function msg(s='',error=false){$('status').textContent=s;$('status').className=error?'error':'';}
+let statusTimer;
+function msg(s='',error=false,duration=0){
+ clearTimeout(statusTimer);
+ const status=$('status');
+ status.textContent=s;
+ status.className=error?'error':'';
+ if(s&&duration>0)statusTimer=setTimeout(()=>{if(status.textContent===s)msg();},duration);
+}
 async function api(url,options={}){const action=/^\/api\/[^/]+\/[^/?]+\/([^?]+)/.exec(url)?.[1];if(activePlan<3&&action&&!['report','sample-doc','add-documents','delete-document','sort-date','correct-ocr','read-bookings','count-scan-export'].includes(action))throw Error('Diese Funktion ist in der Demo erst ab MGS DATEV verfügbar.');if(activePlan===1&&action&&!['report','count-scan-export'].includes(action))throw Error('Diese Funktion ist in der Demo erst ab MGS Sortieren verfügbar.');const r=await archiveFetch(url,options);if(!r.ok){let detail;try{detail=(await r.json()).detail}catch{}throw Error(typeof detail==='string'?detail:`Fehler ${r.status}`)}return r;}
 const json=(body,method='POST')=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const connectedArchives = new Map();
@@ -4286,21 +4293,22 @@ const jobCreate=(j,files)=>jobStore(j.owner,'readwrite',s=>{
 const jobClear=owner=>jobStore(owner,'readwrite',s=>s.clear());
 function jobCounts(j){const done=j.entries.reduce((n,e)=>n+e.pages.length,0),failed=j.entries.reduce((n,e)=>n+e.pages.filter(p=>unresolvedArchiveOcr(p)).length,0);return {done,failed,total:j.entries.reduce((n,e)=>n+e.count,0)};}
 function paintJob(j,detail=''){
+ if(j?.status==='done')j=null;
  currentJob=j;updateScanControls();jobPanel.hidden=!j||document.body.classList.contains('demo-public');if(!j)return;
  const needsOriginals=j.tabFilesOnly&&!tabUploadFiles.has(j.id)&&!j.server?.imported;
  const c=jobCounts(j),remote=j.server?.state,base=j.server?.baseDone||0;
  const done=Math.max(c.done,base+(remote?.next||0)),total=c.total;
  const running=remote&&['queued','running'].includes(remote.status),stale=running&&Date.now()-Date.parse(remote.updated)>300000;
- $('mgsJobState').textContent=jobRunning?(jobPause?'Pause angefordert':'Upload / Übernahme läuft'):j.status==='done'?'Abgeschlossen':j.server?.imported?'Archiviert · Azure-Aufräumen':remote?.status==='done'?'Azure fertig · Übernahme bereit':running?'Azure arbeitet im Hintergrund':remote?.status==='uploading'?'Upload fortsetzen':'Fortsetzung erforderlich';
+ $('mgsJobState').textContent=jobRunning?(jobPause?'Pause angefordert':'Upload / Übernahme läuft'):j.server?.imported?'Archiviert · Azure-Aufräumen':remote?.status==='done'?'Azure fertig · Übernahme bereit':running?'Azure arbeitet im Hintergrund':remote?.status==='uploading'?'Upload fortsetzen':'Fortsetzung erforderlich';
  if(needsOriginals)$('mgsJobState').textContent='Originaldatei erneut auswählen';
  $('mgsJobInfo').textContent=done+' von '+total+' Seiten ausgelesen · '+(config?.clients.find(c=>c.id===j.client)?.name||j.client)+' · '+monthLabel(j.period)+' · '+(j.scope==='1000'?'Kasse':'Bank');
  $('mgsJobProgress').max=Math.max(1,total);$('mgsJobProgress').value=done;
- $('mgsJobDetail').textContent=(detail||(j.status==='done'?j.detail:remote?.detail)||j.detail||'Zwischenstand gespeichert.');
+ $('mgsJobDetail').textContent=detail||remote?.detail||j.detail||'Zwischenstand gespeichert.';
  $('mgsJobResume').textContent=remote?.status==='done'||j.server?.imported?'Ergebnisse übernehmen / abschließen':stale?'Azure-Auftrag erneut anstoßen':'Verarbeitung fortsetzen';
  if(needsOriginals)$('mgsJobDetail').textContent='Für diesen Auftrag muss dieselbe Originaldatei im ursprünglichen Mandanten, Monat und Bereich erneut ausgewählt werden.';
- $('mgsJobResume').hidden=needsOriginals||jobRunning||j.status==='done'||(running&&!stale);$('mgsJobResume').disabled=processing||activePlan<2;
+ $('mgsJobResume').hidden=needsOriginals||jobRunning||(running&&!stale);$('mgsJobResume').disabled=processing||activePlan<2;
  $('mgsJobPause').hidden=!jobRunning;$('mgsJobPause').disabled=jobPause;
- $('mgsJobDiscard').hidden=jobRunning||j.status==='done'||running||j.server?.imported;$('mgsJobDiscard').disabled=processing;
+ $('mgsJobDiscard').hidden=jobRunning||running||j.server?.imported;$('mgsJobDiscard').disabled=processing;
 }
 let jobPolling=false;
 async function restoreJob(){
@@ -4318,7 +4326,7 @@ async function restoreJob(){
    }
   }
   if(mgsAccount?.oid!==owner||jobRunning)return;
-  if(!job){if(currentJob?.status!=='done'||currentJob?.owner!==owner)paintJob(null);return;}
+  if(!job){paintJob(null);return;}
   paintJob(job,job.server?'':'Lokaler Auftrag gefunden. Verarbeitung fortsetzen, um offene Seiten an Azure zu übertragen.');
   const ready=job.server?.imported||job.server?.state?.status==='done';
   const sameWorkspace=selected===job.client&&currentPeriod===job.period&&mode===job.scope;
@@ -4447,13 +4455,13 @@ async function runJob(j,files){
   $('uploadForm').reset();cropSelection=null;invalidateScan();setScanStep(3);const summary=work.importSummary||[],count=summary.filter(x=>!x.duplicate).length,dupes=summary.length-count;
   const fromDevice=summary.filter(item=>item.originalOnDevice).length;
  if(fromDevice)localNotice+=' '+fromDevice+' Originaldatei(en) passen nicht ins lokale Archiv und bleiben auf Ihrem Gerät. Erkannte Daten sind gespeichert.';
- const title=(files.length||j.entries.length)+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent=title+'. Belege in den jeweiligen Monaten prüfen.'+localNotice;
+ const title=(files.length||j.entries.length)+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent='';
   const box=$('batchImportSummary');box.hidden=false;$('bookingNextSteps').hidden=activePlan<3||!scopedRows().length;box.innerHTML='<p><b>'+esc(title)+'</b></p>'+summary.map(x=>'<p><small>'+esc(x.name)+' · '+x.pages+' Seite(n) · '+esc(x.months.map(monthLabel).join(', '))+(x.duplicate?' · bereits vorhanden':'')+(x.originalOnDevice?' · Original auf Ihrem Gerät':'')+'</small></p>').join('');
   if(j.server){j.server.imported=true;await jobSave(j);await serverPost('close',j);}await jobClear(j.owner);tabUploadFiles.delete(j.id);j.status='done';const counts=jobCounts(j);j.detail=title+'. '+(activePlan===2
   ?counts.total+' Seite(n) verarbeitet.'+(sortReview?' '+sortReview+' mit unklarer Belegart oder ohne eindeutiges Belegdatum.':' Alle Seiten nach Belegdatum sortiert.')
   :counts.total+' Seiten verarbeitet. '+(work.autoDraftCount||0)+' offene Buchung(en) erstellt.'+
    ($('bookingsMissingRows').children.length?' '+$('bookingsMissingRows').children.length+' Beleg(e) zur Prüfung unter Buchungen.':''))+localNotice;
-  msg(j.detail,counts.failed>0||sortReview>0||!!localNotice);
+  msg(j.detail,counts.failed>0||sortReview>0||!!localNotice,8000);
  }catch(e){j.status='pending';j.manualResume=true;j.detail=(jobPause?'Pausiert: ':'Unterbrochen: ')+jobErrorText(e,'OCR-Auftrag konnte nicht fortgesetzt werden.');try{await jobSave(j);}catch(saveError){j.detail+=' · Speicherung fehlgeschlagen: '+saveError.message;}msg(j.detail,true);$('ocrProgress').textContent=j.detail;}
  finally{processing=false;jobRunning=false;jobPause=false;if(work)renderRows();locked.forEach(id=>$(id).disabled=false);updateCropStatus();updateScanControls();paintJob(j);try{await mgsRefresh();paintReceiptQuota();}catch{}}
 }
