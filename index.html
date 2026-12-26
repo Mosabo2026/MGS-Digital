@@ -761,12 +761,11 @@ if(action==='invoice-allocation'){
  const lines=body.allocation.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
  const listed=lines.map(parseInvoiceAllocation);
  if(!listed.length||listed.some(part=>!part))return fail('Eine Zeile pro Teilbetrag im Format Konto = Betrag eingeben.');
- if(!invoiceAllocationMatches(listed,invoice.amount)){
-  return fail('Teilbeträge ergeben '+fmt(listed.reduce((sum,part)=>sum+part.value,0))+' €; erwartet '+fmt(invoice.amount)+' €.');
- }
  const sums=new Map();
  for(const {account,value} of listed)sums.set(account,(sums.get(account)||0)+value);
  const parts=[...sums].filter(([,value])=>value).map(([account,value])=>({account,value}));
+ if(!parts.length)return fail('Bitte mindestens einen Teilbetrag mit Buchungswirkung eingeben.');
+ const balanced=invoiceAllocationMatches(parts,invoice.amount);
  const date=cashInvoiceBookingDate(invoice),amount='-'+formatRegisterMoney(invoice.amount);
  const comment=[invoice.merchant,invoice.number].filter(Boolean).join(' ');
  const sample={key:invoice.page+':azure-cash',page:invoice.page,invoiceRecognition:true,
@@ -777,14 +776,16 @@ if(action==='invoice-allocation'){
  const replaceable=row=>!row.confirmed&&row.sourceKey===doc.id+':'+sample.key&&row.fields[2]==='1792'&&
   row.fields[5]===date&&row.fields[1]===amount&&row.fields[10]===comment;
  if(linked.some(row=>!replaceable(row))||linked.length>1)return fail('Für diese Rechnung bestehen bereits Buchungen. Bitte in der Buchungsliste prüfen.');
- const remove=new Set(linked.map(row=>row.id));
+ const remove=new Set(balanced?linked.map(row=>row.id):[]);
  doc.invoiceAllocations={...doc.invoiceAllocations,[invoice.headPage]:{number:invoice.number,amount:invoice.amount,parts}};
  w.rows=w.rows.filter(row=>!remove.has(row.id));
  const remaining=all.filter(row=>!remove.has(row.id));
  const added=createRecognizedDrafts(w,[doc],'1000',c,config.general,period,remaining,
-  proposal=>proposal.markedSplit&&proposal.page===invoice.page);
- if(added!==parts.length)return fail('Aufteilung konnte nicht vollständig übernommen werden.');
- log('Kontierungsaufteilung übernommen',{docId:doc.id,page:invoice.headPage,parts:added,replaced:remove.size});
+  proposal=>proposal.invoiceRecognition&&proposal.page===invoice.page);
+ const expected=balanced?parts.length:linked.length?0:1;
+ if(added!==expected)return fail('Kontierung konnte nicht vollständig übernommen werden.');
+ log(balanced?'Kontierungsaufteilung übernommen':'Rechnungsbetrag vorläufig auf 1792 erfasst',
+  {docId:doc.id,page:invoice.headPage,parts:added,replaced:remove.size});
  return response(saveMonth(ctx,id,period,w,remove));
 }
 if(action==='add-proposals'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');const visible=new Set(visibleDocPages(d,period).map(p=>p.page));const candidates=proposeDocument(d,body.scope,c,config.general).filter(q=>visible.has(q.page)||monthOfDate(q.date)===period);const allRows=[...ctx.buckets.values()].flatMap(b=>b.rows);let n=Math.max(0,...allRows.map(r=>Number(r.fields[0])||0)),added=0;for(const q of candidates.filter(q=>body.keys.includes(q.key))){const sourceKey=d.id+':'+q.key;if(body.scope==='1000'&&duplicateInvoicePayment(q,[...allRows,...w.rows]))continue;if([...allRows,...w.rows].some(r=>matchRecognizedBooking(r,d,q,body.scope)))continue;const f=syncAbr([String(++n),q.amount,q.account,'0',q.beleg,q.date,body.scope,'0','0','',q.comment,'','','','']);w.rows.push({id:uid(),fields:f,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey,confirmed:false});added++;}log('OCR-Buchungsvorschläge hinzugefügt',{count:added});return save()}
@@ -1846,7 +1847,7 @@ function recognizedInvoices(doc) {
   const currencies=unique(group.map(p=>p.currency));
   const stored=doc.invoiceAllocations?.[head.page];
   const manual=stored&&stored.number===number&&stored.amount===amount&&Array.isArray(stored.parts)&&
-   invoiceAllocationMatches(stored.parts,amount)?stored.parts:null;
+   stored.parts.length?stored.parts:null;
   const scanned=[...new Map(group.flatMap(p=>p.splits).map(part=>[part.account+':'+part.value,part])).values()];
   const splits=manual||scanned;
   return [{number,pages:group.map(p=>p.page),headPage:head.page,page:amountPage,
@@ -1882,10 +1883,12 @@ function invoiceBookingProposals(invoices,client,general) {
     account:part.account,note:paymentNote+basis+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
     autoDraft:true,invoiceRecognition:true,markedSplit:true}));
   }
-  if(needsInvoiceAllocation(invoice))return [];
+  const unresolvedAllocation=needsInvoiceAllocation(invoice);
   return [{key:invoice.page+':azure-cash',page:invoice.page,line:invoice.cash?'Rechnungsbetrag und Barzahlungsvermerk gelesen':'Rechnungsbetrag gelesen · Bereich Kasse',
    amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
-   account,note:paymentNote+basis+note,autoDraft:true,invoiceRecognition:true}];
+   account:unresolvedAllocation?'1792':account,
+   note:paymentNote+basis+(unresolvedAllocation?'Kontierungsaufteilung weicht ab oder ist unvollständig. Gesamtbetrag vorläufig auf 1792.':note),
+   autoDraft:true,invoiceRecognition:true}];
  });
 }
 
@@ -2919,7 +2922,7 @@ function invoiceSummary(doc){
   const payment=i.paymentConflict?'Zahlungsart oder Betrag prüfen':i.paymentDate?'Bar am '+i.paymentDate:mode==='1000'&&cashInvoiceBookingDate(i)?'Kasse · Buchung am '+cashInvoiceBookingDate(i):i.paidNote?'Bezahlt · Zahlungsweg offen':'Zahlungsweg offen';
   const allocation=mode==='1000'&&activePlan===3?`<td><details><summary>${needsInvoiceAllocation(i)?'Aufteilung prüfen':'Aufteilung öffnen'}</summary>
    <label>Konto = Betrag je Zeile<textarea aria-label="Kontierung Rechnung ${esc(i.number)}" data-allocation-input="${i.headPage}">${esc(i.splits.map(part=>part.account+' = '+(part.value<0?'-':'')+formatRegisterMoney(Math.abs(part.value))).join('\n'))}</textarea></label>
-   <small>Ersetzt einen offenen 1792-Vorschlag für diese Rechnung.</small><br><button type="button" data-invoice-allocation="${i.headPage}">Aufteilung übernehmen</button></details></td>`:'';
+   <small>Bei einer Abweichung wird der gesamte Rechnungsbetrag vorläufig auf 1792 gebucht.</small><br><button type="button" data-invoice-allocation="${i.headPage}">Aufteilung übernehmen</button></details></td>`:'';
   return `<tr><td>${esc(i.merchant||'Aussteller offen')}${i.number?' · '+esc(i.number):''}</td><td>${esc(i.pages.join(', '))}</td><td>${esc(date)}</td><td>${esc(amount)}</td><td>${esc(payment)}</td>${allocation}</tr>`;
  }).join('')}</tbody></table></div>`;
 }
@@ -3287,7 +3290,9 @@ async function takeInvoiceAllocation(button){
   try{
    await applyWork(await api(base()+'/invoice-allocation',json({scope:mode,docId,page,allocation,revision:work.revision})));
    showDoc(docId);
-   msg('Kontierungsaufteilung als offene Buchungen übernommen.');
+   const invoice=recognizedInvoices(activeDoc).find(i=>i.headPage===page);
+   msg(invoice&&needsInvoiceAllocation(invoice)?'Gesamtbetrag vorläufig auf 1792 erfasst.':
+    'Kontierungsaufteilung als offene Buchungen übernommen.');
   }finally{processing=false;button.disabled=false;if(work)renderRows();}
  });
 }
