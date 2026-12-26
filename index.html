@@ -1003,7 +1003,7 @@ function parseZ1(lines){
  if(!salesMatch)issues.push('STEUER1 VK und STEUER2 VK stimmen nicht mit dem Bruttoumsatz überein');
  if(!paymentsMatch)issues.push('Zahlungsarten nicht vollständig mit dem Bruttoumsatz abgeglichen');
  if(taxConflict)issues.push('Steuerbeträge passen nicht zu den Bruttoumsätzen');
- if(other?.value)issues.push('SCHECK '+formatRegisterMoney(other.value)+' € gesondert prüfen');
+ if(other?.value&&!paymentsMatch)issues.push('Scheckbetrag nicht vollständig abgeglichen');
  return {z:header.value,strongReference:header.strong,date,businessDate,t1,t2,gross,bar,credit,other,tax1,tax2,has1,has2,issues,
   balanced:salesMatch&&paymentsMatch&&!taxConflict};
 }
@@ -1924,11 +1924,11 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
    if(disagreement||primary?.page!==p.page)continue;
   }
   const previous=signature?seenRegisters.get(signature):null;
-  for(const [kind,v,comment,negative] of [['7',reg.t2,'Umsatz Erlöse 7%',false],['19',reg.t1,'Umsatz Erlöse 19%',false],['ec',reg.credit,'EC Zahlung',true]]){
+  for(const [kind,v,comment,negative] of [['7',reg.t2,'Umsatz Erlöse 7%',false],['19',reg.t1,'Umsatz Erlöse 19%',false],['ec',reg.credit,'EC Zahlung',true],['scheck',reg.other,'Scheck',true]]){
    if(!v||v.value===0)continue;
    if(previous?.has(kind)){if(previous.get(kind).value!==v.value)previous.get(kind).proposal.note+=' Widersprüchlicher Wiederholungsbericht auf Seite '+p.page+' – prüfen.';continue;}
    const amount=(negative?'-':'')+formatRegisterMoney(v.value);
-   const q={key:`${p.page}:z1-${kind}`,page:p.page,line:v.line,amount,comment,date:reg.date,beleg:reg.z,account:ruleFor(comment,'Kasse',client,general,amount)||({'7':'8300','19':'8400',ec:'1361'})[kind],
+   const q={key:`${p.page}:z1-${kind}`,page:p.page,line:v.line,amount,comment,date:reg.date,beleg:reg.z,account:ruleFor(comment,'Kasse',client,general,amount)||({'7':'8300','19':'8400',ec:'1361',scheck:'1361'})[kind],
     note,autoDraft:!!signature,registerRecognition:true,fiscalRecognition:!!reg.fiscal};result.push(q);
    if(signature){if(!seenRegisters.has(signature))seenRegisters.set(signature,new Map());seenRegisters.get(signature).set(kind,{value:v.value,proposal:q});}
   }
