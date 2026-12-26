@@ -2762,11 +2762,13 @@ function registerSummary(doc){
  const pages=[...reports.values()];
  if(!pages.length)return '';
  const euro=amount=>amount?formatRegisterMoney(amount.value)+' €':'–';
- return `<div class="tablewrap"><table><thead><tr><th>Z-Abschluss</th><th>Brutto</th><th>Erlöse 7 %</th><th>Erlöse 19 %</th><th>Bar</th><th>Karte</th><th>Scheck</th>${activePlan===3?'<th>Buchungen</th>':''}</tr></thead><tbody>${
+ return `<div class="tablewrap"><table><thead><tr><th>Z-Abschluss</th><th>Erlöse 7 %</th><th>Erlöse 19 %</th><th>Karte + Scheck (1361)</th>${activePlan===3?'<th>Buchungen</th>':''}</tr></thead><tbody>${
   pages.map(({page,reg})=>{
    const label=[reg?.date,reg?.z].filter(Boolean).join(' · ')||'Noch nicht vollständig erkannt';
    const ready=registerComplete(reg)&&(!reg.pos||eligible.has(page));
-   return `<tr><td>${esc(label)}<br><small>Seite ${page}</small></td><td>${euro(reg?.gross)}</td><td>${euro(reg?.t2)}</td><td>${euro(reg?.t1)}</td><td>${euro(reg?.bar)}</td><td>${euro(reg?.credit)}</td><td>${reg?.other?.value?euro(reg.other)+' · Kontierung offen':'–'}</td>${activePlan===3?`<td>${ready?`<button type="button" data-read-register="${page}">Übernehmen</button>`:'Abgleich offen'}</td>`:''}</tr>`;
+   const cardAndCheck=reg?.credit||reg?.other
+    ?{value:(reg.credit?.value??0)+(reg.other?.value??0)}:null;
+   return `<tr><td>${esc(label)}<br><small>Seite ${page}</small></td><td>${euro(reg?.t2)}</td><td>${euro(reg?.t1)}</td><td>${euro(cardAndCheck)}</td>${activePlan===3?`<td>${ready?`<button type="button" data-read-register="${page}">Übernehmen</button>`:'Abgleich offen'}</td>`:''}</tr>`;
   }).join('')
  }</tbody></table></div>`;
 }
