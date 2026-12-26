@@ -494,8 +494,7 @@ function report(w,period,scope,allRows=w.rows){let errors=[],warnings=[...w.warn
    invoice.amount===null?'Gesamtbetrag':'',
    !invoice.merchant?'Firma oder Aussteller':'',
    scope==='1000'&&invoice.paymentConflict?'Zahlungsart oder Barzahlungsbetrag':'',
-   scope==='1000'&&!invoice.paymentConflict&&!invoice.cash?'Zahlungsweg':'',
-   scope==='1000'&&invoice.cash&&!invoice.paymentDate?'Barzahlungsdatum':''
+   scope==='1000'&&!invoice.paymentConflict&&!cashInvoiceBookingDate(invoice)?'Buchungsdatum':''
   ].filter(Boolean);
   if(missing.length)warnings.push(d.name+': '+missing.join(' und ')+' auf Seite '+pages.map(p=>p.page).join(', ')+' prüfen.');
  }
@@ -1799,29 +1798,35 @@ function recognizedInvoices(doc) {
    cash:group.some(p=>p.hasCash),paidNote:group.some(p=>p.paidNote),
    receipt:group.length===1&&head.isReceipt&&!head.invoiceWords,
    amountConflict:group.some(p=>p.amountConflict)||totals.length>1,
-   paymentConflict:group.some(p=>p.paymentConflict),
+   paymentConflict:group.some(p=>p.paymentConflict)||paymentDates.length>1,
    paymentDate:paymentDates.length===1?paymentDates[0]:
     !paymentDates.length&&group.length===1&&head.isReceipt&&!head.invoiceWords&&head.hasCash?date:''}];
  });
 }
+function cashInvoiceBookingDate(invoice){
+ return invoice.paymentConflict?'':invoice.paymentDate||invoice.date;
+}
 function invoiceBookingProposals(invoices,client,general) {
  return invoices.flatMap(invoice=>{
-  if(!invoice.cash||invoice.paymentConflict||!invoice.paymentDate||invoice.currency!=='EUR'||invoice.amount===null||
+  const date=cashInvoiceBookingDate(invoice);
+  if(!date||invoice.currency!=='EUR'||invoice.amount===null||
     invoice.amount<=0||!invoice.merchant||!invoice.number&&!invoice.receipt)return [];
   const amount='-'+formatRegisterMoney(invoice.amount),comment=[invoice.merchant,invoice.number].filter(Boolean).join(' ');
   const ruleAccount=ruleFor(invoice.merchant,'Kasse',client,general,amount);
   const {account,note}=receiptAccount(invoice,ruleAccount,[...client.rules,...general]);
+  const basis=invoice.paymentDate?'':'Kassenerfassung · Rechnungsdatum als Buchungsdatum. ';
+  const paymentNote=invoice.cash?'':'Barzahlung aus Auswahl Kasse übernommen. ';
   if(invoice.splits?.length&&invoice.splits.reduce((sum,part)=>sum+part.value,0)===invoice.amount){
    return invoice.splits.map((part,index)=>({key:invoice.page+':invoice-split-'+index,page:invoice.page,
     line:'Bestätigter Kontierungsvermerk mit Teilbetrag',amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),
-    invoiceTotal:amount,comment,date:invoice.paymentDate,beleg:invoice.number,invoiceNumber:invoice.number,
-    account:part.account,note:'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
+    invoiceTotal:amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
+    account:part.account,note:paymentNote+basis+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
     autoDraft:true,invoiceRecognition:true,markedSplit:true}));
   }
-  return [{key:invoice.page+':azure-cash',page:invoice.page,line:'Rechnungsbetrag und Barzahlungsvermerk gelesen',
-   amount,comment,date:invoice.paymentDate,beleg:invoice.number,invoiceNumber:invoice.number,
+  return [{key:invoice.page+':azure-cash',page:invoice.page,line:invoice.cash?'Rechnungsbetrag und Barzahlungsvermerk gelesen':'Rechnungsbetrag gelesen · Bereich Kasse',
+   amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
    account:invoice.splits?.length?'1792':account,
-   note:invoice.splits?.length?'Teilbeträge stimmen nicht mit dem Rechnungsbetrag überein. Aufteilung prüfen.':note,
+   note:paymentNote+basis+(invoice.splits?.length?'Teilbeträge stimmen nicht mit dem Rechnungsbetrag überein. Aufteilung prüfen.':note),
    autoDraft:!invoice.splits?.length,invoiceRecognition:true}];
  });
 }
@@ -2814,7 +2819,7 @@ function renderInvoicePaymentReview(){
   if((doc.scope||'1000')!==mode)return [];
   const visible=new Set(visibleDocPages(doc,currentPeriod).map(p=>p.page));
   return recognizedInvoices(doc).filter(invoice=>invoice.pages.some(page=>visible.has(page))&&
-   (invoice.paymentConflict||!invoice.cash||!invoice.paymentDate)&&
+   !cashInvoiceBookingDate(invoice)&&
    !work.rows.some(row=>row.fields[6]===mode&&(
     row.sourceKey===doc.id+':'+invoice.page+':azure-cash'||
     invoice.number&&row.fields[4]===invoice.number&&invoice.merchant&&row.fields[10]?.startsWith(invoice.merchant)
@@ -2825,7 +2830,7 @@ function renderInvoicePaymentReview(){
   const label=[invoice.merchant,invoice.number].filter(Boolean).join(' · ')||doc.name;
   const amount=invoice.amount!==null&&invoice.currency==='EUR'?' · '+formatRegisterMoney(invoice.amount)+' €':'';
   const date=invoice.date?' · '+invoice.date:'';
-  const reason=invoice.paymentConflict?'Zahlungsart oder Betrag prüfen':invoice.cash?'Barzahlungsdatum offen':'Zahlungsweg offen';
+  const reason=invoice.paymentConflict?'Zahlungsart oder Betrag prüfen':'Buchungsdatum offen';
   return `<div class="row"><span>${esc(label+date+amount)}<br><small>${reason} · Seite ${esc(invoice.pages.join(', '))}</small></span><button type="button" data-go="documents" data-doc="${esc(doc.id)}">Belegtext prüfen</button></div>`;
  }).join('');
 }
@@ -2853,7 +2858,7 @@ function invoiceSummary(doc){
  return `<div class="tablewrap"><table><thead><tr><th>Rechnung</th><th>Seiten</th><th>Datum</th><th>Brutto</th><th>Zahlung</th></tr></thead><tbody>${invoices.map(i=>{
   const amount=i.amount===null?'Offen':formatRegisterMoney(i.amount)+(i.currency==='EUR'?' €':i.currency?' '+i.currency:' · Währung offen');
   const date=i.date||'Offen';
-  const payment=i.paymentConflict?'Zahlungsart oder Betrag prüfen':i.paymentDate?'Bar am '+i.paymentDate:i.cash?'Barvermerk, Zahlungsdatum offen':i.paidNote?'Bezahlt · Zahlungsweg offen':'Zahlungsweg offen';
+  const payment=i.paymentConflict?'Zahlungsart oder Betrag prüfen':i.paymentDate?'Bar am '+i.paymentDate:mode==='1000'&&cashInvoiceBookingDate(i)?'Kasse · Buchung am '+cashInvoiceBookingDate(i):i.paidNote?'Bezahlt · Zahlungsweg offen':'Zahlungsweg offen';
   return `<tr><td>${esc(i.merchant||'Aussteller offen')}${i.number?' · '+esc(i.number):''}</td><td>${esc(i.pages.join(', '))}</td><td>${esc(date)}</td><td>${esc(amount)}</td><td>${esc(payment)}</td></tr>`;
  }).join('')}</tbody></table></div>`;
 }
