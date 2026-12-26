@@ -162,22 +162,15 @@ body.demo-public #mgsJobPanel{display:none!important} #mgsJobPanel[hidden]{displ
 <p class="legal-inline" role="note">Microsoft Azure · Belegsprache und Belegart werden automatisch ermittelt. Jede PDF-Seite wird einzeln analysiert. Unklare Angaben bitte am Original prüfen.</p><button id="readFiles" class="primary" disabled>2. Geprüfte Scans einlesen</button></form><p id="ocrProgress" role="status" aria-live="polite"></p><p><small>PDF.js wird bei Bedarf über ein öffentliches CDN geladen. Die Belegerkennung übermittelt Seitenbilder an Microsoft Azure (Internet nötig). Nur anonymisierte Testbelege verwenden. Bis 200 MiB und 500 Seiten je Datei. Keine direkte Steuerung eines Hardware-Scanners.</small></p><div class="row"><button id="sampleDoc">Musterbeleg hinzufügen</button><button id="clearScope">Leeren Teststapel starten</button></div></article>
 <article id="sortPanel"><h2>3. Belege nach Belegdatum sortieren</h2><p>Älteste Belege zuerst. Maßgeblich ist das Datum auf dem Originalbeleg (bei Rechnungen das Rechnungsdatum). Ausnahme Kasse: Z-Abschlüsse 00:00–05:59 Uhr werden dem Geschäftstag des Vortags zugeordnet. Ein ausdrücklich angegebener Geschäftstag bleibt unverändert. Nur Seiten mit Belegdatum im ausgewählten Monat. Seiten ohne eindeutiges Datum bleiben zur Klärung im Erfassungsmonat sichtbar. Die Originaldateien und Buchungen bleiben unverändert.</p><div id="sortFilters" class="scan-sort"></div><p id="sortDateSummary" role="status"></p><div id="sortPages"></div></article>
 <div class="split"><article><h2>Belegarchiv</h2><section id="onlineArchivePanel" hidden><p id="onlineArchiveState" role="status"></p><div class="row"><button id="enableOnlineArchive" type="button">Online-Archiv aktivieren</button><button id="refreshOnlineArchive" type="button">Archiv aktualisieren</button></div></section><div id="batchImportSummary" role="status" hidden></div><div class="row plan-min-three" id="bookingNextSteps" hidden><button type="button" data-go="bookings">Buchungen prüfen</button><button type="button" data-go="check">Prüfung &amp; Export</button></div><div class="row"><button type="button" class="primary" id="saveAllReceipts" disabled>Alle Belege als PDF speichern</button><button type="button" id="downloadExcel" disabled>Excel-Übersicht speichern</button></div><p><small>Gewählter Mandant, Monat und Kasse/Bank · nach Belegdatum sortiert.</small></p><div id="batchPdfStatus" role="status"></div><div class="row"><a id="batchPdfLink" hidden>Gesamt-PDF öffnen / speichern</a><button type="button" id="batchPdfShare" hidden>PDF teilen / speichern</button></div><p id="archiveDeleteStatus" role="status" aria-live="polite" hidden></p><div id="documentList"></div></article><article><h2>Erkannter Text</h2><div id="docText" class="docText">Wählen Sie einen Beleg.</div></article></div></section>
-<section id="bookings" class="view" hidden><article><div class="row"><div><h2>Buchungsliste</h2></div><div class="row"><button id="newRow" type="button">+ Buchung</button><button type="button" class="primary" data-go="check">Prüfung &amp; Export</button></div></div><details id="invoicePaymentReview" hidden><summary id="invoicePaymentTitle">Einkäufe zur Klärung</summary><div id="invoicePaymentRows"></div></details><details><summary>CSV importieren</summary><form id="importForm"><label>Buchungsdatei (MMS / DATEV)<input id="bookingCsv" type="file" accept=".csv,text/csv" required></label><button type="submit">CSV einlesen</button></form><button id="sampleImport">Muster-TRANSFER laden</button><p><button id="approveImport">Unveränderte Importbuchungen gesammelt freigeben</button></p></details><div class="row filters"><label>Ansicht<select id="filter"><option value="">Alle im gewählten Bereich</option><option value="open">Offen</option></select></label><label>Reihenfolge<select id="bookingOrder"><option value="date">Datum aufsteigend</option><option value="original">Originalreihenfolge</option></select></label><span id="rowCount"></span></div><div class="review-toolbar"><button type="button" class="primary" id="approveAllRows" disabled>Alle als geprüft markieren</button><small id="reviewCount">Nur der gewählte Mandant, Zeitraum und Bereich (Kasse oder Bank).</small></div><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Betrag €</th><th>Konto</th><th>GGKto</th><th>Beleg</th><th>Abr</th><th>Kommentar</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
+<section id="bookings" class="view" hidden><article><div class="row"><div><h2>Buchungsliste</h2></div><div class="row"><button id="newRow" type="button">+ Buchung</button><button type="button" class="primary" data-go="check">Prüfung &amp; Export</button></div></div><details id="invoicePaymentReview" hidden><summary id="invoicePaymentTitle">Einkäufe zur Klärung</summary><div id="invoicePaymentRows"></div></details><div class="row"><button id="sampleImport" type="button">Muster-TRANSFER laden</button><span id="rowCount"></span></div><div class="review-toolbar"><button type="button" class="primary" id="approveAllRows" disabled>Alle als geprüft markieren</button><small id="reviewCount">Nur der gewählte Mandant, Zeitraum und Bereich (Kasse oder Bank).</small></div><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Betrag €</th><th>Konto</th><th>GGKto</th><th>Beleg</th><th>Abr</th><th>Kommentar</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
 <section id="rules" class="view" hidden><article><h2>Mandantenspezifische Regeln</h2><p id="ruleProfileStatus" role="status">Die aktiven Regeln gelten für den oben ausgewählten Mandanten.</p><details><summary>Private Kontierungsprofile importieren</summary><p>Profildatei auswählen und das passende Profil dem ausgewählten Mandanten zuweisen. Die Zuordnung wird in diesem Browser für Ihr Konto gespeichert.</p><label for="privateRulesFile">MGS-Profildatei</label><input id="privateRulesFile" type="file" accept=".json,application/json"><div class="row"><label for="privateRuleProfile">Profil<select id="privateRuleProfile" disabled><option value="">Profil wählen</option></select></label><button id="privateRulesApply" type="button" disabled>Dem ausgewählten Mandanten zuweisen</button></div></details><div id="clientRules"></div></article><article><h2>Allgemeine MGS-Regeln</h2><div id="generalRules"></div><div id="generalNotes"></div></article></section>
 <section id="check" class="view" hidden>
  <article>
-  <h2>CSV exportieren</h2>
-  <p id="exportSettingsSummary"></p>
+  <h2>DATEV-Export</h2>
+  <p>DATEV-CSV mit Stapelkopf · nach Buchungsdatum</p>
   <div id="report" aria-live="polite"></div>
-  <button type="button" id="export" class="primary">CSV herunterladen</button>
-  <details id="exportSettings">
-   <summary>Export-Einstellungen</summary>
-   <div class="row">
-    <label>CSV-Format<select id="csvFormat"><option value="mms">MMS 1.4 · 15 Spalten</option><option value="extf">EXTF mit Stapelkopf</option><option value="extf-columns">EXTF nur Feldüberschriften</option></select></label>
-    <label>Reihenfolge<select id="exportOrder"><option value="date">Datum aufsteigend</option><option value="original">Originalreihenfolge</option></select></label>
-   </div>
-   <p><small>MMS verwendet Windows-1252 und CRLF. EXTF folgt der ausgewählten Vorlage. Testdatei für den Importtest.</small></p>
-  </details>
+  <button type="button" id="export" class="primary">DATEV-CSV herunterladen</button>
+
  </article>
  <article><details id="balanceDetails">
   <summary>Bestandsabgleich</summary>
@@ -2876,7 +2869,7 @@ $('refreshOnlineArchive').onclick=()=>handle(async()=>{
  msg('Archiv aktualisiert.');
 });
 
-async function load(){selected=$('client').value;currentPeriod=$('period').value;applyExportProfile();work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!selected||!validMonth(currentPeriod))return;const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;applyExportProfile();show(view);render();await getReport();}
+async function load(){selected=$('client').value;currentPeriod=$('period').value;work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!selected||!validMonth(currentPeriod))return;const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;show(view);render();await getReport();}
 async function getReport(){if(!work)return;const url=base(),scope=mode;const r=await (await api(url+'/report?scope='+scope)).json();if(url!==base()||scope!==mode||!work)return;report=r;renderReport();}
 function show(v){if(document.body.classList.contains('demo-public')||!planAllowsView(v))v='plans';view=v;const ready=!!work&&validMonth(currentPeriod);const isPlans=v==='plans';$('headerSelectors').hidden=isPlans;$('monthGate').hidden=ready||isPlans;$('monthContext').hidden=!ready||isPlans;$('monthContext').textContent=ready?'Aktiver Monat: '+monthLabel(currentPeriod):'';document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!==v||(!ready&&v!=='plans'));document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('active',e.dataset.view===v));$('title').textContent=({plans:'Abos & Tarife',dashboard:'Übersicht',documents:'Scannen & Sortieren',bookings:'Buchungen',rules:'Kontierungsstamm',check:'Prüfung & Export',history:'Änderungsprotokoll'})[v];}
 function quotaRefundMessage(r){if(!r)return '';return (r.refunded?r.refunded+' Beleg(e) im ursprünglichen Upload-Monat freigegeben. ':'')+(r.unassigned?r.unassigned+' ältere Beleg(e) ohne eindeutige Kontingentzuordnung: Zähler unverändert.':'');}
@@ -3013,7 +3006,7 @@ $('privateRulesApply').onclick=()=>handle(async()=>{
  localStorage.setItem(key,JSON.stringify(bundle));
  loadPrivateRuleProfiles();config=await(await api('/api/config')).json();
  $('client').replaceChildren(...config.clients.map(customer=>new Option(customer.name,customer.id)));
- $('client').value=id;applyExportProfile();render();
+ $('client').value=id;render();
  $('ruleProfileStatus').textContent=profile.name+(remote?' ist im privaten Online-Archiv gespeichert.':' ist in diesem Browser gespeichert.');
 });
 
@@ -3044,13 +3037,8 @@ const table=rules=>`<div class="tablewrap"><table><thead><tr><th>Bezeichnung</th
 const haveReceipts=sortedScanPages(work.documents,mode).length>0;
 $('saveAllReceipts').disabled=!haveReceipts||batchPdfBusy;
 $('bookingNextSteps').hidden=activePlan<3||!scopedRows().length;
-$('downloadExcel').disabled=excelBusy||(!haveReceipts&&!scopedRows().length); $('documentList').innerHTML=work.documents.filter(d=>(d.scope||'1000')===mode).map(d=>`<div class="archive-card"><div class="archive-name">${esc(d.name)}<br><small>${visibleDocPages(d,currentPeriod).length} Seite(n) im Monat</small></div><div class="archive-actions"><button type="button" class="primary" data-original-doc="${esc(d.id)}">Ansehen</button><button type="button" data-doc="${esc(d.id)}">Belegtext</button><button type="button" data-save-doc="${esc(d.id)}">PDF speichern</button><button type="button" class="x-button" data-delete-doc="${esc(d.id)}" title="Beleg entfernen" aria-label="Beleg entfernen: ${esc(d.name)}">×</button></div></div>`).join('')||'<p>Noch keine Belege.</p>';renderRows();renderInvoicePaymentReview();for(const e of $('balanceForm').querySelectorAll('input')){const [account,key]=e.name.split('-');e.value=work.balances[account]?.[key]||'';e.closest('label').hidden=account!==mode;}$('changes').innerHTML=[...work.changes].reverse().map(c=>`<div class="log"><b>${esc(c.action)}</b> · ${esc(c.time)}<details><summary>Details</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details></div>`).join('')||'<p>Noch keine Änderungen.</p>';renderExportSettings();renderSort();}
-function renderRows(){let f=$('filter').value;let rows=orderedBookingRows(scopedRows().filter(r=>!f||(f==='open'?!r.confirmed:r.fields[6]===f)),$('bookingOrder').value);$('rowCount').textContent=rows.length+' Buchungen';const openCount=scopedRows().filter(r=>!r.confirmed).length;$('approveAllRows').hidden=!openCount;$('approveAllRows').disabled=!openCount||processing;$('approveAllRows').textContent='Alle als geprüft markieren ('+openCount+')';$('reviewCount').textContent=openCount+' offen · nur gewählter Mandant, Zeitraum und '+(mode==='1000'?'Kasse':'Bank')+'.';$('rows').innerHTML=rows.map(r=>{let x=r.fields;return `<tr>${[0,5,1,6,2,4,9,10].map(i=>`<td>${i===5&&!monthOfDate(x[5])?'<span class="warning">Datum klären</span><br>':''}${esc(x[i])}</td>`).join('')}<td><span class="pill ${r.confirmed?'ok':''}">${r.confirmed?'Geprüft':'Offen'}</span></td><td><button data-row="${r.id}">Öffnen</button> ${r.confirmed?'':`<button type="button" class="review-action" data-review-row="${esc(r.id)}">✓ Prüfen</button>`} <button type="button" class="x-button" data-delete-row="${esc(r.id)}" ${r.confirmed?'disabled title="Freigabe zuerst zurücksetzen"':'title="Buchung entfernen"'} aria-label="Buchung entfernen">×</button></td></tr>`}).join('')||'<tr><td colspan="10">Keine Buchungen vorhanden.</td></tr>';}
-function renderExportSettings(){
- const format=$('csvFormat').selectedOptions[0]?.textContent||'';
- const order=$('exportOrder').selectedOptions[0]?.textContent||'';
- $('exportSettingsSummary').textContent=format+' · '+order;
-}
+$('downloadExcel').disabled=excelBusy||(!haveReceipts&&!scopedRows().length); $('documentList').innerHTML=work.documents.filter(d=>(d.scope||'1000')===mode).map(d=>`<div class="archive-card"><div class="archive-name">${esc(d.name)}<br><small>${visibleDocPages(d,currentPeriod).length} Seite(n) im Monat</small></div><div class="archive-actions"><button type="button" class="primary" data-original-doc="${esc(d.id)}">Ansehen</button><button type="button" data-doc="${esc(d.id)}">Belegtext</button><button type="button" data-save-doc="${esc(d.id)}">PDF speichern</button><button type="button" class="x-button" data-delete-doc="${esc(d.id)}" title="Beleg entfernen" aria-label="Beleg entfernen: ${esc(d.name)}">×</button></div></div>`).join('')||'<p>Noch keine Belege.</p>';renderRows();renderInvoicePaymentReview();for(const e of $('balanceForm').querySelectorAll('input')){const [account,key]=e.name.split('-');e.value=work.balances[account]?.[key]||'';e.closest('label').hidden=account!==mode;}$('changes').innerHTML=[...work.changes].reverse().map(c=>`<div class="log"><b>${esc(c.action)}</b> · ${esc(c.time)}<details><summary>Details</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details></div>`).join('')||'<p>Noch keine Änderungen.</p>';renderSort();}
+function renderRows(){const rows=orderedBookingRows(scopedRows());$('rowCount').textContent=rows.length+' Buchungen';const openCount=scopedRows().filter(r=>!r.confirmed).length;$('approveAllRows').hidden=!openCount;$('approveAllRows').disabled=!openCount||processing;$('approveAllRows').textContent='Alle als geprüft markieren ('+openCount+')';$('reviewCount').textContent=openCount+' offen · nur gewählter Mandant, Zeitraum und '+(mode==='1000'?'Kasse':'Bank')+'.';$('rows').innerHTML=rows.map(r=>{let x=r.fields;return `<tr>${[0,5,1,6,2,4,9,10].map(i=>`<td>${i===5&&!monthOfDate(x[5])?'<span class="warning">Datum klären</span><br>':''}${esc(x[i])}</td>`).join('')}<td><span class="pill ${r.confirmed?'ok':''}">${r.confirmed?'Geprüft':'Offen'}</span></td><td><button data-row="${r.id}">Öffnen</button> ${r.confirmed?'':`<button type="button" class="review-action" data-review-row="${esc(r.id)}">✓ Prüfen</button>`} <button type="button" class="x-button" data-delete-row="${esc(r.id)}" ${r.confirmed?'disabled title="Freigabe zuerst zurücksetzen"':'title="Buchung entfernen"'} aria-label="Buchung entfernen">×</button></td></tr>`}).join('')||'<tr><td colspan="10">Keine Buchungen vorhanden.</td></tr>';}
 function groupedExportWarnings(warnings){
  const provisional=[],other=[];
  for(const text of warnings){
@@ -3067,7 +3055,7 @@ function renderReport(){
  const blocking=report.errors.filter(error=>!error.endsWith(': Noch nicht freigegeben.'));
  const warnings=groupedExportWarnings(report.warnings);
  $('export').disabled=!scopedRows().length||!!blocking.length||csvExportBusy;
- $('export').textContent=open?'Prüfen und CSV herunterladen':'CSV herunterladen';
+ $('export').textContent=open?'Prüfen und DATEV-CSV herunterladen':'DATEV-CSV herunterladen';
  $('balanceResults').innerHTML=Object.entries(report.balances).map(([account,balance])=>
   `<p>Konto ${esc(account)} · Bewegung ${esc(balance.movement)} €${balance.actual===null?'':' · Rechnerischer Endbestand '+esc(balance.actual)+' €'}${balance.difference===null?'':' · Differenz '+esc(balance.difference)+' €'+(balance.ok?' ✓':'')}</p>`).join('');
  $('report').innerHTML=`<p><b>${scopedRows().length} Buchungen</b> · ${open} offen · ${blocking.length} Fehler · ${warnings.length} Hinweise</p>`+
@@ -3206,32 +3194,6 @@ function openEditor(r=null,source=''){if(activePlan<3){show('plans');return;}edi
 function updateRules(){let scope=field(6).value==='1000'?'Kasse':field(6).value==='1200'?'Bank':'';const amount=Math.abs(Number(field(1).value.includes(',')?field(1).value.replace(/\./g,'').replace(',','.'):field(1).value));const rules=[...client().rules.map(r=>({...r,origin:'Mandant'})),...config.general.filter(r=>!client().rules.some(m=>m.label.toLowerCase()===r.label.toLowerCase())).map(r=>({...r,origin:'MGS'}))].filter(r=>(!r.scope||r.scope===scope)&&(!r.amount||Number(r.amount)===amount));$('ruleSelect').innerHTML='<option value="">Regel wählen …</option>'+rules.map(r=>`<option value="${esc(r.account)}">${esc(r.origin+' · '+r.label+' → '+r.account+(r.note?' · '+r.note:''))}</option>`).join('');}
 async function applyWork(response){work=await response.json();render();await getReport();}
 async function handle(fn){try{msg();await fn()}catch(e){msg(e.message,true)}}
-function decodeBookingCsv(bytes){
- try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
- catch{return new TextDecoder('windows-1252').decode(bytes);}
-}
-async function importBookings(event){
- event.preventDefault();
- const file=$('bookingCsv').files[0];
- if(!file||!work||processing||activePlan<3)return;
- if(file.size>4_000_000){msg('CSV-Datei ist größer als 4 MB.',true);return;}
- const button=event.target.querySelector('button'),url=base(),scope=mode,revision=work.revision;
- button.disabled=true;
- msg('CSV-Datei wird geprüft …');
- try{
-  const bytes=await file.arrayBuffer();
-  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  const fingerprint=Array.from(hash,byte=>byte.toString(16).padStart(2,'0')).join('');
-  if(url!==base()||scope!==mode||processing||revision!==work?.revision)throw Error('Arbeitsstand geändert. Bitte Datei erneut einlesen.');
-  const result=await api(url+'/import-csv',json({name:file.name,scope,revision,fingerprint,text:decodeBookingCsv(bytes)}));
-  if(url===base()&&scope===mode){
-   await applyWork(result);
-   msg(work.csvImported+' offene Buchungen importiert. '+(work.csvSkipped?work.csvSkipped+' bereits importiert. ':''));
-   event.target.reset();
-  }
- }catch(error){msg(error.message,true);}
- finally{button.disabled=false;}
-}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 let excelLoading;
 function loadExcel(){
@@ -3330,7 +3292,7 @@ $('downloadExcel').onclick=async()=>{
  try{
   const [Excel,checks]=await Promise.all([loadExcel(),activePlan===3?
    api(url+'/report?scope='+scope).then(response=>response.json()):Promise.resolve(null)]);
-  const workbook=makeExcelOverview(Excel,workspace,scope,period,activePlan===3,checks,$('bookingOrder').value);
+  const workbook=makeExcelOverview(Excel,workspace,scope,period,activePlan===3,checks,'date');
   const bytes=await workbook.xlsx.writeBuffer();
   if(work!==workspace||scope!==mode||url!==base())throw Error('Arbeitsbereich geändert. Bitte Excel-Übersicht erneut erstellen.');
   download(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
@@ -3345,7 +3307,7 @@ async function deleteArchiveDocument(button){
  if(!confirm(warning))return;
  const url=base(),scope=mode,revision=work.revision;
  processing=true;button.disabled=true;
- const locks=['client','period','modeCash','modeBank','readFiles','clearScope','resetDemo','newRow','sampleImport','approveImport','export'].map(id=>$(id)).filter(Boolean).map(e=>[e,e.disabled]);locks.forEach(([e])=>e.disabled=true);
+ const locks=['client','period','modeCash','modeBank','readFiles','clearScope','resetDemo','newRow','sampleImport','export'].map(id=>$(id)).filter(Boolean).map(e=>[e,e.disabled]);locks.forEach(([e])=>e.disabled=true);
  const notice=$('archiveDeleteStatus');notice.hidden=false;notice.className='';notice.textContent='Testbeleg wird gelöscht …';msg(notice.textContent);
  try{
   const response=await api(url+'/delete-document',json({docId:id,scope,revision,deleteWholeDocument:true,deleteLinkedRows:true}));
@@ -3362,18 +3324,17 @@ async function deleteArchiveDocument(button){
  finally{processing=false;button.disabled=false;locks.forEach(([e,was])=>e.disabled=was);if(work)renderRows();}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.selectPlan){choosePlan(Number(b.dataset.selectPlan));return;}if(b.dataset.view)show(b.dataset.view);if(b.dataset.go)show(b.dataset.go);if(b.dataset.saveDoc){openArchive(b.dataset.saveDoc,undefined,true);return;}if(b.dataset.originalDoc){openArchive(b.dataset.originalDoc);return;}if(b.dataset.doc)showDoc(b.dataset.doc);if(b.dataset.invoiceAllocation){takeInvoiceAllocation(b);return;}if(b.id==='closeDoc'){activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';}if(b.dataset.deleteDoc&&!processing){deleteArchiveDocument(b);return;}if(b.dataset.deleteRow&&!processing){const r=scopedRows().find(x=>x.id===b.dataset.deleteRow);if(r&&!r.confirmed&&confirm('Offene Buchung wirklich entfernen?'))handle(async()=>{await applyWork(await api(base()+'/row/'+r.id+'?revision='+work.revision,{method:'DELETE'}));if(activeDoc)showDoc(activeDoc.id);msg('Buchung entfernt.');});}if(b.dataset.row)openEditor(work.rows.find(r=>r.id===b.dataset.row));if(b.dataset.page)openEditor(null,`${activeDoc.name}, Seite ${b.dataset.page}`);if(b.dataset.correctOcr){const page=Number(b.dataset.correctOcr),id=activeDoc.id,value=document.querySelector(`[data-ocr-text="${page}"]`).value;handle(async()=>{await applyWork(await api(base()+'/correct-ocr',json({docId:id,scope:mode,revision:work.revision,page,text:value})));showDoc(id);msg('OCR-Text korrigiert und Vorschläge neu berechnet.');});}if(b.dataset.proposal)takeProposals([b.dataset.proposal]);if(b.id==='allProposals')takeProposals(monthProposals(activeDoc).map(q=>q.key));});
-function applyExportProfile(){if(!config?.clients)return;const c=client();if(!c)return;$('csvFormat').value=mode==='1000'?(c.csvFormat||'mms'):'mms';const order=mode==='1000'?(c.csvOrder||'original'):'date';$('bookingOrder').value=order;$('exportOrder').value=order;}
-function switchMode(value){if(value!==mode)invalidateScan();mode=value;applyExportProfile();activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';for(const [id,a] of [['modeCash','1000'],['modeBank','1200']]){$(id).classList.toggle('primary',mode===a);$(id).setAttribute('aria-pressed',String(mode===a));}if(work){render();handle(getReport);}}
+function switchMode(value){if(value!==mode)invalidateScan();mode=value;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';for(const [id,a] of [['modeCash','1000'],['modeBank','1200']]){$(id).classList.toggle('primary',mode===a);$(id).setAttribute('aria-pressed',String(mode===a));}if(work){render();handle(getReport);}}
 $('modeCash').onclick=()=>switchMode('1000');$('modeBank').onclick=()=>switchMode('1200');
-$('newRow').onclick=()=>openEditor();$('closeEditor').onclick=()=>$('editor').close();$('filter').onchange=renderRows;$('bookingOrder').onchange=()=>{$('exportOrder').value=$('bookingOrder').value;renderRows();renderExportSettings();};$('csvFormat').onchange=renderExportSettings;$('exportOrder').onchange=()=>{$('bookingOrder').value=$('exportOrder').value;renderRows();renderExportSettings();};$('client').onchange=$('period').onchange=()=>{$('receiptFiles').value='';cropSelection=null;invalidateScan();updateCropStatus();$('ocrProgress').textContent='';handle(load);};$('uploadForm').onsubmit=readUploads;$('importForm').onsubmit=importBookings;field(6).onchange=field(1).onchange=updateRules;field(5).addEventListener('input',updateAbr);field(5).addEventListener('change',updateAbr);
+$('newRow').onclick=()=>openEditor();$('closeEditor').onclick=()=>$('editor').close();$('client').onchange=$('period').onchange=()=>{$('receiptFiles').value='';cropSelection=null;invalidateScan();updateCropStatus();$('ocrProgress').textContent='';handle(load);};$('uploadForm').onsubmit=readUploads;field(6).onchange=field(1).onchange=updateRules;field(5).addEventListener('input',updateAbr);field(5).addEventListener('change',updateAbr);
 $('applyRule').onclick=()=>{if(!editing?.confirmed&&$('ruleSelect').value)field(2).value=$('ruleSelect').value;};$('unclear').onclick=()=>{if(!editing?.confirmed&&field(1).value.trim())field(2).value='1792'};$('previousDay').onclick=()=>{if(editing?.confirmed||mode!=='1000')return;const m=field(5).value.match(/^(\d\d)\.(\d\d)\.(\d{4})$/);if(!m)return;const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));d.setUTCDate(d.getUTCDate()-1);field(5).value=`${String(d.getUTCDate()).padStart(2,'0')}.${String(d.getUTCMonth()+1).padStart(2,'0')}.${d.getUTCFullYear()}`;updateAbr();};
 $('rowForm').onsubmit=async e=>{e.preventDefault();try{const f=syncAbr(Array.from({length:15},(_,i)=>field(i).value));const target=monthOfDate(f[5]);if(target&&target!==currentPeriod&&!confirm('Das Buchungsdatum gehört zu '+monthLabel(target)+'. Buchung dort anzeigen?'))return;await applyWork(await api(base()+'/row',json({id:editing?.id||null,fields:f,source:$('source').value,confirmed:$('confirmed').checked,revision:work.revision})));$('editor').close();msg(target&&target!==currentPeriod?'Buchung gespeichert. Sichtbar unter '+monthLabel(target)+'.':'Buchung gespeichert.')}catch(e){$('editError').textContent=e.message;}};
 $('deleteRow').onclick=async()=>{if(!editing||!confirm('Nur nach eindeutiger Prüfung: Buchung wirklich entfernen?'))return;try{await applyWork(await api(base()+`/row/${editing.id}?revision=${work.revision}`,{method:'DELETE'}));$('editor').close()}catch(e){$('editError').textContent=e.message;}};
 $('balanceForm').onsubmit=e=>{e.preventDefault();handle(async()=>{let balances={};for(const [k,v] of new FormData(e.target)){const [a,b]=k.split('-');if(a===mode)(balances[a]??={})[b]=v;}await applyWork(await api(base()+'/balances',json({balances,revision:work.revision})));msg('Bestände gespeichert.')});};
 let csvExportBusy=false;
-function confirmCsvExport({company,period,scope,open,formatLabel,warnings}){
+function confirmCsvExport({company,period,scope,open,warnings}){
  const dialog=$('exportConfirm');
- $('exportConfirmScope').textContent=company+' · '+monthLabel(period)+' · '+(scope==='1000'?'Kasse':'Bank')+' · '+formatLabel;
+ $('exportConfirmScope').textContent=company+' · '+monthLabel(period)+' · '+(scope==='1000'?'Kasse':'Bank')+' · DATEV-CSV';
  const review=open?'Ich habe die offenen Buchungen anhand der Originale geprüft und gebe sie frei. ':'';
  $('exportConfirmReview').textContent=review+(warnings.length?'Ich habe die angezeigten Hinweise geprüft.':'');
  $('exportConfirmWarnings').innerHTML=warnings.length?
@@ -3388,7 +3349,6 @@ function confirmCsvExport({company,period,scope,open,formatLabel,warnings}){
 $('export').onclick=()=>handle(async()=>{
  if(csvExportBusy||processing||activePlan!==3||!work||!scopedRows().length)return;
  const url=base(),scope=mode,period=currentPeriod,company=client().name,revision=work.revision;
- const format=$('csvFormat').value,order=$('exportOrder').value,formatLabel=$('csvFormat').selectedOptions[0].textContent;
  const open=scopedRows().filter(row=>!row.confirmed).length;
  const current=()=>work?.revision===revision&&url===base()&&mode===scope;
  csvExportBusy=true;$('export').disabled=true;
@@ -3397,14 +3357,14 @@ $('export').onclick=()=>handle(async()=>{
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
   if(check.errors.length){await getReport();throw Error('Bitte die angezeigten Fehler vor dem Export korrigieren.');}
   const warnings=groupedExportWarnings(check.warnings);
-  if((open||warnings.length)&&!await confirmCsvExport({company,period,scope,open,formatLabel,warnings}))return;
+  if((open||warnings.length)&&!await confirmCsvExport({company,period,scope,open,warnings}))return;
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
   const result=await api(url+'/export',json({revision,scope,reviewDrafts:open>0,
-   acknowledged:warnings.length>0,mms_confirmed:true,format,order}));
-  const name=company.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'_'+period.replace('-','')+'_'+(scope==='1000'?'Kasse':'Bank')+(format==='mms'?'':'_EXTF')+'.csv';
+   acknowledged:warnings.length>0,mms_confirmed:true,format:'extf',order:'date'}));
+  const name=company.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'_'+period.replace('-','')+'_'+(scope==='1000'?'Kasse':'Bank')+'_EXTF.csv';
   download(await result.blob(),name);
   if(url===base()&&mode===scope)await load();
-  msg('CSV heruntergeladen.');
+  msg('DATEV-CSV heruntergeladen.');
  }finally{csvExportBusy=false;$('export').disabled=false;if(report)renderReport();}
 });
 $('downloadHistory').onclick=()=>download(new Blob([JSON.stringify(work.changes,null,2)],{type:'application/json'}),'MGS-Aenderungsprotokoll.json');
@@ -3437,7 +3397,6 @@ $('reviewOK').onclick=async()=>{
  catch(e){$('reviewError').textContent=e.message;}
  finally{reviewBusy=false;for(const id of ['reviewOK','reviewCancel','reviewClose'])$(id).disabled=false;}
 };
-$('approveImport').onclick=()=>handle(async()=>{if(!confirm('Ich habe alle unveränderten Importbuchungen anhand der Originalunterlagen geprüft. Jetzt gesammelt freigeben?'))return;await applyWork(await api(base()+'/approve-import',json({revision:work.revision,reviewed:true,scope:mode})));msg('Unveränderte Importbuchungen freigegeben.');});
 
 $('docText').addEventListener('click',event=>{
  const button=event.target.closest('#readDocumentBookings,[data-read-register],[data-retry-register]');
@@ -3681,7 +3640,7 @@ async function readUploads(e){e?.preventDefault();if(activePlan<2||processing||s
 }
 async function runJob(j,files){
  if(processing||!work||jobOwner()!==j.owner||selected!==j.client||currentPeriod!==j.period||mode!==j.scope)throw Error('Arbeitsbereich stimmt nicht mit Auftrag überein.');
- processing=true;jobRunning=true;jobPause=false;const url=base(),scope=mode;const locked=['client','period','modeCash','modeBank','readFiles','receiptFiles','prepareScan','cameraScan','scanApproved','clearFiles','cropImage','clearScope','sampleDoc','resetDemo','newRow','sampleImport','approveImport','export'];locked.forEach(id=>$(id).disabled=true);paintJob(j,'Verarbeitung gestartet.');
+ processing=true;jobRunning=true;jobPause=false;const url=base(),scope=mode;const locked=['client','period','modeCash','modeBank','readFiles','receiptFiles','prepareScan','cameraScan','scanApproved','clearFiles','cropImage','clearScope','sampleDoc','resetDemo','newRow','sampleImport','export'];locked.forEach(id=>$(id).disabled=true);paintJob(j,'Verarbeitung gestartet.');
  try{
   const documents=await serverDocuments(j,files);if(!documents)return;
   let localNotice='';
