@@ -159,9 +159,14 @@ body.demo-public #mgsJobPanel{display:none!important} #mgsJobPanel[hidden]{displ
 <div class="scan-flow"><div id="stepScan" class="current"><b>01 · SCANNEN</b>Belege aufnehmen oder Scanner-PDF wählen</div><div id="stepRead"><b>02 · ERKENNEN</b><span id="scanFlowReadText">Scan prüfen und einlesen</span></div><div id="stepSort"><b>03 · SORTIEREN</b>Belegdatum und offene Fälle prüfen</div></div>
 <p class="legal-inline">Im Testbetrieb nur anonymisierte Belege verwenden. <button type="button" data-legal="privacy">Datenschutz ansehen</button></p><form id="uploadForm"><label><span id="receiptFilesLabel">Scanner-Dateien / Fotos auswählen</span><input id="receiptFiles" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp" multiple></label><p id="automaticUploadHelp" hidden>Ausgewählte Dateien werden für die Texterkennung an Azure gesendet und nach Belegdatum sortiert. Bitte vorher Mandant, Monat und Kasse oder Bank wählen.</p><button id="cameraScan" type="button">📷 Dokumentenscanner öffnen</button><input id="cameraInput" type="file" accept="image/*" capture="environment" hidden><div class="row"><button id="clearFiles" class="x-button" type="button" disabled title="Dateiauswahl leeren" aria-label="Dateiauswahl leeren">×</button><button id="cropImage" type="button" disabled>Foto zuschneiden</button><button id="prepareScan" type="button" class="primary" disabled>1. Scans vorbereiten</button></div><p id="cropStatus"></p>
 <div id="scanReview" class="wide" hidden style="width:100%"><h3>Scan-Vorschau · vor der Azure-Analyse</h3><p>Kontrollieren Sie, ob der Beleg vollständig und scharf ist, insbesondere Datum, Zähler und rechte Betragsspalte. Bei PDFs wird hier die erste Seite gezeigt.</p><div id="scanCards" class="scan-grid"></div><label class="checkline scan-confirm"><input id="scanApproved" type="checkbox"> Ich habe die Scan-Vorschau geprüft. Die Dateien dürfen eingelesen werden.</label></div>
-<p class="legal-inline" role="note">Microsoft Azure · Belegsprache und Belegart werden automatisch ermittelt. Jede PDF-Seite wird einzeln analysiert. Unklare Angaben bitte am Original prüfen.</p><button id="readFiles" class="primary" disabled>2. Geprüfte Scans einlesen</button></form><p id="ocrProgress" role="status" aria-live="polite"></p><p><small>PDF.js wird bei Bedarf über ein öffentliches CDN geladen. Die Belegerkennung übermittelt Seitenbilder an Microsoft Azure (Internet nötig). Nur anonymisierte Testbelege verwenden. Bis 200 MiB und 500 Seiten je Datei. Keine direkte Steuerung eines Hardware-Scanners.</small></p><div class="row"><button id="sampleDoc">Musterbeleg hinzufügen</button><button id="clearScope">Leeren Teststapel starten</button></div></article>
+<p class="legal-inline" role="note">Microsoft Azure · Belegsprache und Belegart werden automatisch ermittelt. Jede PDF-Seite wird einzeln analysiert. Unklare Angaben bitte am Original prüfen.</p><button id="readFiles" class="primary" disabled>2. Geprüfte Scans einlesen</button></form><p id="ocrProgress" role="status" aria-live="polite"></p>
+<details id="scanDeletePanel" hidden>
+ <summary>Hochgeladene Datei löschen</summary>
+ <div id="scanDeleteFiles"></div>
+</details>
+<p id="archiveDeleteStatus" role="status" aria-live="polite" hidden></p><p><small>PDF.js wird bei Bedarf über ein öffentliches CDN geladen. Die Belegerkennung übermittelt Seitenbilder an Microsoft Azure (Internet nötig). Nur anonymisierte Testbelege verwenden. Bis 200 MiB und 500 Seiten je Datei. Keine direkte Steuerung eines Hardware-Scanners.</small></p><div class="row"><button id="sampleDoc">Musterbeleg hinzufügen</button><button id="clearScope">Leeren Teststapel starten</button></div></article>
 <article id="sortPanel"><h2>3. Belege nach Belegdatum sortieren</h2><p>Älteste Belege zuerst. Maßgeblich ist das Datum auf dem Originalbeleg (bei Rechnungen das Rechnungsdatum). Ausnahme Kasse: Z-Abschlüsse 00:00–05:59 Uhr werden dem Geschäftstag des Vortags zugeordnet. Ein ausdrücklich angegebener Geschäftstag bleibt unverändert. Nur Seiten mit Belegdatum im ausgewählten Monat. Seiten ohne eindeutiges Datum bleiben zur Klärung im Erfassungsmonat sichtbar. Die Originaldateien und Buchungen bleiben unverändert.</p><div id="sortFilters" class="scan-sort"></div><p id="sortDateSummary" role="status"></p><div id="sortPages"></div></article>
-<div class="split"><article><h2>Belegarchiv</h2><section id="onlineArchivePanel" hidden><p id="onlineArchiveState" role="status"></p><div class="row"><button id="enableOnlineArchive" type="button">Online-Archiv aktivieren</button><button id="refreshOnlineArchive" type="button">Archiv aktualisieren</button></div></section><div id="batchImportSummary" role="status" hidden></div><div class="row plan-min-three" id="bookingNextSteps" hidden><button type="button" data-go="bookings">Buchungen prüfen</button><button type="button" data-go="check">Prüfung &amp; Export</button></div><div class="row"><button type="button" class="primary" id="saveAllReceipts" disabled>Alle Belege als PDF speichern</button><button type="button" id="downloadExcel" disabled>Excel-Übersicht speichern</button></div><p><small>Gewählter Mandant, Monat und Kasse/Bank · nach Belegdatum sortiert.</small></p><div id="batchPdfStatus" role="status"></div><div class="row"><a id="batchPdfLink" hidden>Gesamt-PDF öffnen / speichern</a><button type="button" id="batchPdfShare" hidden>PDF teilen / speichern</button></div><p id="archiveDeleteStatus" role="status" aria-live="polite" hidden></p><div id="documentList"></div></article><article><h2>Erkannter Text</h2><div id="docText" class="docText">Wählen Sie einen Beleg.</div></article></div></section>
+<div class="split"><article><h2>Belegarchiv</h2><section id="onlineArchivePanel" hidden><p id="onlineArchiveState" role="status"></p><div class="row"><button id="enableOnlineArchive" type="button">Online-Archiv aktivieren</button><button id="refreshOnlineArchive" type="button">Archiv aktualisieren</button></div></section><div id="batchImportSummary" role="status" hidden></div><div class="row plan-min-three" id="bookingNextSteps" hidden><button type="button" data-go="bookings">Buchungen prüfen</button><button type="button" data-go="check">Prüfung &amp; Export</button></div><div class="row"><button type="button" class="primary" id="saveAllReceipts" disabled>Alle Belege als PDF speichern</button><button type="button" id="downloadExcel" disabled>Excel-Übersicht speichern</button></div><p><small>Gewählter Mandant, Monat und Kasse/Bank · nach Belegdatum sortiert.</small></p><div id="batchPdfStatus" role="status"></div><div class="row"><a id="batchPdfLink" hidden>Gesamt-PDF öffnen / speichern</a><button type="button" id="batchPdfShare" hidden>PDF teilen / speichern</button></div><div id="documentList"></div></article><article><h2>Erkannter Text</h2><div id="docText" class="docText">Wählen Sie einen Beleg.</div></article></div></section>
 <section id="bookings" class="view" hidden><article><div class="row"><div><h2>Buchungsliste</h2></div><div class="row"><button id="newRow" type="button">+ Buchung</button><button type="button" class="primary" data-go="check">Prüfung &amp; Export</button></div></div><details id="invoicePaymentReview" hidden><summary id="invoicePaymentTitle">Einkäufe zur Klärung</summary><div id="invoicePaymentRows"></div></details><div class="row"><button id="sampleImport" type="button">Muster-TRANSFER laden</button><span id="rowCount"></span></div><div class="review-toolbar"><button type="button" class="primary" id="approveAllRows" disabled>Alle als geprüft markieren</button><small id="reviewCount">Nur der gewählte Mandant, Zeitraum und Bereich (Kasse oder Bank).</small></div><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Betrag €</th><th>Konto</th><th>GGKto</th><th>Beleg</th><th>Abr</th><th>Kommentar</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
 <section id="rules" class="view" hidden><article><h2>Mandantenspezifische Regeln</h2><p id="ruleProfileStatus" role="status">Die aktiven Regeln gelten für den oben ausgewählten Mandanten.</p><details><summary>Private Kontierungsprofile importieren</summary><p>Profildatei auswählen und das passende Profil dem ausgewählten Mandanten zuweisen. Die Zuordnung wird in diesem Browser für Ihr Konto gespeichert.</p><label for="privateRulesFile">MGS-Profildatei</label><input id="privateRulesFile" type="file" accept=".json,application/json"><div class="row"><label for="privateRuleProfile">Profil<select id="privateRuleProfile" disabled><option value="">Profil wählen</option></select></label><button id="privateRulesApply" type="button" disabled>Dem ausgewählten Mandanten zuweisen</button></div></details><div id="clientRules"></div></article><article><h2>Allgemeine MGS-Regeln</h2><div id="generalRules"></div><div id="generalNotes"></div></article></section>
 <section id="check" class="view" hidden>
@@ -234,6 +239,18 @@ body.demo-public #mgsJobPanel{display:none!important} #mgsJobPanel[hidden]{displ
 <dialog id="cropDialog" class="crop-dialog"><h2>Bon im Foto auswählen</h2><p>Ziehe einen Rahmen um den gesamten Beleg oder passe die vier Ränder an. Datum, Z-Nummer und Beträge müssen sichtbar bleiben.</p><div class="crop-stage" id="cropStage"><img id="cropPreview" alt="Vorschau des ausgewählten Fotos"><div class="crop-box" id="cropBox"></div></div><div class="crop-controls"><label>Links <input id="cropLeft" type="range" min="0" max="95" value="0"></label><label>Rechts <input id="cropRight" type="range" min="5" max="100" value="100"></label><label>Oben <input id="cropTop" type="range" min="0" max="95" value="0"></label><label>Unten <input id="cropBottom" type="range" min="5" max="100" value="100"></label></div><div class="row"><button id="cropReset" type="button">Ganzes Bild</button><button id="cropCancel" type="button">Abbrechen</button><button id="cropApply" type="button" class="primary">Ausschnitt übernehmen</button></div></dialog>
 <dialog id="editor"><form id="rowForm"><div class="row"><h2 id="editTitle">Buchung</h2><button type="button" id="closeEditor" aria-label="Schließen">×</button></div><div class="editorgrid"><label>Buchungsnr.<input data-field="0" required></label><label>Datum (TT.MM.JJJJ)<input data-field="5" required placeholder="01.12.2026"></label><label>Betrag mit Vorzeichen<input data-field="1" required placeholder="-12,50"></label><label>Konto<input data-field="6" required></label><label>Gegenkonto<input data-field="2"></label><label>Beleg / Z-Bon<input data-field="4"></label><label class="wide">Buchungstext<input data-field="10"></label><label class="wide">Belegquelle (Datei/Seite)<input id="source" required></label><label class="wide">Kontierungsvorschlag (auswählen, nicht automatisch buchen)<select id="ruleSelect"></select></label><div class="wide row"><button type="button" id="autoRule">Text exakt abgleichen</button><button type="button" id="applyRule">Regel übernehmen</button><button type="button" id="unclear">Vorläufig 1792</button><button type="button" id="previousDay">Nachtabschluss: Vortag</button><button type="button" id="lastGroup">Letzte Kassengruppe übernehmen</button></div><details class="wide"><summary>Weitere MMS-Felder (aus Vorlage)</summary><div class="editorgrid"><label>KSt<input data-field="3"></label><label>Skonto<input data-field="7"></label><label>Skonto-Konto<input data-field="8"></label><label>Abr (automatisch aus Datum)<input data-field="9" readonly placeholder="Monat 1–12"></label><label>Faelligkeit<input data-field="11"></label><label>Valuta<input data-field="12"></label><label>UStID<input data-field="13"></label><label>Altteile<input data-field="14"></label></div></details><label class="wide checkline"><input id="confirmed" type="checkbox"> Beleg, Vorzeichen und Konten geprüft / Buchung freigeben</label></div><div id="editError" class="error"></div><div class="row"><button type="button" id="deleteRow" class="danger">Buchung entfernen</button><button class="primary">Speichern</button></div></form></dialog>
 
+<dialog id="archiveDeleteConfirm" class="review-dialog" aria-labelledby="archiveDeleteTitle" aria-describedby="archiveDeleteDetails">
+ <form method="dialog">
+  <h2 id="archiveDeleteTitle">Datei löschen?</h2>
+  <p id="archiveDeleteName"></p>
+  <p id="archiveDeleteDetails"></p>
+  <p>Die Datei und diese Buchungen werden endgültig aus dem Belegarchiv gelöscht.</p>
+  <div class="review-buttons">
+   <button value="cancel" autofocus>Abbrechen</button>
+   <button value="delete">Datei endgültig löschen</button>
+  </div>
+ </form>
+</dialog>
 <dialog id="exportConfirm" class="review-dialog" aria-labelledby="exportConfirmTitle">
  <form method="dialog">
   <h2 id="exportConfirmTitle">CSV-Export bestätigen</h2>
@@ -407,8 +424,12 @@ async function pdfFingerprint(file){
 const archiveGet=id=>onlineSession?onlineSession.originals.get(id):localOriginal(id);
 const archivePut=entries=>onlineSession?onlineSession.originals.put(entries):
  archiveTransaction('readwrite',s=>{for(const [id,file] of entries)s.put(file,id);});
-const archiveRemove=ids=>onlineSession?onlineSession.originals.remove(ids):
- ids.length?archiveTransaction('readwrite',s=>{for(const id of ids)s.delete(id);}):Promise.resolve();
+async function archiveRemove(ids){
+ if(onlineSession)return onlineSession.originals.remove(ids);
+ if(!ids.length)return;
+ await archiveTransaction('readwrite',store=>{for(const id of ids)store.delete(id);});
+ for(const id of ids)tabOriginals.delete(key+id);
+}
 async function withOnlineArchive(clientId,buckets,originals,run){
  if(onlineSession)throw Error('Archiv wird gerade aktualisiert.');
  onlineSession={clientId,buckets,originals};
@@ -432,7 +453,12 @@ function clientBuckets(id,period){const prefix=id+'/',keys=new Set([prefix+perio
  for(const month of Object.keys(onlineSession.buckets))if(validMonth(month))keys.add(prefix+month);
  return new Map([...keys].map(k=>[k,get(k,k.slice(prefix.length))]));
  }for(const k of state.keys())if(k.startsWith(prefix)&&validMonth(k.slice(prefix.length)))keys.add(k);try{for(const k of Object.keys(localStorage))if(k.startsWith(key+prefix)&&validMonth(k.slice((key+prefix).length)))keys.add(k.slice(key.length));}catch{}return new Map([...keys].map(k=>[k,get(k,k.slice(prefix.length))]));}
-function monthWorkspace(id,period){const k=id+'/'+period,buckets=clientBuckets(id,period),home=buckets.get(k),w=copy(home),rowOrigins=new Map(),docOrigins=new Map();w.rows=[];w.documents=[];w.bookedSourceKeys=[...new Set([...buckets.values()].flatMap(b=>b.rows.map(r=>r.sourceKey).filter(Boolean)))];for(const [origin,b] of buckets){const archivePeriod=origin.slice(id.length+1);for(const r of b.rows){const m=monthOfDate(r.fields[5]);if(m===period||(!m&&origin===k)){if(rowOrigins.has(r.id))continue;rowOrigins.set(r.id,origin);w.rows.push(copy(r));}}for(const d of b.documents){const projected={...copy(d),archivePeriod};if(visibleDocPages(projected,period).length&&!docOrigins.has(d.id)){docOrigins.set(d.id,origin);w.documents.push(projected);}}}w.receiptQuota=receiptQuotaFor(buckets);return {w,buckets,rowOrigins,docOrigins,k};}
+function monthWorkspace(id,period){const k=id+'/'+period,buckets=clientBuckets(id,period),home=buckets.get(k),w=copy(home),rowOrigins=new Map(),docOrigins=new Map();w.rows=[];w.documents=[];w.bookedSourceKeys=[...new Set([...buckets.values()].flatMap(b=>b.rows.map(r=>r.sourceKey).filter(Boolean)))];for(const [origin,b] of buckets){const archivePeriod=origin.slice(id.length+1);for(const r of b.rows){const m=monthOfDate(r.fields[5]);if(m===period||(!m&&origin===k)){if(rowOrigins.has(r.id))continue;rowOrigins.set(r.id,origin);w.rows.push(copy(r));}}for(const d of b.documents){const projected={...copy(d),archivePeriod};if(visibleDocPages(projected,period).length&&!docOrigins.has(d.id)){docOrigins.set(d.id,origin);w.documents.push(projected);}}}const deletable=new Map(w.documents.map(doc=>[doc.id,doc]));
+ for(const doc of home.documents)deletable.set(doc.id,{...doc,archivePeriod:period});
+ w.deletableFiles=[...deletable.values()].map(({id,name,scope='1000',pages,archivePeriod})=>({
+  id,name,scope,pageCount:pages.length,archivePeriod
+ }));
+ w.receiptQuota=receiptQuotaFor(buckets);return {w,buckets,rowOrigins,docOrigins,k};}
 function saveMonth(ctx,id,period,w,removedRowIds=new Set(),removedDocIds=new Set()){const {buckets,rowOrigins,docOrigins,k}=ctx;const nextRows=new Map(w.rows.map(r=>[r.id,r])),nextDocs=new Map(w.documents.map(d=>[d.id,d]));const touched=new Set([k]);
  for(const [origin,b] of buckets){const oldRows=b.rows,oldDocs=b.documents;const rows=oldRows.flatMap(r=>removedRowIds.has(r.id)?[]:rowOrigins.get(r.id)===origin?(nextRows.has(r.id)?[nextRows.get(r.id)]:[]):[r]);const docs=oldDocs.flatMap(d=>{if(removedDocIds.has(d.id))return [];if(docOrigins.get(d.id)!==origin)return [d];if(!nextDocs.has(d.id))return [];const {archivePeriod,...clean}=nextDocs.get(d.id);return [clean];});if(JSON.stringify(rows)!==JSON.stringify(oldRows)||JSON.stringify(docs)!==JSON.stringify(oldDocs))touched.add(origin);buckets.set(origin,{...b,rows,documents:docs});}
  const home=buckets.get(k);home.rows.push(...w.rows.filter(r=>!rowOrigins.has(r.id)));home.documents.push(...w.documents.filter(d=>!docOrigins.has(d.id)).map(({archivePeriod,...d})=>d));home.receiptUploads=w.receiptUploads;home.scanExportKeys=w.scanExportKeys;home.balances=w.balances;home.warnings=w.warnings;home.changes=w.changes;for(const origin of touched){const b=buckets.get(origin);b.revision++;persist(origin,b);}return monthWorkspace(id,period).w;}
@@ -957,9 +983,9 @@ if(action==='read-bookings'){
 if(action==='count-scan-export'){if(!['1000','1200'].includes(body.scope)||typeof body.fingerprint!=='string'||!body.fingerprint||body.fingerprint.length>128)return fail('Ungültiger Scan.');const month=w.receiptQuota.month,exportKey=month+'|'+body.scope+'|'+body.fingerprint;if([...ctx.buckets.values()].some(b=>b.scanExportKeys?.includes(exportKey)))return response(w);if(quotaRemaining(w.receiptQuota,body.scope)<1)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ausgeschöpft. Im nächsten Kalendermonat stehen wieder 200 Belege zur Verfügung.');incrementReceiptQuota(w,month,body.scope,1);(w.scanExportKeys??=[]).push(exportKey);log('Scan-PDF lokal erstellt',{count:1,scope:body.scope});return save()}
 if(action==='delete-document'){
  if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut versuchen.');
- const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);
- if(!d||!visibleDocPages(d,period).length)return fail('Beleg nicht gefunden.');
- if(body.deleteWholeDocument!==true||body.deleteLinkedRows!==true)return fail('Bitte das Löschen der Datei und ihrer Buchungen ausdrücklich bestätigen.');
+ const d=w.documents.concat(ctx.buckets.get(ctx.k).documents).find(
+  doc=>doc.id===body.docId&&(doc.scope||'1000')===body.scope);
+ if(!d)return fail('Beleg nicht gefunden.');
  const sameNameIds=new Set([...ctx.buckets.values()].flatMap(b=>b.documents).filter(x=>x.name===d.name&&(x.scope||'1000')===body.scope).map(x=>x.id));
  const linked=new Map();
  for(const b of ctx.buckets.values())for(const r of b.rows){
@@ -973,10 +999,16 @@ if(action==='delete-document'){
  }
  const removedRowIds=new Set(linked.keys()),removedDocIds=new Set([d.id]);
  const deletedRows=linked.size,deletedConfirmed=[...linked.values()].filter(r=>r.confirmed).length;
+ const months=[...new Set([...linked.values()].map(row=>monthOfDate(row.fields[5])).filter(Boolean))].sort();
+ const snapshot=JSON.stringify([d.id,d.pages.length,[...linked.values()].map(row=>[row.id,row.fields[5],row.confirmed]).sort()]);
+ if(body.preview===true)return response({snapshot,name:d.name,pages:d.pages.length,deletedRows,deletedConfirmed,months});
+ if(body.deleteWholeDocument!==true||body.deleteLinkedRows!==true||body.snapshot!==snapshot){
+  return fail('Bitte die aktuelle Datei und die betroffenen Buchungen erneut bestätigen.');
+ }
  await archiveRemove([d.id]);
  const quotaRefund=refundDeletedReceipts(ctx,w,[d]);
  w.rows=w.rows.filter(r=>!removedRowIds.has(r.id));w.documents=w.documents.filter(x=>x.id!==d.id);
- log('Testbeleg mit zugehörigen Buchungen gelöscht',{docId:d.id,scope:body.scope,pages:d.pages.length,deletedRows,deletedConfirmed,months:[...new Set([...linked.values()].map(r=>monthOfDate(r.fields[5])).filter(Boolean))],quotaRefund});
+ log('Testbeleg mit zugehörigen Buchungen gelöscht',{docId:d.id,scope:body.scope,pages:d.pages.length,deletedRows,deletedConfirmed,months,quotaRefund});
  return response({...saveMonth(ctx,id,period,w,removedRowIds,removedDocIds),quotaRefund,deletedRows,deletedConfirmed,deletedPages:d.pages.length});
 }
 if(action==='sort-date'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d||!d.pages.some(p=>p.page===body.page))return fail('Belegseite nicht gefunden.');if(typeof body.date!=='string'||(body.date&&!abrFromDate(body.date)))return fail('Ungültiges Belegdatum.');const dates=d.sortDates??={};const before=dates[body.page]||'';if(body.date)dates[body.page]=body.date;else delete dates[body.page];log('Belegdatum für Sortierung korrigiert',{docId:d.id,page:body.page,before,after:body.date});return save()}
@@ -3288,7 +3320,16 @@ function renderInvoicePaymentReview(){
   return `<div class="row"><span>${esc(label+date+amount)}<br><small>${reason} · Seite ${esc(invoice.pages.join(', '))}</small></span><button type="button" data-go="documents" data-doc="${esc(doc.id)}">Belegtext prüfen</button></div>`;
  }).join('');
 }
-function render(){paintOnlineArchive();clearBatchPdf();$('archiveDeleteStatus').hidden=true;$('archiveDeleteStatus').textContent='';$('batchPdfStatus').textContent='';$('batchImportSummary').hidden=true;paintReceiptQuota();const c=client();$('welcome').textContent=c.name+' · '+currentPeriod+' · '+(mode==='1000'?'Kasse':'Bank');$('stats').innerHTML=(activePlan===1?[]:activePlan===2?[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Seiten',sortedScanPages(work.documents,mode).length],['Ohne Datum',sortedScanPages(work.documents,mode).filter(p=>!p.date).length]]:[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Buchungen',scopedRows().length],['Freigegeben',scopedRows().filter(r=>r.confirmed).length],['Offen',scopedRows().filter(r=>!r.confirmed).length]]).map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');$('notes').innerHTML=c.notes.map(n=>`<p>${esc(n)}</p>`).join('')||'<p>Keine weiteren Sonderregeln dokumentiert.</p>';
+function renderScanDeletePanel(){
+ const panel=$('scanDeletePanel');
+ const files=(work.deletableFiles||[]).filter(file=>file.scope===mode).reverse();
+ panel.hidden=activePlan<2||!files.length;
+ if(panel.hidden)panel.open=false;
+ $('scanDeleteFiles').innerHTML=files.map(file=>
+  `<div class="archive-card"><div class="archive-name">${esc(file.name)}<br><small>${file.pageCount} Seite(n) · Erfasst im ${esc(monthLabel(file.archivePeriod))}</small></div><div class="archive-actions"><button type="button" data-delete-doc="${esc(file.id)}" aria-label="${esc(file.name+' löschen')}">Datei löschen</button></div></div>`
+ ).join('');
+}
+function render(){paintOnlineArchive();clearBatchPdf();renderScanDeletePanel();$('archiveDeleteStatus').hidden=true;$('archiveDeleteStatus').textContent='';$('batchPdfStatus').textContent='';$('batchImportSummary').hidden=true;paintReceiptQuota();const c=client();$('welcome').textContent=c.name+' · '+currentPeriod+' · '+(mode==='1000'?'Kasse':'Bank');$('stats').innerHTML=(activePlan===1?[]:activePlan===2?[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Seiten',sortedScanPages(work.documents,mode).length],['Ohne Datum',sortedScanPages(work.documents,mode).filter(p=>!p.date).length]]:[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Buchungen',scopedRows().length],['Freigegeben',scopedRows().filter(r=>r.confirmed).length],['Offen',scopedRows().filter(r=>!r.confirmed).length]]).map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');$('notes').innerHTML=c.notes.map(n=>`<p>${esc(n)}</p>`).join('')||'<p>Keine weiteren Sonderregeln dokumentiert.</p>';
 const table=rules=>`<div class="tablewrap"><table><thead><tr><th>Bezeichnung</th><th>Konto</th><th>Geltung / Hinweis</th></tr></thead><tbody>${rules.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.account)}</td><td>${esc([r.scope,r.amount,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`;$('clientRules').innerHTML=table(c.rules);$('generalRules').innerHTML=table(config.general);$('generalNotes').innerHTML=config.notes.map(n=>`<p>${esc(n)}</p>`).join('');
 const haveReceipts=sortedScanPages(work.documents,mode).length>0;
 $('saveAllReceipts').disabled=!haveReceipts||batchPdfBusy;
@@ -3560,22 +3601,36 @@ $('downloadExcel').onclick=async()=>{
 };
 
 async function deleteArchiveDocument(button){
- const id=button.dataset.deleteDoc,d=work?.documents.find(x=>x.id===id&&(x.scope||'1000')===mode);if(!d||processing)return;
- const warning='Testbeleg vollständig löschen?\n\n'+d.name+' · '+d.pages.length+' Seite(n)\n\nMit OK werden die gesamte Datei, erkannte Texte und alle eindeutig zugehörigen Buchungen (auch bereits geprüfte) aus allen betroffenen Monaten im lokalen Demo-Archiv entfernt. Andere Belege und Buchungen bleiben erhalten. Bereits heruntergeladene PDFs/CSVs bleiben unverändert. Nicht rückgängig zu machen.';
- if(!confirm(warning))return;
+ const id=button.dataset.deleteDoc,file=work?.deletableFiles?.find(item=>item.id===id&&item.scope===mode);
+ if(!file||processing||activePlan<2)return;
  const url=base(),scope=mode,revision=work.revision;
  processing=true;button.disabled=true;
  const locks=['client','period','modeCash','modeBank','readFiles','clearScope','resetDemo','newRow','sampleImport','export'].map(id=>$(id)).filter(Boolean).map(e=>[e,e.disabled]);locks.forEach(([e])=>e.disabled=true);
- const notice=$('archiveDeleteStatus');notice.hidden=false;notice.className='';notice.textContent='Testbeleg wird gelöscht …';msg(notice.textContent);
+ const notice=$('archiveDeleteStatus');notice.hidden=true;notice.textContent='';
  try{
-  const response=await api(url+'/delete-document',json({docId:id,scope,revision,deleteWholeDocument:true,deleteLinkedRows:true}));
+  const request={docId:id,scope,revision};
+  const preview=await (await api(url+'/delete-document',json({...request,preview:true}))).json();
+  const dialog=$('archiveDeleteConfirm');
+  $('archiveDeleteName').textContent=preview.name+' · '+preview.pages+' Seite(n)';
+  $('archiveDeleteDetails').textContent=preview.deletedRows+' zugehörige Buchung(en)'+
+   (preview.deletedConfirmed?' · davon '+preview.deletedConfirmed+' geprüft':'')+
+   (preview.months.length?' · '+preview.months.map(monthLabel).join(', '):'');
+  dialog.returnValue='';
+  const confirmed=await new Promise(resolve=>{
+   dialog.addEventListener('close',()=>resolve(dialog.returnValue==='delete'),{once:true});
+   dialog.showModal();
+  });
+  if(!confirmed)return;
+  if(url!==base()||scope!==mode||revision!==work?.revision)throw Error('Arbeitsstand geändert. Bitte Datei erneut auswählen.');
+  notice.hidden=false;notice.className='';notice.textContent='Datei wird gelöscht …';
+  const response=await api(url+'/delete-document',json({...request,snapshot:preview.snapshot,deleteWholeDocument:true,deleteLinkedRows:true}));
   const result=await response.json();
   if(url!==base()||scope!==mode)return;
   work=result;
   if(activeDoc?.id===id){activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';}
   if(archiveSession?.id===id){if($('archiveViewer').open)$('archiveViewer').close();else closeArchive();}
   render();if(activeDoc)showDoc(activeDoc.id);
-  const message='Gelöscht: '+d.name+' · '+result.deletedPages+' Seite(n) · '+result.deletedRows+' zugehörige Buchung(en)'+(result.deletedConfirmed?' (davon '+result.deletedConfirmed+' geprüft)':'')+'. '+(mgsAccount?'Azure-Kontingent bleibt unverändert.':quotaRefundMessage(result.quotaRefund));
+  const message='Gelöscht: '+file.name+' · '+result.deletedPages+' Seite(n) · '+result.deletedRows+' zugehörige Buchung(en)'+(result.deletedConfirmed?' (davon '+result.deletedConfirmed+' geprüft)':'')+'. '+(mgsAccount?'Azure-Kontingent bleibt unverändert.':quotaRefundMessage(result.quotaRefund));
   notice.className='';notice.textContent=message;notice.hidden=false;msg(message);
   try{await getReport();}catch(e){msg(message+' Prüfbericht bitte neu laden: '+e.message,true);}
  }catch(e){notice.className='error';notice.textContent=e.message;notice.hidden=false;msg(e.message,true);}
@@ -3938,6 +3993,7 @@ async function runJob(j,files){
  }).length,0):0;
  const last=work.documents.filter(d=>(d.scope||'1000')===mode).at(-1);if(last)showDoc(last.id);
   $('uploadForm').reset();cropSelection=null;invalidateScan();setScanStep(3);const summary=work.importSummary||[],count=summary.filter(x=>!x.duplicate).length,dupes=summary.length-count;
+ if(count&&!$('scanDeletePanel').hidden)$('scanDeletePanel').open=true;
   const fromDevice=summary.filter(item=>item.originalOnDevice).length;
  if(fromDevice)localNotice+=' '+fromDevice+' Originaldatei(en) passen nicht ins lokale Archiv und bleiben auf Ihrem Gerät. Erkannte Daten sind gespeichert.';
  const title=(files.length||j.entries.length)+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent=title+'. Belege in den jeweiligen Monaten prüfen.'+localNotice;
