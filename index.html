@@ -615,13 +615,22 @@ function csv(w,client,period,order='date',format='mms'){
   if(book.some(r=>Object.keys(r.extfExtras||{}).some(i=>i!=='2')))throw Error('Dieser Stapel enthält DATEV-Zusatzfelder. Bitte ein EXTF-Format wählen.');
   const fmtEuro=v=>{const n=cents(v);return new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n/100)+' €';};
   rows=[...MMS_HEADER.slice(-2),...book.map(r=>{const f=syncAbr(r.fields.slice());f[1]=fmtEuro(f[1]);return f;})];
-  return cp1252(rows.map(r=>r.map(quote).join(';')).join('\r\n')+'\r\n');
+  return {bytes:cp1252(rows.map(r=>r.map(quote).join(';')).join('\r\n')+'\r\n'),charset:'windows-1252'};
  }
  if(!['extf','extf-columns'].includes(format))throw Error('CSV-Format nicht bestätigt.');
- // Exact confirmed Ay Balam / Rebera layout, UTF-8 without BOM. No tax-account code rewriting.
+ // Bestätigter EXTF-Aufbau mit festen Spalten und unveränderten Buchungswerten.
  rows=book.map(r=>{const f=r.fields,n=cents(f[1]),a=Array(EXTF_COLS.length).fill('');for(const [i,value] of Object.entries(r.extfExtras||{}))a[i]=value;a[0]=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(Math.abs(n)/100);a[1]=n>=0?'S':'H';a[6]=f[6];a[7]=f[2];a[9]=String(Number(f[5].slice(0,2)+f[5].slice(3,5)));a[10]=f[4];a[13]=f[10];a[36]=f[3]==='0'?'':f[3];a[12]=f[7]&&f[7]!=='0'?f[7]:'';return a;});
  if(format==='extf'){const meta=EXTF_META.slice();const last=new Date(Date.UTC(+period.slice(0,4),+period.slice(5),0)).getUTCDate();meta[5]=new Date().toISOString().replace(/[-:T.Z]/g,'');meta[12]=period.slice(0,4)+'0101';meta[14]=period.replace('-','')+'01';meta[15]=period.replace('-','')+last;meta[16]=client.name+' '+period;rows.unshift(EXTF_COLS,meta);[rows[0],rows[1]]=[rows[1],rows[0]];}else rows.unshift(EXTF_COLS);
- return new TextEncoder().encode(rows.map(r=>r.map(quote).join(';')).join('\r\n')+'\r\n');
+ const text=rows.map(r=>r.map(quote).join(';')).join('\r\n')+'\r\n';
+ if(format==='extf'){
+  try{
+   return {bytes:cp1252(text),charset:'windows-1252'};
+  }catch{
+   // Die BOM ermöglicht Excel und dem manuellen DATEV-Import, Unicode-Texte vollständig zu lesen.
+   return {bytes:new TextEncoder().encode('\uFEFF'+text),charset:'utf-8'};
+  }
+ }
+ return {bytes:new TextEncoder().encode(text),charset:'utf-8'};
 }
 function readSemicolonCsv(text){
  const rows=[];
@@ -895,11 +904,11 @@ if(action==='export'){
  const order=body.order==='original'?'original':'date';
  const format=body.format||'mms';
  if(!['mms','extf','extf-columns'].includes(format))return fail('CSV-Format wählen.');
- const raw=csv(scoped,c,period,order,format);
+ const {bytes,charset}=csv(scoped,c,period,order,format);
  if(drafts.length)log('Buchungen beim CSV-Export freigegeben',{scope,period,ids:drafts.map(row=>row.id),reviewed:true});
  log('Test-CSV exportiert',{count:rows.length,sortierung:order==='date'?'Datum aufsteigend':'Originalreihenfolge'});
  saveMonth(ctx,id,period,w);
- return new Response(raw,{headers:{'Content-Type':'text/csv; charset='+(format==='mms'?'windows-1252':'utf-8')}});
+ return new Response(bytes,{headers:{'Content-Type':'text/csv; charset='+charset}});
 }
 return fail('Diese Funktion ist in der Demo nicht verfügbar.')}catch(e){return fail(e.message)}}
 return {fetch:fetchDemo,matchRecognizedBooking,duplicateInvoicePayment,archiveGet:localOriginal,pdfFingerprint,archiveClear,localArchive,withOnlineArchive,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';c.bankTextPolicy=x.bankTextPolicy||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length,...copy(originalConfig.general));for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;delete config.clients[i].bankTextPolicy;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules);config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
@@ -3359,6 +3368,7 @@ $('export').onclick=()=>handle(async()=>{
   const warnings=groupedExportWarnings(check.warnings);
   if((open||warnings.length)&&!await confirmCsvExport({company,period,scope,open,warnings}))return;
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
+  // Freigegebener Standard der App: DATEV mit Stapelkopf, älteste Buchungen zuerst.
   const result=await api(url+'/export',json({revision,scope,reviewDrafts:open>0,
    acknowledged:warnings.length>0,mms_confirmed:true,format:'extf',order:'date'}));
   const name=company.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'_'+period.replace('-','')+'_'+(scope==='1000'?'Kasse':'Bank')+'_EXTF.csv';
