@@ -939,7 +939,15 @@ function parseZ1(lines){
  const paymentValues=(...patterns)=>[...new Map(patterns.map(pattern=>registerValue(normalized,pattern))
   .filter(Boolean).map(value=>[value.value,value])).values()];
  const cash=paymentValues(/^BAR\s+SALES\b\s*[:=]?/i,/^BAR\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
- const card=paymentValues(/^KREDIT\s*[1Il]?\s+SALES\b\s*[:=]?/i,/^KREDIT\s*[1Il]?\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
+ const card=paymentValues(
+  /^KREDIT\s*[1Il]?\s+SALES(?=\s*[:=€£\d]|\s+EUR\b|\s*$)\s*[:=]?/i,
+  /^KREDIT\s*[1Il]?\s*[- ]?IN\s*[- ]?D(?=\s*[:=€£\d]|\s+EUR\b|\s*$)\s*[:=]?/i,
+  /^KREDIT(?:\s*1)?(?=\s*[:=€£\d]|\s*$)\s*[:=]?/i,
+  /^KREDIT[- ]?KARTE(?:N[- ]?ZAHLUNG(?:EN)?)?(?=\s*[:=€£\d]|\s+EUR\b|\s*$)\s*[:=]?/i,
+  /^EC(?:[- ]?(?:KARTE|ZAHLUNG(?:EN)?))?(?=\s*[:=€£\d]|\s*$)\s*[:=]?/i,
+  /^(?:ONLINE[- ]?)?KARTE(?:N[- ]?ZAHLUNG(?:EN)?)?(?=\s*[:=€£\d]|\s+EUR\b|\s*$)\s*[:=]?/i,
+  /^GIRO(?:[- ]?CARD)?(?=\s*[:=€£\d]|\s*$)\s*[:=]?/i
+ );
  const checks=paymentValues(/^SCHECK\s+SALES\b\s*[:=]?/i,/^SCHECK\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
  const checkShown=normalized.some(line=>/^SCHECK\s*(?:SALES|[- ]?IN\s*[- ]?D)\b/i.test(line));
  const checkValues=checkShown?checks:[null];
