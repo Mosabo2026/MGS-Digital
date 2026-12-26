@@ -158,9 +158,9 @@ body.demo-public #mgsJobPanel{display:none!important} #mgsJobPanel[hidden]{displ
 <p class="legal-inline" role="note">Microsoft Azure · Belegsprache und Belegart werden automatisch ermittelt. Jede PDF-Seite wird einzeln analysiert. Unklare Angaben bitte am Original prüfen.</p><button id="readFiles" class="primary" disabled>2. Geprüfte Scans einlesen</button></form><p id="ocrProgress" role="status" aria-live="polite"></p><p><small>PDF.js wird bei Bedarf über ein öffentliches CDN geladen. Die Belegerkennung übermittelt Seitenbilder an Microsoft Azure (Internet nötig). Originaldateien und erkannte Texte werden nach dem Einlesen lokal im Browser archiviert. Nur anonymisierte Testbelege verwenden. Bis 200 MiB und 500 Seiten je Datei. Keine direkte Steuerung eines Hardware-Scanners.</small></p><div class="row"><button id="sampleDoc">Musterbeleg hinzufügen</button><button id="clearScope">Leeren Teststapel starten</button></div></article>
 <article id="sortPanel"><h2>3. Belege nach Belegdatum sortieren</h2><p>Älteste Belege zuerst. Maßgeblich ist das Datum auf dem Originalbeleg (bei Rechnungen das Rechnungsdatum). Ausnahme Kasse: Z-Abschlüsse 00:00–05:59 Uhr werden dem Geschäftstag des Vortags zugeordnet. Ein ausdrücklich angegebener Geschäftstag bleibt unverändert. Nur Seiten mit Belegdatum im ausgewählten Monat. Seiten ohne eindeutiges Datum bleiben zur Klärung im Erfassungsmonat sichtbar. Die Originaldateien und Buchungen bleiben unverändert.</p><div id="sortFilters" class="scan-sort"></div><p id="sortDateSummary" role="status"></p><div id="sortPages"></div></article>
 <div class="split"><article><h2>Belegarchiv</h2><div id="batchImportSummary" role="status" hidden></div><div class="row"><button type="button" class="primary" id="saveAllReceipts" disabled>Alle Belege als PDF speichern</button></div><p><small>Gewählter Mandant, Monat und Kasse/Bank · nach Belegdatum sortiert.</small></p><div id="batchPdfStatus" role="status"></div><div class="row"><a id="batchPdfLink" hidden>Gesamt-PDF öffnen / speichern</a><button type="button" id="batchPdfShare" hidden>PDF teilen / speichern</button></div><p id="archiveDeleteStatus" role="status" aria-live="polite" hidden></p><div id="documentList"></div></article><article><h2>Erkannter Text</h2><div id="docText" class="docText">Wählen Sie einen Beleg.</div></article></div></section>
-<section id="bookings" class="view" hidden><article><div class="row"><div><h2>Buchungsliste</h2><p>Nur Buchungen des oben gewählten Monats (nach Buchungsdatum). Ohne gültiges Datum: separat zur Klärung markiert. Standard: Datum aufsteigend, innerhalb eines Tages in Originalreihenfolge. Gespeicherte Buchungen bleiben unverändert; Abr wird aus dem Buchungsdatum ermittelt.</p></div><div class="row"><button id="rebuildDrafts" type="button">Fehlende Vorschläge erstellen</button><button id="newRow" class="primary">+ Buchung</button></div></div><form id="importForm" hidden><button type="button">Import</button></form><button id="sampleImport">Muster-TRANSFER laden</button><p><button id="approveImport">Unveränderte Importbuchungen gesammelt freigeben</button></p><div class="row filters"><label>Ansicht<select id="filter"><option value="">Alle im gewählten Bereich</option><option value="open">Offen</option></select></label><label>Reihenfolge<select id="bookingOrder"><option value="date">Datum aufsteigend</option><option value="original">Originalreihenfolge</option></select></label><span id="rowCount"></span></div><div class="review-toolbar"><button type="button" class="primary" id="approveAllRows" disabled>Alle als geprüft markieren</button><small id="reviewCount">Nur der gewählte Mandant, Zeitraum und Bereich (Kasse oder Bank).</small></div><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Betrag €</th><th>Konto</th><th>GGKto</th><th>Beleg</th><th>Abr</th><th>Kommentar</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
+<section id="bookings" class="view" hidden><article><div class="row"><div><h2>Buchungsliste</h2><p>Nur Buchungen des oben gewählten Monats (nach Buchungsdatum). Ohne gültiges Datum: separat zur Klärung markiert. Standard: Datum aufsteigend, innerhalb eines Tages in Originalreihenfolge. Gespeicherte Buchungen bleiben unverändert; Abr wird aus dem Buchungsdatum ermittelt.</p></div><button id="newRow" class="primary">+ Buchung</button></div><form id="importForm" hidden><button type="button">Import</button></form><button id="sampleImport">Muster-TRANSFER laden</button><p><button id="approveImport">Unveränderte Importbuchungen gesammelt freigeben</button></p><div class="row filters"><label>Ansicht<select id="filter"><option value="">Alle im gewählten Bereich</option><option value="open">Offen</option></select></label><label>Reihenfolge<select id="bookingOrder"><option value="date">Datum aufsteigend</option><option value="original">Originalreihenfolge</option></select></label><span id="rowCount"></span></div><div class="review-toolbar"><button type="button" class="primary" id="approveAllRows" disabled>Alle als geprüft markieren</button><small id="reviewCount">Nur der gewählte Mandant, Zeitraum und Bereich (Kasse oder Bank).</small></div><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Datum</th><th>Betrag €</th><th>Konto</th><th>GGKto</th><th>Beleg</th><th>Abr</th><th>Kommentar</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
 <section id="rules" class="view" hidden><article><h2>Mandantenspezifische Regeln</h2><p>Anonymisierte Beispiele aus dem Regelprinzip. Die vollständigen privaten Mandantenregeln sind nicht Bestandteil dieser Vorschau.</p><div id="clientRules"></div></article><article><h2>Allgemeine MGS-Regeln</h2><div id="generalRules"></div><div id="generalNotes"></div></article></section>
-<section id="check" class="view" hidden><article><h2>Bestandsabgleich</h2><p>Anfangs- und Endbestände aus den Originalunterlagen eintragen. Bewegungen werden mit ihrem Vorzeichen summiert.</p><form id="balanceForm"><div class="balances"><label>Kasse · Anfangsbestand<input name="1000-start" placeholder="0,00"></label><label>Kasse · Endbestand<input name="1000-end" placeholder="0,00"></label><label>Bank · Anfangsbestand<input name="1200-start" placeholder="0,00"></label><label>Bank · Endbestand<input name="1200-end" placeholder="0,00"></label></div><button class="primary">Bestände speichern</button> <button type="button" id="cashReconcile">Kassendifferenz auf 1792 buchen</button></form><div id="balanceResults"></div></article><article><h2>Prüfergebnis</h2><div id="report"></div></article><article><h2>CSV exportieren</h2><label>Bestätigtes CSV-Format<select id="csvFormat"><option value="mms">MMS 1.4 · 15 Spalten</option><option value="extf">EXTF mit Stapelkopf</option><option value="extf-columns">EXTF nur Feldüberschriften</option></select></label><p>MMS: Windows-1252, CRLF. EXTF: gemäß den bestätigten Vorlagen. Testdatei, nicht für produktive Buchungen.</p><label>CSV-Reihenfolge<select id="exportOrder"><option value="date">Datum aufsteigend (älteste zuerst)</option><option value="original">Originalreihenfolge</option></select></label><p>Sortiert nach der bestehenden CSV-Spalte Datum (Buchungsdatum). Belegdatum im Scanarchiv kann davon abweichen. Nummern, Beträge, Konten und Buchungstexte werden nicht geändert.</p><label class="checkline"><input id="mmsConfirmed" type="checkbox"> Ich bestätige das gewählte CSV-Format für diesen Mandanten und habe Aufteilungen, Belegabgleich und Konten anhand der Originale geprüft.</label><label class="checkline"><input id="ack" type="checkbox"> Alle angezeigten Warnungen sind geprüft; fehlende Bestände oder vorläufige Kontierungen sind ausdrücklich dokumentiert/akzeptiert.</label><button id="export" class="primary">Geprüfte CSV exportieren</button></article></section>
+<section id="check" class="view" hidden><article><h2>Bestandsabgleich</h2><p>Anfangs- und Endbestände aus den Originalunterlagen eintragen. Bewegungen werden mit ihrem Vorzeichen summiert.</p><form id="balanceForm"><div class="balances"><label>Kasse · Anfangsbestand<input name="1000-start" placeholder="0,00"></label><label>Kasse · Endbestand<input name="1000-end" placeholder="0,00"></label><label>Bank · Anfangsbestand<input name="1200-start" placeholder="0,00"></label><label>Bank · Endbestand<input name="1200-end" placeholder="0,00"></label></div><button class="primary">Bestände speichern</button></form><div id="balanceResults"></div></article><article><h2>Prüfergebnis</h2><div id="report"></div></article><article><h2>CSV exportieren</h2><label>Bestätigtes CSV-Format<select id="csvFormat"><option value="mms">MMS 1.4 · 15 Spalten</option><option value="extf">EXTF mit Stapelkopf</option><option value="extf-columns">EXTF nur Feldüberschriften</option></select></label><p>MMS: Windows-1252, CRLF. EXTF: gemäß den bestätigten Vorlagen. Testdatei, nicht für produktive Buchungen.</p><label>CSV-Reihenfolge<select id="exportOrder"><option value="date">Datum aufsteigend (älteste zuerst)</option><option value="original">Originalreihenfolge</option></select></label><p>Sortiert nach der bestehenden CSV-Spalte Datum (Buchungsdatum). Belegdatum im Scanarchiv kann davon abweichen. Nummern, Beträge, Konten und Buchungstexte werden nicht geändert.</p><label class="checkline"><input id="mmsConfirmed" type="checkbox"> Ich bestätige das MMS-Format für diesen Mandanten und habe Aufteilungen, Belegabgleich und Konten anhand der Originale geprüft.</label><label class="checkline"><input id="ack" type="checkbox"> Alle angezeigten Warnungen sind geprüft; fehlende Bestände oder vorläufige Kontierungen sind ausdrücklich dokumentiert/akzeptiert.</label><button id="export" class="primary">Geprüfte CSV exportieren</button></article></section>
 <section id="history" class="view" hidden><article><h2>Änderungen und Freigaben</h2><p>Lokales Demo-Protokoll der Korrekturen und Freigaben; nicht revisionssicher.</p><button id="downloadHistory">Protokoll als JSON speichern</button><div id="changes"></div></article></section>
 <footer class="legal-footer"><div><strong>MGS-Digital · mosabo</strong><br><small>Öffentliche Testversion · Rechtstexte in Vorbereitung</small></div><div class="legal-links" aria-label="Rechtliche Informationen"><button type="button" data-legal="impressum">Impressum</button><button type="button" data-legal="privacy">Datenschutz</button><button type="button" data-legal="terms">Abo-Bedingungen</button><button type="button" data-legal="security">Sicherheit</button></div></footer></main>
 <dialog id="demoCancelDialog" aria-labelledby="demoCancelTitle"><div class="eyebrow">MOSABO · MGS-DIGITAL · DEMO</div><h2 id="demoCancelTitle">Abo kündigen</h2><p id="demoCancelDescription"></p><p>Die Kündigung soll zum Ende der bezahlten Laufzeit erfolgen. Bis dahin bleibt der Zugang bestehen. Danach sind vorhandene Belege weiterhin einsehbar und können im Rahmen der Aufbewahrungspflichten gelöscht werden.</p><p class="legal-alert">Nur Testversion: Es besteht kein echter Vertrag und kein bestätigtes Laufzeitende. Es wird keine Kündigung übermittelt und keine Zahlung geändert.</p><div class="row"><button type="button" id="demoCancelClose">Zurück</button><button type="button" class="primary" id="demoCancelConfirm">Demo-Kündigung bestätigen</button></div><p id="demoCancelResult" role="status" hidden></p></dialog>
@@ -244,27 +244,8 @@ function syncAbr(fields){fields[9]=abrFromDate(fields[5]);return fields;}
 function monthOfDate(value){const d=String(value??'').trim();return abrFromDate(d)?d.slice(6)+'-'+d.slice(3,5):'';}
 function validMonth(value){return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);}
 function monthLabel(value){if(!validMonth(value))return '';return new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'-01T12:00:00Z'));}
-function pageDateInfo(d, p) {
-  const type = classifyScanPage(p);
-  if(p.zCorrection)return {type,date:p.zCorrection.date,source:'Z-Bericht am Original bestätigt'};
-  const manual = d.sortDates?.[p.page];
-  if (manual && abrFromDate(manual)) return {type, date: manual, source: 'Manuell bestätigt'};
-
-  let info;
-  if ((d.scope || '1000') === '1000' && type === 'Z-Abschluss') {
-    const text = String(p.recoveredText || p.text || '').split('\n\n--- PDF-Textschicht')[0];
-    const closing = mgsZBusinessDate(text.split(/\r?\n/));
-    info = {date: closing.date, source: closing.note};
-  } else {
-    info = scanPageDate(p, type);
-  }
-  const archive = d.archivePeriod || d.importPeriod;
-  if (info.date && archive && Math.abs(+info.date.slice(6) - +archive.slice(0, 4)) > 1) {
-    return {type, date: '', source: 'OCR-Jahr ' + info.date + ' weicht stark vom Stapel ab – Original prüfen.'};
-  }
-  return {type, ...info};
-}
-function pageInMonth(d,p,period){const date=monthOfDate(pageDateInfo(d,p).date);return date?date===period||((d.scope||'1000')==='1000'&&mgsPaymentDates(pageEvidence(p)).some(x=>monthOfDate(x)===period)):d.archivePeriod===period;}
+function pageDateInfo(d,p){const type=classifyScanPage(p),manual=d.sortDates?.[p.page];if(manual&&abrFromDate(manual))return {type,date:manual,source:'Manuell bestätigt'};if((d.scope||'1000')==='1000'&&type==='Z-Abschluss'){const info=registerFromPage(p)?.businessDate||mgsZBusinessDate(scanReading(p).split(/\r?\n/));return {type,date:info.date,source:info.note};}return {type,...scanPageDate(p,type)};}
+function pageInMonth(d,p,period){const date=monthOfDate(pageDateInfo(d,p).date);return date?date===period||((d.scope||'1000')==='1000'&&mgsPaymentDates(scanReading(p)).some(x=>monthOfDate(x)===period)):d.archivePeriod===period;}
 function visibleDocPages(d,period){return d.pages.filter(p=>pageInMonth(d,p,period));}
 // Sort copies only: confirmed values, IDs, booking numbers and source order are retained.
 function orderedBookingRows(rows,order='date'){
@@ -309,7 +290,7 @@ const general=[rule('Versicherung','4360'),rule('Energie','904240'),rule('Sozial
 const config={version:'Anonymisierte Vorschau',general,clients:Array.from({length:10},(_,i)=>({id:'demo-'+(i+1),name:'Demo-Mandant '+String(i+1).padStart(2,'0'),bank:'1200',rules:[rule('Umsatz Erlöse 7%','8300','Kasse'),rule('Umsatz Erlöse 19%','8400','Kasse'),rule('EC Zahlung','1361'),rule('Bankeinzahlung','1360'),rule('Muster-Reinigung','904250'),...(i===1?[rule('Demo-Zahlungsdienst','1367')]:[rule('Demo-Zahlungsdienst','1366')])],notes:['Mandantenspezifische Regeln vor allgemeinen Regeln.','Geschäftstag und Z-Bon der Kassengruppe beibehalten; Nachtabschluss 00:00–05:59 Uhr dem Vortag zuordnen, ab 06:00 Uhr gleiches Datum. Ausdrücklicher Geschäftstag bleibt unverändert.','Ungeklärtes Gegenkonto bei belegtem Betrag vorläufig 1792. Keine frei erfundenen Kontierungen.']})),notes:['Belegquelle, Vorzeichen und vollständigen Kontocode prüfen.','Buchungen nicht automatisch löschen; mögliche Dubletten anhand der Originale abgleichen.']};
 const originalConfig=copy(config);
 const fmt=c=>((c<0?'-':'')+Math.floor(Math.abs(c)/100)+','+String(Math.abs(c)%100).padStart(2,'0'));
-function cents(v){let s=String(v).trim().replace(/\s*€$/,'').replace(/\s/g,'');if(s.includes(',')){if(!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(s))throw Error('Ungültiger Betrag');s=s.replace(/\./g,'').replace(',','.')}else if(!/^-?\d+(?:\.\d{1,2})?$/.test(s))throw Error('Ungültiger Betrag');let n=Math.round(Number(s)*100);if(!Number.isSafeInteger(n))throw Error('Ungültiger Betrag');return n}
+function cents(v){let s=String(v).trim().replace(/\s/g,'');if(s.includes(',')){if(!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(s))throw Error('Ungültiger Betrag');s=s.replace(/\./g,'').replace(',','.')}else if(!/^-?\d+(?:\.\d{1,2})?$/.test(s))throw Error('Ungültiger Betrag');let n=Math.round(Number(s)*100);if(!Number.isSafeInteger(n))throw Error('Ungültiger Betrag');return n}
 const date=(period,d)=>String(d).padStart(2,'0')+'.'+period.slice(5)+'.'+period.slice(0,4);
 function row(n,amount,gg,account,beleg,d,text,period,confirmed=true){return {id:uid(),fields:[String(n),fmt(amount),gg,'0',beleg,date(period,d),account,'0','0',abrFromDate(date(period,d)),text,'','','',''],source:'Fiktiver Musterbeleg '+beleg,confirmed}}
 function sample(period){return [row(1,125000,'8400','1000','M-01',1,'Umsatz Erlöse 19%',period),row(2,-4500,'904250','1000','M-01',1,'Muster-Reinigung',period),row(3,-60000,'1360','1000','M-01',1,'Bankeinzahlung',period),row(4,60000,'1360','1200','B-01',2,'Bankeinzahlung',period),row(5,-12500,'4360','1200','B-02',3,'Versicherung',period,false),row(6,-1990,'1792','1000','M-02',4,'Muster-Ausgabe ungeklärt',period,false)]}
@@ -332,134 +313,44 @@ function monthWorkspace(id,period){const k=id+'/'+period,buckets=clientBuckets(i
 function saveMonth(ctx,id,period,w,removedRowIds=new Set(),removedDocIds=new Set()){const {buckets,rowOrigins,docOrigins,k}=ctx;const nextRows=new Map(w.rows.map(r=>[r.id,r])),nextDocs=new Map(w.documents.map(d=>[d.id,d]));const touched=new Set([k]);
  for(const [origin,b] of buckets){const oldRows=b.rows,oldDocs=b.documents;const rows=oldRows.flatMap(r=>removedRowIds.has(r.id)?[]:rowOrigins.get(r.id)===origin?(nextRows.has(r.id)?[nextRows.get(r.id)]:[]):[r]);const docs=oldDocs.flatMap(d=>{if(removedDocIds.has(d.id))return [];if(docOrigins.get(d.id)!==origin)return [d];if(!nextDocs.has(d.id))return [];const {archivePeriod,...clean}=nextDocs.get(d.id);return [clean];});if(JSON.stringify(rows)!==JSON.stringify(oldRows)||JSON.stringify(docs)!==JSON.stringify(oldDocs))touched.add(origin);buckets.set(origin,{...b,rows,documents:docs});}
  const home=buckets.get(k);home.rows.push(...w.rows.filter(r=>!rowOrigins.has(r.id)));home.documents.push(...w.documents.filter(d=>!docOrigins.has(d.id)).map(({archivePeriod,...d})=>d));home.receiptUploads=w.receiptUploads;home.scanExportKeys=w.scanExportKeys;home.balances=w.balances;home.warnings=w.warnings;home.changes=w.changes;for(const origin of touched){const b=buckets.get(origin);b.revision++;persist(origin,b);}return monthWorkspace(id,period).w;}
-function invoiceRefs(comment){return [...new Set(String(comment||'').toUpperCase().match(/\b[A-Z]{1,8}[-+]?\d{3,}(?:[-+/]\d+)+\b/g)||[])];}
-function bankCashDuplicate(a,b){try{if(a.fields[6]===b.fields[6]||!['1000','1200'].includes(a.fields[6])||!['1000','1200'].includes(b.fields[6])||cents(a.fields[1])>=0||cents(a.fields[1])!==cents(b.fields[1])||a.fields[2]==='1360'||b.fields[2]==='1360')return false;const ref=invoiceRefs(a.fields[10]),other=invoiceRefs(b.fields[10]);if(!ref.some(x=>other.includes(x)))return false;const words=x=>String(x).toLowerCase().match(/\p{L}{4,}/gu)||[];return words(a.fields[10]).some(x=>!['rechnung','zahlung','überweisung','gmbh','lastschrift','firma'].includes(x)&&words(b.fields[10]).includes(x));}catch{return false;}}
-function crossScopeWarnings(rows){const cash=rows.filter(r=>r.fields[6]==='1000'),bank=rows.filter(r=>r.fields[6]==='1200'),warnings=[];for(const a of cash)for(const b of bank)if(bankCashDuplicate(a,b))warnings.push('Mögliche doppelte Zahlung: Kasse Nr. '+a.fields[0]+' / Bank Nr. '+b.fields[0]+' (Rechnungsnummer, Betrag und Empfänger passen). Originale prüfen; bestätigte Buchung bleibt unverändert.');return [...new Set(warnings)];}
-function isRegisterProposal(q) {
-  return /^(Umsatz Erlöse|EC Zahlung)/.test(q.comment);
+function matchRecognizedBooking(row,doc,proposal,scope){
+ if(row.fields[6]!==scope)return false;
+ if(row.sourceKey===doc.id+':'+proposal.key)return true;
+ const samePage=row.sourceKey?.startsWith(doc.id+':'+proposal.page+':')||
+  String(row.source||'').startsWith(doc.name+', Seite '+proposal.page+' ·');
+ if(samePage&&row.fields[10]===proposal.comment)return true;
+ if(!proposal.date||row.fields[5]!==proposal.date)return false;
+ const ref=x=>String(x||'').replace(/^0+(?=\d)/,'');
+ if(proposal.registerRecognition&&row.fields[10]===proposal.comment){
+  if(ref(row.fields[4])===ref(proposal.beleg))return true;
+  if(row.fields[2]!==proposal.account)return false;
+  if(!row.fields[4])return true;
+  try{return cents(row.fields[1])===cents(proposal.amount);}catch{return false;}
+ }
+ if(proposal.invoiceRecognition){
+  const needle=proposal.beleg.toUpperCase();
+  const tokens=String(row.fields[10]||'').toUpperCase().match(/[\w/.-]+/g)||[];
+  return ref(row.fields[4])===needle||tokens.includes(needle);
+ }
+ return false;
 }
-function registerReference(value) {
-  const ref = String(value ?? '').trim();
-  return /^\d+$/.test(ref) ? ref.replace(/^0+(?=\d)/, '') : ref;
-}
-function linkedPage(row, doc, page) {
-  return row.sourceKey?.startsWith(doc.id + ':' + page + ':') ||
-    String(row.source || '').startsWith(doc.name + ', Seite ' + page + ' ·');
-}
-function registerPeers(rows, q, scope) {
-  if (!isRegisterProposal(q) || !q.date) return [];
-  const day = rows.filter(r => r.fields[6] === scope &&
-    r.fields[5] === q.date && r.fields[10] === q.comment);
-  const ref = registerReference(q.beleg);
-  if (!ref) return day;
-  const matching = day.filter(r => registerReference(r.fields[4]) === ref);
-  if (matching.length) return matching;
-  // A previous import might have omitted the register number or read it incorrectly.
-  // Leave a solitary booking with the same date, posting text and amount for review.
-  return day.filter(r => !registerReference(r.fields[4]) ||
-    (day.length === 1 && rowHasAmount(r, q.amount)));
-}
-function rowHasAmount(row, amount) {
-  try { return cents(row.fields[1]) === cents(amount); }
-  catch { return false; }
-}
-function existingProposalRows(rows, doc, q, scope) {
-  const key = doc.id + ':' + q.key;
-  const linked = rows.filter(r => r.fields[6] === scope &&
-    (r.sourceKey === key || (linkedPage(r, doc, q.page) && r.fields[10] === q.comment &&
-      (!q.explicitSplit || r.fields[2] === q.account && rowHasAmount(r, q.amount)))));
-  return linked.length ? linked : registerPeers(rows, q, scope);
-}
-function generateMissingDrafts(w,ctx,docs,scope,c,general,onlyPeriod=''){
- const all=[...ctx.buckets.values()].flatMap(b=>b.rows).concat(w.rows);let n=Math.max(0,...all.map(r=>Number(r.fields[0])||0)),count=0;
- for(const d of docs)for(const q of proposeDocument(d,scope,c,general)){
-  if(!q.autoDraft||!monthOfDate(q.date)||onlyPeriod&&monthOfDate(q.date)!==onlyPeriod)continue;
-  const sk=d.id+':'+q.key;
-  // Preserve older confirmed and open rows, even if a newer OCR result differs. Review conflicts manually.
-  if(existingProposalRows(all,d,q,scope).length)continue;
-  const r={id:uid(),fields:syncAbr([String(++n),q.amount,q.account||'1792','0',q.beleg,q.date,scope,'0','0','',q.comment,'','','','']),source:d.name+', Seite '+q.page+' · '+q.note,sourceKey:sk,confirmed:false};
-  if(scope==='1000'&&all.some(b=>bankCashDuplicate(r,b))){const warning=d.name+' Seite '+q.page+': bereits passende Bankzahlung vorhanden; Kassen-Vorschlag nicht automatisch erfasst. Originale prüfen.';if(!w.warnings.includes(warning))w.warnings.push(warning);continue;}
-  w.rows.push(r);all.push(r);count++;
- }return count;
+function createRecognizedDrafts(w,docs,scope,client,general,period,existingRows,accept=()=>true){
+ const all=[...existingRows,...w.rows];
+ let next=Math.max(0,...all.map(row=>Number(row.fields[0])||0)), count=0;
+ for(const d of docs){
+  for(const q of proposeDocument(d,scope,client,general)){
+   if(!q.autoDraft||!accept(q)||monthOfDate(q.date)!==period||all.some(row=>matchRecognizedBooking(row,d,q,scope)))continue;
+   const fields=syncAbr([String(++next),q.amount,q.account||'1792','0',q.beleg,q.date,scope,'0','0','',q.comment,'','','','']);
+   const row={id:uid(),fields,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey:d.id+':'+q.key,confirmed:false};
+   w.rows.push(row);
+   all.push(row);
+   count++;
+  }
+ }
+ return count;
 }
 function valid(r,period){let f=r.fields,errors=[];try{cents(f[1])}catch(e){errors.push(e.message)}if(f.length!==15||!/^\d+$/.test(f[0])||+f[0]<1)errors.push('Buchungsnummer ungültig.');let m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(f[5]);if(!m||!abrFromDate(f[5])||m[3]+'-'+m[2]!==period)errors.push('Datum ungültig oder außerhalb des Monats.');if(!/^\d+$/.test(f[2])||!/^\d+$/.test(f[6])||f[2]===f[6]||+f[2]===0||+f[6]===0)errors.push('Konto/Gegenkonto ungültig.');if(!f[10].trim()||!r.source.trim())errors.push('Kommentar oder Quelle fehlt.');if(!abrFromDate(f[5])||f[9]!==abrFromDate(f[5]))errors.push('Abr muss dem Monat des Buchungsdatums entsprechen.');if(f.some(x=>/[\r\n\x00]/.test(x)))errors.push('Zeilenumbruch unzulässig.');if(!r.confirmed)errors.push('Noch nicht freigegeben.');return errors}
-function documentBookingWarnings(rows, doc, period, client, general) {
-  const scope = doc.scope || '1000';
-  const pages = visibleDocPages(doc, period);
-  const proposals = proposeDocument(doc, scope, client, general);
-  const byPage = new Map();
-  for (const q of proposals) {
-    if (q.date && monthOfDate(q.date) !== period) continue;
-    if (!byPage.has(q.page)) byPage.set(q.page, []);
-    byPage.get(q.page).push(q);
-  }
-
-  const warnings = [];
-  const invoiceGroups = new Map();
-  for (const p of pages) {
-    const prefix = doc.name + ', Seite ' + p.page + ': ';
-    if ((p.azureError || p.ocrReview) && !p.zCorrection) {
-      warnings.push(prefix + 'OCR-Prüfseite. Beleg und Buchung am Original prüfen.');
-    }
-    const type = classifyScanPage(p);
-    const candidates = byPage.get(p.page) || [];
-    const missing = [];
-    const differences = [];
-    for (const q of candidates) {
-      const existing = existingProposalRows(rows, doc, q, scope);
-      if (!existing.length) {
-        missing.push(q.comment + ' ' + q.amount + ' €');
-        continue;
-      }
-      if (!existing.some(r => rowHasAmount(r, q.amount))) {
-        differences.push(q.comment + ': erfasst ' +
-          existing.map(r => r.fields[1] + ' €').join(' / ') +
-          ', aus dem Beleg gelesen ' + q.amount + ' €');
-      } else if (isRegisterProposal(q) && q.beleg &&
-        !existing.some(r => registerReference(r.fields[4]) === registerReference(q.beleg))) {
-        differences.push(q.comment + ': erfasste Belegnummer mit Z-Bon ' + q.beleg + ' abgleichen');
-      }
-    }
-    if (missing.length) warnings.push(prefix + 'Buchungen fehlen oder sind noch zuzuordnen: ' + missing.join(', ') + '.');
-    if (differences.length) warnings.push(prefix + differences.join(' · ') + '. Original prüfen.');
-    if (type === 'Unklar' && !p.azureError && !p.ocrReview) {
-      warnings.push(prefix + 'Belegart unklar.');
-    }
-    if (scope !== '1000' || (p.azureError && !p.zCorrection)) continue;
-    if (type === 'Z-Abschluss') {
-      const register=registerForPage(p);
-      if (register?.other?.value > 0) {
-        const label=register.verified?'sonstige Zahlungsarten':'„SCHECK“';
-        warnings.push(prefix+'Kassenbericht weist '+label+' mit '+formatRegisterMoney(register.other.value)+' € aus. Zahlungsweg und Konto prüfen.');
-      }
-      if (!registerCanDraft(register)) {
-        warnings.push(prefix+'Z-Bericht unvollständig abgeglichen. '+(register?.issues.join(' ')||'Werte am Original prüfen.'));
-      }
-    }
-    if (type !== 'Einkauf / Rechnung' || candidates.length || rows.some(r => linkedPage(r, doc, p.page))) continue;
-    const evidence = pageEvidence(p);
-    if (mgsForeignPage(p)) continue;
-    const invoice = invoiceRefs(String(p.azureFields?.invoiceId?.value || '') + '\n' + evidence)[0] || '';
-    if (invoice && rows.some(r => invoiceRefs(r.fields[10]).includes(invoice))) continue;
-    const key = invoice || 'page-' + p.page;
-    if (!invoiceGroups.has(key)) invoiceGroups.set(key, {invoice, pages: []});
-    invoiceGroups.get(key).pages.push(p.page);
-  }
-  for (const item of invoiceGroups.values()) {
-    const locations = (item.pages.length === 1 ? 'Seite ' : 'Seiten ') + item.pages.join(', ');
-    warnings.push(doc.name + ', ' + locations + ': ' +
-      (item.invoice ? 'Rechnung ' + item.invoice : 'Rechnung oder Einkauf') +
-      ' ohne zugeordneten Kassenvorschlag. Zahlungsweg, Gesamtbetrag und Kontierung am Original prüfen.');
-  }
-  return warnings;
-}
-function report(w,period,scope,client={rules:[]}){
- let errors=[],warnings=[...w.warnings],balances={},seen=new Set();
- for(const d of w.documents||[]){
-  if(scope&&(d.scope||'1000')!==scope)continue;
-  warnings.push(...documentBookingWarnings(w.rows,d,period,client,config.general));
- }
-for(const r of w.rows){const f=r.fields;errors.push(...valid(r,period).map(e=>'Nr. '+f[0]+': '+e));if(seen.has(f[0]))errors.push('Buchungsnummer doppelt: '+f[0]);seen.add(f[0]);if(f[2]==='1792')warnings.push('Nr. '+f[0]+': vorläufig 1792, Klärung erforderlich.');if(f[2]==='400340')warnings.push('Nr. '+f[0]+': verkürzten MMS-Steuerkontocode 400340 am Original prüfen; nicht automatisch geändert.')}
+function report(w,period,scope){let errors=[],warnings=[...w.warnings],balances={},seen=new Set();for(const d of w.documents||[]){if(scope&&(d.scope||'1000')!==scope)continue;const failed=d.pages.filter(p=>p.azureError).map(p=>p.page);if(failed.length)warnings.push(d.name+': OCR-Prüfseiten '+failed.join(', ')+' – Buchungsvollständigkeit und Z-Bon-Zuordnung am Original prüfen (ggf. anderer Monat).');}for(const r of w.rows){const f=r.fields;errors.push(...valid(r,period).map(e=>'Nr. '+f[0]+': '+e));if(seen.has(f[0]))errors.push('Buchungsnummer doppelt: '+f[0]);seen.add(f[0]);if(f[2]==='1792')warnings.push('Nr. '+f[0]+': vorläufig 1792, Klärung erforderlich.')}
 for(const a of ['1000','1200']){const rows=w.rows.filter(r=>r.fields[6]===a);if(!rows.length)continue;try{let sum=rows.reduce((s,r)=>s+cents(r.fields[1]),0), b=w.balances[a]||{},v={movement:fmt(sum),actual:null,difference:null,ok:false};if(b.start&&b.end){const end=cents(b.start)+sum,d=end-cents(b.end);Object.assign(v,{actual:fmt(end),difference:fmt(d),ok:d===0});if(d)errors.push('Konto '+a+': Bestandsdifferenz '+fmt(d)+' EUR.')}else warnings.push('Konto '+a+': Bestandsabgleich fehlt.');balances[a]=v}catch{errors.push('Konto '+a+': Betrag/Bestand ungültig.')}}
 for(let i=0;i<w.rows.length;i++)for(let j=i+1;j<w.rows.length;j++){let a=w.rows[i].fields,b=w.rows[j].fields;try{if(cents(a[1])===cents(b[1])&&a[10].toLowerCase()===b[10].toLowerCase()&&a[5]===b[5])warnings.push('Mögliche Dublette Nr. '+a[0]+' / '+b[0]+'.')}catch{}}
 return {errors,warnings,balances}}
@@ -484,14 +375,38 @@ function csv(w,client,period,order='date',format='mms'){
 }
 const response=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}}), fail=s=>response({detail:s},400);
 async function fetchDemo(url,opt={}){try{if(url==='/api/config')return response(config);let m=/^\/api\/(demo-\d+)\/(\d{4}-\d{2})(?:\/([^?]*))?/.exec(url);if(!m)return fail('Unbekannter Demo-Pfad.');let [,id,period,action]=m,c=config.clients.find(x=>x.id===id),k=id+'/'+period;if(!c||!validMonth(period))return fail('Mandant oder Monat ungültig.');const ctx=monthWorkspace(id,period);let w=ctx.w,body=opt.body&&typeof opt.body==='string'?JSON.parse(opt.body):{},save=()=>response(saveMonth(ctx,id,period,w)),log=(action,extra={})=>w.changes.push({time:new Date().toISOString(),action,...extra});
-if(!action)return response(w);if(action==='report'){const scope=new URL(url,'https://demo.invalid').searchParams.get('scope');return response(report({...w,warnings:[...w.warnings,...crossScopeWarnings([...ctx.buckets.values()].flatMap(b=>b.rows))],rows:w.rows.filter(r=>r.fields[6]===scope)},period,scope,c));}if(action==='sample-doc'){const d=doc(period);if(body.scope==='1200'){d.name='MUSTER-Bankauszug.pdf';d.pages[0].text='FIKTIVER BANKBELEG\nBuchungsdatum: '+date(period,4)+'\nMuster-Reinigung: -24,50 EUR';}d.scope=body.scope||'1000';d.quotaUploadMonth=null;w.documents.push(d);return save()}if(action==='sample-import'){w.rows=[...w.rows.filter(r=>r.fields[6]!==body.scope),...sample(period).filter(r=>r.fields[6]===body.scope).map(r=>({...r,confirmed:false,imported:true}))];w.warnings=[];log('Fiktive TRANSFER geladen');return save()}
-if(action==='add-documents'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut laden.');if(!['1000','1200'].includes(body.scope)||!Array.isArray(body.documents))return fail('Ungültiger Belegstapel.');const files=opt.archiveFiles;if(!Array.isArray(files)||files.length!==body.documents.length||files.some(f=>!(f instanceof Blob)))return fail('Originaldateien fehlen. Bitte erneut auswählen.');let added=0;const originals=[],imported=[],newDocIds=[];for(let i=0;i<body.documents.length;i++){const d=body.documents[i],matches=[...ctx.buckets.values()].flatMap(b=>b.documents).concat(w.documents).filter(x=>(x.scope||'1000')===body.scope&&x.name===d.name);let duplicate=null;
- for(const x of matches){const stored=originals.find(([id])=>id===x.id)?.[1]||await archiveGet(x.id);if(!stored){if(JSON.stringify(x.pages)===JSON.stringify(d.pages)){duplicate=x;originals.push([x.id,files[i]]);break;}continue;}if(stored.size!==files[i].size)continue;const a=new Uint8Array(await stored.arrayBuffer()),b=new Uint8Array(await files[i].arrayBuffer());if(a.every((v,j)=>v===b[j])){duplicate=x;break;}}
- const months=[...new Set(d.pages.flatMap(p=>[monthOfDate(pageDateInfo({...d,importPeriod:period},p).date)||period,...(body.scope==='1000'?mgsPaymentDates(pageEvidence(p)).map(monthOfDate).filter(Boolean):[])]))];
- if(duplicate){const target=w.documents.find(x=>x.id===duplicate.id);if(target){const booked=[...ctx.buckets.values()].flatMap(b=>b.rows).concat(w.rows);for(const next of d.pages){const old=target.pages.find(p=>p.page===next.page);if(old&&(old.azureError||old.ocrReview||!old.text)&&!next.azureError&&!next.ocrReview&&!booked.some(r=>r.sourceKey?.startsWith(target.id+':'+next.page+':')||r.source?.startsWith(target.name+', Seite '+next.page+' ·'))){target.pages[target.pages.indexOf(old)]=next;}}}imported.push({name:d.name,pages:d.pages.length,months,duplicate:true});continue;}const id=uid();w.documents.push({...d,id,scope:body.scope,importPeriod:period,quotaUploadMonth:w.receiptQuota.month});originals.push([id,files[i]]);newDocIds.push(id);added++;imported.push({name:d.name,pages:d.pages.length,months,duplicate:false});}const remaining=quotaRemaining(w.receiptQuota,body.scope);if(added>remaining)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ('+w.receiptQuota.month+'): noch '+remaining+' von 200 Belegen frei. Der Stapel wurde nicht gespeichert.');if(originals.length)await archivePut(originals);if(added)incrementReceiptQuota(w,w.receiptQuota.month,body.scope,added);let autoDraftCount=0;
- if(body.autoDrafts===true)autoDraftCount=generateMissingDrafts(w,ctx,w.documents.filter(d=>newDocIds.includes(d.id)),body.scope,c,config.general);
+if(!action)return response(w);if(action==='report'){const scope=new URL(url,'https://demo.invalid').searchParams.get('scope');return response(report({...w,rows:w.rows.filter(r=>r.fields[6]===scope)},period,scope));}if(action==='sample-doc'){const d=doc(period);if(body.scope==='1200'){d.name='MUSTER-Bankauszug.pdf';d.pages[0].text='FIKTIVER BANKBELEG\nBuchungsdatum: '+date(period,4)+'\nMuster-Reinigung: -24,50 EUR';}d.scope=body.scope||'1000';d.quotaUploadMonth=null;w.documents.push(d);return save()}if(action==='sample-import'){w.rows=[...w.rows.filter(r=>r.fields[6]!==body.scope),...sample(period).filter(r=>r.fields[6]===body.scope).map(r=>({...r,confirmed:false,imported:true}))];w.warnings=[];log('Fiktive TRANSFER geladen');return save()}
+if(action==='add-documents'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut laden.');if(!['1000','1200'].includes(body.scope)||!Array.isArray(body.documents))return fail('Ungültiger Belegstapel.');const files=opt.archiveFiles;if(!Array.isArray(files)||files.length!==body.documents.length||files.some(f=>!(f instanceof Blob)))return fail('Originaldateien fehlen. Bitte erneut auswählen.');let added=0;const originals=[],imported=[],newDocIds=[];for(let i=0;i<body.documents.length;i++){const d=body.documents[i],matches=[...ctx.buckets.values()].flatMap(b=>b.documents).concat(w.documents).filter(x=>(x.scope||'1000')===body.scope&&x.name===d.name&&x.pages.length===d.pages.length);let duplicate=null;
+ for(const x of matches){const stored=originals.find(([id])=>id===x.id)?.[1]||await archiveGet(x.id);if(!stored){if(JSON.stringify(x.pages)!==JSON.stringify(d.pages))continue;duplicate=x;originals.push([x.id,files[i]]);break;}if(stored.size!==files[i].size)continue;const a=new Uint8Array(await stored.arrayBuffer()),b=new Uint8Array(await files[i].arrayBuffer());if(a.every((v,j)=>v===b[j])){duplicate=x;break;}}
+ const months=[...new Set(d.pages.map(p=>monthOfDate(pageDateInfo(d,p).date)||period))];
+ if(duplicate){
+  const target=w.documents.find(x=>x.id===duplicate.id);
+  if(target){target.pages=target.pages.map((page,i)=>({...page,...classicFields(d.pages[i])}));}
+  imported.push({name:d.name,id:duplicate.id,pages:d.pages.length,months,duplicate:true});continue;
+ }const id=uid();w.documents.push({...d,id,scope:body.scope,quotaUploadMonth:w.receiptQuota.month});originals.push([id,files[i]]);newDocIds.push(id);added++;imported.push({name:d.name,pages:d.pages.length,months,duplicate:false});}const remaining=quotaRemaining(w.receiptQuota,body.scope);if(added>remaining)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ('+w.receiptQuota.month+'): noch '+remaining+' von 200 Belegen frei. Der Stapel wurde nicht gespeichert.');if(originals.length)await archivePut(originals);if(added)incrementReceiptQuota(w,w.receiptQuota.month,body.scope,added);let autoDraftCount=0;
+ if(body.autoDrafts===true)autoDraftCount=createRecognizedDrafts(w,w.documents.filter(d=>newDocIds.includes(d.id)),body.scope,c,config.general,period,[...ctx.buckets.values()].flatMap(b=>b.rows));
  log('Belege lokal gelesen',{count:added,scope:body.scope,autoDraftCount});return response({...saveMonth(ctx,id,period,w),importSummary:imported,autoDraftCount})}
-if(action==='rebuild-drafts'){if(body.revision!==w.revision||!['1000','1200'].includes(body.scope))return fail('Arbeitsstand geändert.');let count=generateMissingDrafts(w,ctx,w.documents.filter(d=>(d.scope||'1000')===body.scope),body.scope,c,config.general,period);log('Fehlende OCR-Buchungen ergänzt',{count,scope:body.scope});return response({...saveMonth(ctx,id,period,w),autoDraftCount:count});}
+if(action==='read-bookings'){
+ if(body.revision!==w.revision||!['1000','1200'].includes(body.scope))return fail('Arbeitsstand geändert. Bitte erneut versuchen.');
+ const doc=w.documents.find(d=>d.id===body.docId&&(d.scope||'1000')===body.scope);
+ if(!doc)return fail('Beleg nicht gefunden.');
+ let changed=false;
+ for(const page of doc.pages) {
+  const fields=classicFields(body.readings?.find(reading=>reading.page===page.page));
+  if(Object.keys(fields).some(key=>page[key]!==fields[key])){
+   Object.assign(page,fields);
+   changed=true;
+  }
+ }
+ const pageNumber=Number(body.page)||0;
+ const accept=pageNumber?proposal=>proposal.registerRecognition&&proposal.page===pageNumber:
+  proposal=>!proposal.registerRecognition;
+ const count=body.autoDrafts===true?createRecognizedDrafts(w,[doc],body.scope,c,config.general,period,
+  [...ctx.buckets.values()].flatMap(b=>b.rows),accept):0;
+ if(!count&&!changed)return response({...w,autoDraftCount:0});
+ log('Beleg automatisch ausgewertet',{docId:doc.id,count});
+ return response({...saveMonth(ctx,id,period,w),autoDraftCount:count});
+}
 if(action==='count-scan-export'){if(!['1000','1200'].includes(body.scope)||typeof body.fingerprint!=='string'||!body.fingerprint||body.fingerprint.length>128)return fail('Ungültiger Scan.');const month=w.receiptQuota.month,exportKey=month+'|'+body.scope+'|'+body.fingerprint;if([...ctx.buckets.values()].some(b=>b.scanExportKeys?.includes(exportKey)))return response(w);if(quotaRemaining(w.receiptQuota,body.scope)<1)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ausgeschöpft. Im nächsten Kalendermonat stehen wieder 200 Belege zur Verfügung.');incrementReceiptQuota(w,month,body.scope,1);(w.scanExportKeys??=[]).push(exportKey);log('Scan-PDF lokal erstellt',{count:1,scope:body.scope});return save()}
 if(action==='delete-document'){
  if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut versuchen.');
@@ -518,38 +433,12 @@ if(action==='delete-document'){
  return response({...saveMonth(ctx,id,period,w,removedRowIds,removedDocIds),quotaRefund,deletedRows,deletedConfirmed,deletedPages:d.pages.length});
 }
 if(action==='sort-date'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d||!d.pages.some(p=>p.page===body.page))return fail('Belegseite nicht gefunden.');if(typeof body.date!=='string'||(body.date&&!abrFromDate(body.date)))return fail('Ungültiges Belegdatum.');const dates=d.sortDates??={};const before=dates[body.page]||'';if(body.date)dates[body.page]=body.date;else delete dates[body.page];log('Belegdatum für Sortierung korrigiert',{docId:d.id,page:body.page,before,after:body.date});return save()}
-if(action==='correct-ocr'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':'+body.page+':')||r.source?.startsWith(d.name+', Seite '+body.page+' ·'))))return fail('Für diese Seite wurden bereits Buchungen erfasst. Korrektur bitte in der Buchungsliste durchführen.');const page=d.pages.find(p=>p.page===body.page);if(!page||typeof body.text!=='string'||!body.text.trim()||body.text.length>200000)return fail('Ungültiger OCR-Text.');if(page.originalText===undefined)page.originalText=page.text;page.text=body.text;delete page.recoveredText;delete page.recoveryNote;delete page.turkishDate;delete page.turkishFields;delete page.merchantName;delete page.azureFields;delete page.azureError;delete page.handwriting;delete page.pdfAnnotations;page.mode='OCR-Text manuell korrigiert';log('OCR-Text manuell korrigiert',{docId:d.id,page:page.page});return save()}
-if(action==='verify-register'){
- if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte neu laden.');
- if(body.scope!=='1000')return fail('Z-Berichte gehören zur Kasse.');
- const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')==='1000');
- const p=d?.pages.find(p=>p.page===body.page);
- if(!p||!['Z-Abschluss','Unklar'].includes(classifyScanPage(p)))return fail('Z-Bericht nicht gefunden.');
- const input=body.values||{};
- const date=String(input.date||'').trim(),z=String(input.z||'').trim();
- if(!monthOfDate(date)||!/^\d{1,8}$/.test(z))return fail('Geschäftstag und Z-Bon-Nummer vom Original eingeben.');
- const v={};
- for(const field of ['sales7','sales19','gross','cash','card','other']){
-  const raw=String(input[field]??'').trim();
-  if(!raw)return fail('Alle Werte eintragen. Bei nicht vorhandenen Zahlungsarten 0 eingeben.');
-  v[field]=cents(raw);
-  if(v[field]<0)return fail('Negative Summen bitte als Einzelbuchung am Original klären.');
- }
- if(v.sales7+v.sales19!==v.gross)return fail('Umsatz 7 % und 19 % müssen zusammen dem Gesamtumsatz entsprechen.');
- if(v.cash+v.card+v.other!==v.gross)return fail('Bar, EC und sonstige Zahlungen müssen zusammen dem Gesamtumsatz entsprechen.');
- const previous=p.zCorrection||null;
- p.zCorrection={date,z,...v};
- const reviewedPeriod=monthOfDate(date);
- const count=generateMissingDrafts(w,ctx,[{...d,pages:[p]}],'1000',c,config.general,reviewedPeriod);
- log('Z-Bericht am Original bestätigt',{docId:d.id,page:p.page,before:previous,after:p.zCorrection,count});
- return response({...saveMonth(ctx,id,period,w),autoDraftCount:count});
-}
-if(action==='add-proposals'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');const visible=new Set(visibleDocPages(d,period).map(p=>p.page));const candidates=proposeDocument(d,body.scope,c,config.general).filter(q=>visible.has(q.page)||monthOfDate(q.date)===period);const allRows=[...ctx.buckets.values()].flatMap(b=>b.rows);let n=Math.max(0,...allRows.map(r=>Number(r.fields[0])||0)),added=0;for(const q of candidates.filter(q=>body.keys.includes(q.key))){const sourceKey=d.id+':'+q.key;if(existingProposalRows([...allRows,...w.rows],d,q,body.scope).length)continue;const f=syncAbr([String(++n),q.amount,q.account,'0',q.beleg,q.date,body.scope,'0','0','',q.comment,'','','','']);w.rows.push({id:uid(),fields:f,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey,confirmed:false});added++;}log('OCR-Buchungsvorschläge hinzugefügt',{count:added});return save()}
+if(action==='correct-ocr'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite '))))return fail('Für diesen Beleg wurden bereits Buchungen erfasst. Korrektur bitte in der Buchungsliste durchführen.');const page=d.pages.find(p=>p.page===body.page);if(!page||typeof body.text!=='string'||!body.text.trim()||body.text.length>200000)return fail('Ungültiger OCR-Text.');if(page.originalText===undefined)page.originalText=page.text;page.text=body.text;delete page.recoveredText;delete page.recoveryNote;delete page.alternativeText;for(const key of Object.keys(classicFields(page)))delete page[key];delete page.turkishDate;delete page.turkishFields;delete page.merchantName;delete page.azureFields;delete page.azureError;page.mode='OCR-Text manuell korrigiert';log('OCR-Text manuell korrigiert',{docId:d.id,page:page.page});return save()}
+if(action==='add-proposals'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');const visible=new Set(visibleDocPages(d,period).map(p=>p.page));const candidates=proposeDocument(d,body.scope,c,config.general).filter(q=>visible.has(q.page)||monthOfDate(q.date)===period);const allRows=[...ctx.buckets.values()].flatMap(b=>b.rows);let n=Math.max(0,...allRows.map(r=>Number(r.fields[0])||0)),added=0;for(const q of candidates.filter(q=>body.keys.includes(q.key))){const sourceKey=d.id+':'+q.key;if([...allRows,...w.rows].some(r=>matchRecognizedBooking(r,d,q,body.scope)))continue;const f=syncAbr([String(++n),q.amount,q.account,'0',q.beleg,q.date,body.scope,'0','0','',q.comment,'','','','']);w.rows.push({id:uid(),fields:f,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey,confirmed:false});added++;}log('OCR-Buchungsvorschläge hinzugefügt',{count:added});return save()}
 if(action==='clear-scope'){if(body.revision!==w.revision||!['1000','1200'].includes(body.scope))return fail('Arbeitsstand geändert.');w.rows=w.rows.filter(r=>r.fields[6]!==body.scope);const previousDocs=w.documents;w.documents=w.documents.filter(d=>(d.scope||'1000')!==body.scope||visibleDocPages(d,period).length!==d.pages.length||[...ctx.buckets.values()].some(b=>b.rows.some(r=>monthOfDate(r.fields[5])!==period&&(r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite ')))));const removed=previousDocs.filter(d=>!w.documents.some(x=>x.id===d.id));await archiveRemove(removed.map(d=>d.id));const quotaRefund=refundDeletedReceipts(ctx,w,removed);w.balances[body.scope]={start:'',end:''};log('Teststapel geleert',{scope:body.scope,quotaRefund});return response({...saveMonth(ctx,id,period,w),quotaRefund})}
 if(action==='suggest'){let scope=body.account==='1000'?'Kasse':'Bank',match=list=>list.filter(r=>(!r.scope||r.scope===scope)&&r.label.toLowerCase()===body.label.trim().toLowerCase());for(let [origin,list] of [['Mandant',c.rules],['MGS',general]]){let hits=match(list);if(hits.length)return response({rule:hits.length===1?{...hits[0],origin}:null})}return response({rule:null})}
 if(action==='row'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');if(!Array.isArray(body.fields)||body.fields.length!==15)return fail('15 Buchungsfelder erforderlich.');syncAbr(body.fields);let old=w.rows.find(r=>r.id===body.id);if(old?.confirmed&&(JSON.stringify(old.fields)!==JSON.stringify(body.fields)||old.source!==body.source))return fail('Freigabe zuerst zurücksetzen.');let r={...old,id:old?.id||uid(),fields:body.fields,source:body.source,confirmed:body.confirmed};if(r.confirmed){let e=valid(r,monthOfDate(r.fields[5])||period);if(e.length)return fail(e.join(' '))}if(old)w.rows[w.rows.indexOf(old)]=r;else w.rows.push(r);log(old?'Korrektur/Freigabe':'Neue Buchung',{before:old,after:r});return save()}
 if(action.startsWith('row/')&&opt.method==='DELETE'){if(new URL(url,'https://demo.invalid').searchParams.get('revision')!==String(w.revision))return fail('Arbeitsstand geändert.');let rid=action.split('/')[1],r=w.rows.find(x=>x.id===rid);if(!r||r.confirmed)return fail('Freigabe zuerst zurücksetzen.');w.rows=w.rows.filter(x=>x.id!==rid);log('Entfernt',{before:r});return save()}
-if(action==='cash-reconcile'){if(body.revision!==w.revision||body.scope!=='1000'||!body.reviewed)return fail('Kassenabgleich bestätigen.');const b=w.balances['1000'];if(!b?.start||!b?.end)return fail('Belegte Anfangs- und Endbestände fehlen.');const date=body.date,beleg=String(body.beleg||'');if(monthOfDate(date)!==period||!beleg)return fail('Geschäftstag und Z-Bon/Belegnummer angeben.');const movement=w.rows.filter(r=>r.fields[6]==='1000').reduce((a,r)=>a+cents(r.fields[1]),0),delta=cents(b.end)-cents(b.start)-movement;if(!delta)return response(w);const nr=1+Math.max(0,...[...ctx.buckets.values()].flatMap(b=>b.rows).concat(w.rows).map(r=>+r.fields[0]||0));w.rows.push({id:uid(),fields:syncAbr([String(nr),fmt(delta),'1792','0',beleg,date,'1000','0','0','','Kassenabgleich (ungeklärt)','','','','']),source:'Belegte Bestände: '+b.start+' / '+b.end+' · errechneter Rest',confirmed:false});log('Kassendifferenz als offener Klärungsposten erfasst',{delta:fmt(delta),beleg,date});return save();}
 if(action==='balances'){for(const b of Object.values(body.balances))for(const val of Object.values(b))if(val)cents(val);w.balances={...w.balances,...body.balances};return save()}
 if(action==='approve-rows'){
  if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut prüfen.');
@@ -564,9 +453,9 @@ if(action==='approve-rows'){
  return save();
 }
 if(action==='approve-import'){if(!body.reviewed)return fail('Prüfung bestätigen.');let rows=w.rows.filter(r=>r.imported&&!r.confirmed&&r.fields[6]===body.scope);if(!rows.length)return fail('Keine unveränderten Muster-Importbuchungen.');for(const r of rows)r.confirmed=true;log('Muster-Import freigegeben');return save()}
-if(action==='export'){const scope=body.scope;if(!['1000','1200'].includes(scope))return fail('Kasse oder Bank wählen.');w.warnings=[...w.warnings,...crossScopeWarnings([...ctx.buckets.values()].flatMap(b=>b.rows))];w.rows=w.rows.filter(r=>r.fields[6]===scope);let r=report(w,period,scope,c);if(!body.mms_confirmed)return fail('Gewähltes CSV-Format bestätigen.');if(!w.rows.length||r.errors.length)return fail('Export gesperrt: '+r.errors.join(' '));if(r.warnings.length&&!body.acknowledged)return fail('Warnungen bestätigen.');const order=body.order==='original'?'original':'date';const format=body.format||'mms';if(!['mms','extf','extf-columns'].includes(format))return fail('CSV-Format wählen.');const raw=csv(w,c,period,order,format);log('Test-CSV exportiert',{count:w.rows.length,sortierung:order==='date'?'Datum aufsteigend':'Originalreihenfolge'});const full=copy(get(k,period));full.changes=w.changes;full.revision++;persist(k,full);return new Response(raw,{headers:{'Content-Type':'text/csv; charset='+(format==='mms'?'windows-1252':'utf-8')}})}
+if(action==='export'){const scope=body.scope;if(!['1000','1200'].includes(scope))return fail('Kasse oder Bank wählen.');w.rows=w.rows.filter(r=>r.fields[6]===scope);let r=report(w,period,scope);if(!body.mms_confirmed)return fail('Gewähltes CSV-Format bestätigen.');if(!w.rows.length||r.errors.length)return fail('Export gesperrt: '+r.errors.join(' '));if(r.warnings.length&&!body.acknowledged)return fail('Warnungen bestätigen.');const order=body.order==='original'?'original':'date';const format=body.format||'mms';if(!['mms','extf','extf-columns'].includes(format))return fail('CSV-Format wählen.');const raw=csv(w,c,period,order,format);log('Test-CSV exportiert',{count:w.rows.length,sortierung:order==='date'?'Datum aufsteigend':'Originalreihenfolge'});const full=copy(get(k,period));full.changes=w.changes;full.revision++;persist(k,full);return new Response(raw,{headers:{'Content-Type':'text/csv; charset='+(format==='mms'?'windows-1252':'utf-8')}})}
 return fail('Diese Funktion ist in der Demo nicht verfügbar.')}catch(e){return fail(e.message)}}
-return {fetch:fetchDemo,existingProposalRows,archiveGet,archiveClear,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length);for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules.filter(r=>['Umsatz Erlöse 7%','Umsatz Erlöse 19%','EC Zahlung','Bankeinzahlung'].includes(r.label)));config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
+return {fetch:fetchDemo,matchRecognizedBooking,archiveGet,archiveClear,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length,...copy(originalConfig.general));for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules);config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
 })();
 
 
@@ -596,7 +485,6 @@ function priorDate(s){const [d,m,y]=s.split('.').map(Number),x=new Date(Date.UTC
 // A separately stated business day is already a business day and must not be shifted again.
 function mgsZBusinessDate(lines){
  const clean=lines.map(l=>String(l).trim()).filter(Boolean);
- if(clean.some(l=>/KASSENBERICHT/i.test(l))){const joined=clean.join(' '),range=joined.match(/(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+06:00(?::00)?\s*[-–]\s*(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s+05:59(?::59)?/);if(range){const d=localDate(range[1]);if(d&&priorDate(localDate(range[2]))===d)return {date:d,note:'Geschäftstag aus ausdrücklich gedrucktem Berichtszeitraum.'};}}
  const prior=/\b(?:VORH\w*|VOS\s+BERICHT|VOR\s+BERICHT|VORBERICHT|vorherig\w*|letzter\s+bericht)\b/i;
  const business=/\b(?:geschäftstag|buchungsdatum)\b/i;
  const stamp=/\b(?:zeit|uhrzeit|datum|abschlussdatum|abschlusszeit|druckdatum|druckzeit|gedruckt\s+am|ausgedruckt\s+am|tagesbericht\s+vom)\b/i;
@@ -629,18 +517,8 @@ function mgsZBusinessDate(lines){
  return {date:night?priorDate(printed):printed,printed,time,night,note:night?'Nachtabschluss '+printed+' '+time+' Uhr → Geschäftstag '+priorDate(printed)+' (Vortag).':'Abschluss '+time+' Uhr – gleiches Datum.'};
 }
 function moneyTokens(s){return [...s.matchAll(/(?<![\d.,])([+\-−]?\s*(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2})(?![\d.,])\s*(?:€|EUR)?\s*([SH])?(?![\p{L}\d])/giu)].map(m=>{const raw=m[1].replace(/\s/g,'').replace('−','-'),sign=raw[0]==='-'||m[2]?.toUpperCase()==='S'?'-':raw[0]==='+'||m[2]?.toUpperCase()==='H'?'+':'';return {raw:raw.replace(/^[+-]/,''),sign,index:m.index,end:m.index+m[0].length}})}
-function ruleFor(text,scope,client,general,amount){
- const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
- const v=norm(text),n=Number(String(amount).replace(/\./g,'').replace(',','.'));
- for(const list of [client.rules||[],general||[]]){
-  const eligible=list.filter(r=>(!r.scope||r.scope===scope)&&(!r.direction||(r.direction==='in'?n>0:n<0))&&(!r.amount||Number(String(r.amount).replace(',','.'))===Math.abs(n)));
-  const labels=r=>r.label.split(' / ').map(norm).filter(Boolean);
-  for(const exact of [true,false]){
-   const hits=eligible.flatMap(r=>labels(r).filter(l=>exact?v===l:l.length>=3&&(' '+v+' ').includes(' '+l+' ')).map(l=>({r,len:l.length})));
-   if(hits.length){const best=exact?hits:hits.filter(h=>h.len===Math.max(...hits.map(x=>x.len)));return new Set(best.map(h=>h.r.account)).size===1?best[0].r.account:'';}
-  }
- }return '';
-}
+function ruleFor(text,scope,client,general,amount){const norm=s=>s.toLowerCase().trim().replace(/\s+/g,' '),v=norm(text);for(const list of [client.rules,general]){const hits=list.filter(r=>(!r.scope||r.scope===scope)&&(!r.amount||Number(r.amount)===Math.abs(Number(amount.replace(/\./g,'').replace(',','.'))))&&r.label.split(' / ').some(l=>norm(l)===v));if(hits.length)return new Set(hits.map(r=>r.account)).size===1?hits[0].account:'';}return '';}
+
 // Z1 cash registers: recognize gross sales by tax group and payment totals.
 // A dot decimal and OCR currency substitutions (e.g. £) are accepted here.
 function registerMoney(s){
@@ -652,11 +530,11 @@ function registerLineMoney(s){
  return explicit.length?explicit:registerMoney(String(s).replace(/([€£]\s*\d+)\s+(\d{2})(?![\d.,])/g,'$1.$2'));
 }
 function registerValue(lines,pattern){
- const hits=[];for(let i=0;i<lines.length;i++){const m=pattern.exec(lines[i]);if(!m)continue;const tail=lines[i].slice(m[0].length).trim();let values=registerLineMoney(tail);if(!values.length&&/^[\s|¦:;.'’]*\d*[\s|¦:;.'’]*$/.test(tail)&&i+1<lines.length&&/^[€£\s\d.,]+(?:\s*EUR)?$/i.test(lines[i+1]))values=registerLineMoney(lines[i+1]);if(values.length===1)hits.push({i,value:values[0],line:lines[i]});}
+ const hits=[];for(let i=0;i<lines.length;i++){const m=pattern.exec(lines[i]);if(!m)continue;const tail=lines[i].slice(m[0].length).trim();let values=registerLineMoney(tail);if(!values.length&&/^[\s|¦:;.'’]*\d*[\s|¦:;.'’/\]]*$/.test(tail)&&i+1<lines.length&&/^[€£\s\d.,]+(?:\s*EUR)?$/i.test(lines[i+1]))values=registerLineMoney(lines[i+1]);if(values.length===1)hits.push({i,value:values[0],line:lines[i]});}
  return hits.length&&new Set(hits.map(x=>x.value)).size===1?hits[0]:null;
 }
 function normalizeRegisterLabel(line){
- return String(line).replace(/^[|¦,_]+\s*/, '').replace(/\s*[|¦]+\s*$/,'').trim()
+ return String(line).replace(/^[|¦]+\s*/, '').replace(/\s*[|¦]+\s*$/,'').trim()
  .replace(/^ST[EI]U?E?L?U?ER\s*([1Iil\]!?2Zz])(?=\s|$)/i,(_,n)=>'STEUER'+(/[2Zz]/.test(n)?'2':'1'))
  .replace(/^STEUER\s*([1Iil|\]!?2Zz])(?=\s|$)/i,(_,n)=>'STEUER'+(/[2Zz]/.test(n)?'2':'1'))
  .replace(/^STELUER\s*([12IZ\]])(?=\s|$)/i,(_,n)=>'STEUER'+(/[2Z]/i.test(n)?'2':'1'))
@@ -664,185 +542,286 @@ function normalizeRegisterLabel(line){
  .replace(/^KRED[IlLT]T?\s*[1Il|](?=\s|[-])/i,'KREDIT1').replace(/^BAR\s+SAEBS\b/i,'BAR SALES');
 }
 const Z1_TAX_LABELS={t1:/^STEUER1\s+VK\b\s*[:=]?/i,t2:/^STEUER2\s+VK\b\s*[:=]?/i};
-function registerPaymentsAgree(gross,bar,credit,other){
- return !!(gross&&bar&&credit&&bar.value+credit.value+(other?.value||0)===gross.value);
-}
-function printedTaxMatches(brutto,tax,rate){
- return !!(brutto&&tax&&Math.abs(tax.value-Math.round(brutto.value*rate/(100+rate)))<=Math.max(20,Math.round(brutto.value*.001)));
+function registerReferenceFromHeader(lines){
+ const headerIndex=lines.findIndex(line=>/\b(?:datum|zeit|uhrzeit)\b/i.test(line)&&localDate(line));
+ const header=headerIndex<0?lines.slice(0,16):lines.slice(Math.max(0,headerIndex-1),headerIndex+9);
+ for(const strong of [true,false]){
+  const refs=[];
+  for(const [i,line] of header.entries()){
+   if(localDate(line)||/\b(?:vorh|vos|vor|letzter)\b/i.test(line))continue;
+   const label=strong?/^Z\s*[- ]?\s*(?:1|[I|])\s+BERICH[TIl]\b/i:/\bBERICH[TIl]\b/i;
+   if(!label.test(line))continue;
+   const inline=line.match(/\bBERICH[TIl]\s*[:# -]?\s*(\d{3,8})\s*$/i);
+   if(inline)refs.push(inline[1]);
+   else if(/^\d{3,8}$/.test(header[i+1]||''))refs.push(header[i+1]);
+  }
+  if(new Set(refs).size===1)return {value:refs[0],strong};
+  if(refs.length)return {value:'',strong:false};
+ }
+ const afterDate=headerIndex<0?[]:lines.slice(headerIndex+1,headerIndex+3);
+ const print=afterDate.filter(line=>!localDate(line)&&!/\b(?:VORH|ZEIT|TEL)\b/i.test(line))
+  .map(line=>line.match(/^[^\d]{0,25}\s+(0\d{4})\s*$/)?.[1]).filter(Boolean);
+ return {value:print.length===1?print[0]:'',strong:false};
 }
 function parseZ1(lines){
- const original=lines;lines=lines.map(normalizeRegisterLabel);
- const gross=registerValue(lines,/^G[R]?OSS\s+VK\b\s*[:=]?/i),bar=registerValue(lines,/^BAR\s+SALES\b\s*[:=]?/i)||registerValue(lines,/^BAR\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i),credit=registerValue(lines,/^KREDIT\s*[1Il]?\s+SALES\b\s*[:=]?/i)||registerValue(lines,/^KREDIT\s*[1Il]?\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
- const other=registerValue(lines,/^SCHECK\s+SALES\b\s*[:=]?/i)||registerValue(lines,/^SCHECK\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
- let t1=registerValue(lines,Z1_TAX_LABELS.t1),t2=registerValue(lines,Z1_TAX_LABELS.t2);
- const has1=lines.some(l=>Z1_TAX_LABELS.t1.test(l)),has2=lines.some(l=>Z1_TAX_LABELS.t2.test(l));
- if(!(has1||has2)||!((has1&&has2)||(gross||bar||credit)&&lines.some(l=>/\bBERICH[TIl]\b/i.test(l))))return null;
- const z=lines.map((l,i)=>{if(/VORH|VOS\s+BERICHT|VOR\s+BERICHT/i.test(l))return '';const m=l.match(/\bBERICH[TIl]\s*[:#-]?\s*(\d{3,8})\s*$/i);return m?.[1]||(/\bBERICH[TIl]\s*$/i.test(l)&&/^\d{3,8}$/.test(lines[i+1]||'')?lines[i+1]:'');}).find(Boolean)||'';
- const businessDate=mgsZBusinessDate(lines),date=businessDate.date;
- const tax1=registerValue(lines,/^STEUER\s*[1Il]\b(?!\s*VK)\s*[:=]?/i),tax2=registerValue(lines,/^STEUER\s*2\b(?!\s*VK)\s*[:=]?/i);
- const issues=[],paymentsAgree=registerPaymentsAgree(gross,bar,credit,other);
- let reconstructed=false;
- // Reconciliation may suggest values for review but must never import derived taxes as revenues.
- if(paymentsAgree&&tax1&&tax2&&(!t1||!t2||t1.value+t2.value!==gross.value)){
-  const possible=new Map();
-  for(const candidate of [t1,t2].filter(Boolean)){
-   if(candidate.value<=0||candidate.value>gross.value||[tax1.value,tax2.value].includes(candidate.value))continue;
-   const rest={value:gross.value-candidate.value};
-   for(const [a,b] of [[candidate,rest],[rest,candidate]]){
-    if(printedTaxMatches(a,tax1,19)&&printedTaxMatches(b,tax2,7))possible.set(a.value+':'+b.value,[a.value,b.value]);
-   }
-  }
-  if(possible.size===1){
-   const [a,b]=possible.values().next().value;
-   t1={value:a,line:'19-%-Bruttoumsatz rechnerisch abgeglichen'};
-   t2={value:b,line:'7-%-Bruttoumsatz rechnerisch abgeglichen'};
-   reconstructed=true;
-   issues.push('Steuergruppen rechnerisch zugeordnet. Beträge am Original bestätigen.');
-  }
- }
- if(paymentsAgree&&t1?.value===gross.value&&!has2&&(!tax2||!tax2.value)&&printedTaxMatches(t1,tax1,19)){
-  t2={value:0,line:'Gesamtumsatz vollständig in der 19-%-Gruppe'};
- }
- if(paymentsAgree&&t2?.value===gross.value&&!has1&&(!tax1||!tax1.value)&&printedTaxMatches(t2,tax2,7)){
-  t1={value:0,line:'Gesamtumsatz vollständig in der 7-%-Gruppe'};
- }
- if(!z||z.length!==5)issues.push('Z1-Nummer am Original prüfen.');
- if(!date)issues.push('Geschäftstag fehlt.');
- if(!t1||!t2||!gross||t1.value+t2.value!==gross.value)issues.push('Bruttoumsätze stimmen nicht mit dem Gesamtumsatz überein.');
- if(!paymentsAgree)issues.push('Zahlungsarten stimmen nicht mit dem Gesamtumsatz überein.');
- const taxConflict=!!((t1&&tax1&&!printedTaxMatches(t1,tax1,19))||(t2&&tax2&&!printedTaxMatches(t2,tax2,7)));
- if(taxConflict)issues.push('Steuerbeträge passen nicht zu den Bruttoumsätzen.');
- return {z,date,businessDate,t1,t2,gross,bar,credit,other,tax1,tax2,has1,has2,issues,taxConflict,reconstructed};
+ const normalized=lines.map(normalizeRegisterLabel);
+ const gross=registerValue(normalized,/^G[R]?OSS\s+VK\b\s*[:=]?/i);
+ const bar=registerValue(normalized,/^BAR\s+SALES\b\s*[:=]?/i)||registerValue(normalized,/^BAR\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
+ const credit=registerValue(normalized,/^KREDIT\s*[1Il]?\s+SALES\b\s*[:=]?/i)||registerValue(normalized,/^KREDIT\s*[1Il]?\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
+ const other=registerValue(normalized,/^SCHECK\s+SALES\b\s*[:=]?/i)||registerValue(normalized,/^SCHECK\s*[- ]?IN\s*[- ]?D\b\s*[:=]?/i);
+ let t1=registerValue(normalized,Z1_TAX_LABELS.t1),t2=registerValue(normalized,Z1_TAX_LABELS.t2);
+ const has1=normalized.some(l=>Z1_TAX_LABELS.t1.test(l)),has2=normalized.some(l=>Z1_TAX_LABELS.t2.test(l));
+ if(!(has1||has2)||!((has1&&has2)||(gross||bar||credit)&&normalized.some(l=>/\bBERICH[TIl]\b/i.test(l))))return null;
+ const header=registerReferenceFromHeader(normalized),businessDate=mgsZBusinessDate(normalized),date=businessDate.date;
+ const tax1=registerValue(normalized,/^STEUER1\b(?!\s*VK)\s*[:=]?/i);
+ const tax2=registerValue(normalized,/^STEUER2\b(?!\s*VK)\s*[:=]?/i);
+ const matches=(amount,tax,rate)=>!!(amount&&tax&&Math.abs(tax.value-Math.round(amount.value*rate/(100+rate)))<=Math.max(20,Math.round(amount.value*.001)));
+ if(gross&&t1?.value===gross.value&&!has2&&(!tax2||!tax2.value)&&matches(t1,tax1,19))t2={value:0,line:t1.line};
+ if(gross&&t2?.value===gross.value&&!has1&&(!tax1||!tax1.value)&&matches(t2,tax2,7))t1={value:0,line:t2.line};
+ const issues=[];
+ if(!header.value)issues.push('Z1-Nummer nicht eindeutig erkannt');
+ if(!date)issues.push('Geschäftstag fehlt');
+ const salesMatch=!!(t1&&t2&&gross&&t1.value+t2.value===gross.value);
+ const paymentsMatch=!!(gross&&bar&&credit&&bar.value+credit.value+(other?.value||0)===gross.value);
+ const taxConflict=!!(t1&&tax1&&!matches(t1,tax1,19)||t2&&tax2&&!matches(t2,tax2,7));
+ if(!salesMatch)issues.push('STEUER1 VK und STEUER2 VK stimmen nicht mit dem Bruttoumsatz überein');
+ if(!paymentsMatch)issues.push('Zahlungsarten nicht vollständig mit dem Bruttoumsatz abgeglichen');
+ if(taxConflict)issues.push('Steuerbeträge passen nicht zu den Bruttoumsätzen');
+ if(other?.value)issues.push('SCHECK '+formatRegisterMoney(other.value)+' € gesondert prüfen');
+ return {z:header.value,strongReference:header.strong,date,businessDate,t1,t2,gross,bar,credit,other,tax1,tax2,has1,has2,issues,
+  balanced:salesMatch&&paymentsMatch&&!taxConflict};
 }
-function registerForPage(p) {
- const c=p.zCorrection;
- if(!c){
-  const parsed=registerFromText(String(p.recoveredText||p.text||'').split('\n\n--- PDF-Textschicht')[0]);
-  if(parsed&&p.recoveredText&&/rechnerisch/i.test(p.recoveryNote||'')){
-   parsed.reconstructed=true;
-   parsed.issues.push('Ergänzte Beträge am Original bestätigen.');
-  }
-  return parsed;
- }
- const amount=(key,label)=>({value:c[key],line:label+' am Original bestätigt'});
- return {z:c.z,date:c.date,verified:true,issues:[],
-  businessDate:{date:c.date,note:'Geschäftstag am Original bestätigt.'},
-  t1:amount('sales19','Bruttoumsatz 19 %'),t2:amount('sales7','Bruttoumsatz 7 %'),
-  gross:amount('gross','Gesamtumsatz'),bar:amount('cash','Barumsatz'),
-  credit:amount('card','Kartenumsatz'),other:amount('other','Sonstige Zahlungsarten')};
+function registerFromPage(page){
+ const readings=[page.recoveredText||page.text,page.alternativeText,page.classicText].map(registerFromText).filter(Boolean);
+ const primary=readings[0];
+ if(!primary)return null;
+ const sameDay=readings.filter(record=>!primary.date||!record.date||record.date===primary.date);
+ const current=sameDay.find(record=>record.balanced)||primary;
+ const header=String(page.classicHeaderText||'').split(/\r?\n/).map(normalizeRegisterLabel).filter(Boolean);
+ const crop=registerReferenceFromHeader(header);
+ const strong=sameDay.filter(record=>record.date===current.date&&record.strongReference).map(record=>record.z);
+ if(crop.strong&&current.date&&mgsZBusinessDate(header).date===current.date)strong.push(crop.value);
+ if(new Set(strong).size>1)return {...current,z:'',strongReference:false,
+  issues:[...current.issues,'Widersprüchliche Z1-Nummern in der OCR']};
+ if(strong.length)return {...current,z:strong[0],strongReference:true,
+  issues:current.issues.filter(issue=>issue!=='Z1-Nummer nicht eindeutig erkannt')};
+ if(new Set(sameDay.map(record=>record.z).filter(Boolean)).size>1)return {...current,z:'',
+  issues:[...current.issues,'Widersprüchliche Z1-Nummern in der OCR']};
+ return current;
 }
 function formatRegisterMoney(c){return Math.floor(c/100)+','+String(c%100).padStart(2,'0');}
 
 // Structured Azure receipt to an OPEN cash draft. No currency conversion or inferred payment method.
 function mgsForeignPage(p){
- const f=p.azureFields||{},text=String(p.text||'').split('\n\n--- PDF-Textschicht')[0];
- if([f.total,f.tax,f.subtotal].some(x=>x?.value?.currencyCode&&String(x.value.currencyCode).toUpperCase()!=='EUR'))return true;
- if(/\b(?:TRY|TL|USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b|[₺$¥]/i.test(text)||mgsTurHints(text)>=3)return true;
- // Thermal German receipts often OCR € as £. Do not apply to other documents.
- return /£/.test(text)&&!(/\bSTEUER\s*[12]\s+VK\b/i.test(text)&&/USt[- ]?IdNr\.?\s*DE|\bEURO\b/i.test(text));
-}
-function pageEvidence(p){return [p.recoveredText||p.text||'',...(p.handwriting||[]).map(x=>x.text),...(p.pdfAnnotations||[])].filter(Boolean).join('\n');}
-function markEvidence(p){
- const all=pageEvidence(p).replace(/^PDF-Anmerkung:\s*/gm,''),explicit=[...new Set([...all.matchAll(/(?:^|\n)\s*(?:Gegenkonto|GGKTO|Kontierung|Sachkonto)\s*[:=]?\s*(\d{3,10})(?![\d.,/-])\s*(?=$|\n)/gi)].map(m=>m[1]))];
- const handwriting=(p.handwriting||[]).filter(x=>x.confidence>=.9).map(x=>x.text).concat(p.pdfAnnotations||[]);
- const candidates=handwriting.map(x=>String(x).trim().match(/^(?:(?:Kto\.?|Konto)\s*[:=]?\s*)?(\d{4,7})$/i)?.[1]).filter(Boolean);
- const marks=[...new Set([...explicit,...candidates.filter(x=>!/^20\d\d$/.test(x))])].filter(x=>+x>0&&!['1000','1200'].includes(x));
- return {marks,ambiguous:marks.length>1,handwriting:handwriting.length>0};
-}
-function markedSplits(p,total){
- const candidates=pageEvidence(p).split(/\r?\n/).filter(l=>/^\s*(?:Kontierung|GGKTO|Gegenkonto|Sachkonto|Konto)\b/i.test(l)).concat((p.handwriting||[]).filter(x=>x.confidence>=.75).map(x=>x.text),p.pdfAnnotations||[]);
- const rows=[];
- for(const line of [...new Set(candidates.map(x=>String(x).trim()))]){const m=line.match(/^(?:(?:Kontierung|GGKTO|Gegenkonto|Sachkonto|Konto|Kto\.?)\s*[:=]?\s*)?(\d{4,7})\s*[:=\-]?\s+([+\-−]?\d+(?:\.\d{3})*,\d{2})(?:\s*(?:€|EUR))?$/i);if(!m||['1000','1200'].includes(m[1]))continue;const value=registerMoney(m[2])[0];if(!Number.isSafeInteger(value)||!value)continue;rows.push({account:m[1],value:m[2][0]==='-'||m[2][0]==='−'?-value:value});}
- if(rows.length<2)return null;return rows.reduce((sum,r)=>sum+r.value,0)===total?rows:[]; 
-}
-function amountField(f){const v=f?.value;return typeof v==='number'?Math.round(v*100):typeof v?.amount==='number'?Math.round(v.amount*100):null;}
-function invoiceTextTotal(lines){
- return registerValue(lines,/^(?:Gesamtbetrag|Gesamt\s+Brutto(?:\s+EUR)?|Rechnungsbetrag|Endbetrag|Bruttobetrag|Summe\s+Brutto|Summe(?=\s*(?:[:=]\s*)?(?:€\s*)?\d)|Zu\s+zahlen)\b\s*[:=]?/i);
-}
-function explicitPayment(p){
- const text=pageEvidence(p),lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- if(/\b(?:nicht\s+bezahlt|unbezahlt|offen\s+zu\s+zahlen)\b/i.test(text))return null;
- const cash=lines.filter(l=>/\b(?:bar\s*(?:bezahlt|erhalten|empfangen|gezahlt)|bezahlt\s*bar|barzahlung|bar\s*gesamt)\b/i.test(l));
- const dates=mgsPaymentDates(text);return cash.length?{lines,cash,dates}:null;
+ const f=p.azureFields||{},text=scanReading(p);
+ return [f.total,f.tax,f.subtotal].some(x=>x?.value?.currencyCode&&String(x.value.currencyCode).toUpperCase()!=='EUR')||mgsTurHints(text)>=3||/\b(?:TRY|TL|USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b|[₺$¥]\s*\d/i.test(text)||(/£/.test(text)&&!(registerFromPage(p)&&/€|USt[- .]?IdNr\.?\s*DE|\bEUR(?:O)?\b/i.test(text)));
 }
 function mgsCashDraft(doc,p,scope,client,general){
- if(scope!=='1000'||p.azureError||mgsForeignPage(p)||classifyScanPage(p)!=='Einkauf / Rechnung')return null;
- const payment=explicitPayment(p),f=p.azureFields||{},text=pageEvidence(p),lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const marks=markEvidence(p);
- // Invoice without proof of payment may be a suggestion, never an automatically generated cash movement.
- if(!payment&&!marks.marks.length&&!p.handwriting?.length&&!/^(?:Kontierung|GGKTO|Gegenkonto|Sachkonto)\b/im.test(text))return null;
- if(/\b(?:Kartenzahlung|Kreditkarte|EC[- ]?Karte|Visa|Mastercard|unbar|Rückgeld|Wechselgeld|Storno|Gutschrift|Erstattung)\b/i.test(text))return null;
- if(!payment&&/\bÜberweisung\b/i.test(text))return null;
- const labeled=invoiceTextTotal(lines),structured=amountField(f.total);
- const paid=registerValue(lines,/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b\s*[:=]?/i);
- const values=[paid?.value,labeled?.value,(f.total?.confidence??0)>=.85?structured:null].filter(x=>x!=null&&x>0);
- if(!values.length||new Set(values).size!==1)return null;
- const value=values[0],code=f.total?.value?.currencyCode,splits=markedSplits(p,value);
- if(code!=='EUR'&&!/\bEUR\b|€|USt[- ]?IdNr\.?\s*DE/i.test(text))return null;
- const info=pageDateInfo(doc,p),dates=payment?.dates||[],date=dates.length===1?dates[0]:dates.length>1?'':info.date;
- const invoice=f.invoiceId?.value||lines.map(l=>l.match(/\b(?:Rechnungsnummer|Rechnung\s*Nr\.?|Rechnungsnr\.?|Rechnung)\s*[:#]?\s*([A-Z]*\d[\w/-]*)/i)?.[1]).find(Boolean)||'';
- const merchant=lines.find(l=>/^(?:Lieferant|Empfänger|Firma)\s*:/i.test(l))?.replace(/^[^:]+:\s*/,'')||p.merchantName||f.merchant?.value||lines.find(l=>/\b(?:GmbH|AG|KG|OHG|UG)\b/i.test(l)&&!localDate(l))||lines.find(l=>!localDate(l)&&!moneyTokens(l).length&&!/^(?:rechnung|quittung|beleg|datum|bar|gesamt|summe|kontierung|\d)/i.test(l));
+ if(scope!=='1000'||mgsForeignPage(p)||classifyScanPage(p)!=='Einkauf / Rechnung')return null;
+ const f=p.azureFields||{},text=scanReading(p),lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(/\b(?:Kartenzahlung|Kreditkarte|EC[- ]?Karte|Visa|Mastercard|unbar|Überweisung|Storno|Gutschrift|Erstattung)\b/i.test(text))return null;
+ let paid=registerValue(lines,/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b\s*[:=]?/i);
+ if(!paid){
+  const tender=registerValue(lines,/^(?:bar|gegeben(?:\s+bar)?)\b\s*[:=]?/i);
+  const change=registerValue(lines,/^(?:rückgeld|wechselgeld)\b\s*[:=]?/i);
+  if(tender)paid={line:tender.line,value:tender.value-(change?.value||0)};
+ }
+ if(!paid||paid.value<=0)return null;
+ const total=f.total?.value,amount=typeof total==='number'?total:total?.amount,code=total?.currencyCode;
+ const printed=registerValue(lines,/^(?:zu bezahlen|zu zahlen|gesamtsumme|gesamtbetrag|gesamt|summe|endbetrag)\b\s*[:=]?/i);
+ if(printed ? printed.value!==paid.value : !Number.isFinite(amount)||Math.round(amount*100)!==paid.value||
+  (f.total?.confidence??0)<.85)return null;
+ if(code!=='EUR'&&!/\bEUR\b|€/i.test(text))return null;
+ const info=pageDateInfo(doc,p);
+ if(!info.date||!abrFromDate(info.date))return null;
+ const merchant=lines.find(l=>/^(?:Lieferant|Empfänger|Firma)\s*:/i.test(l))?.replace(/^[^:]+:\s*/,'')||p.merchantName||f.merchant?.value||lines.slice(0,5).find(line=>/^\p{L}[\p{L} &.’'-]{3,70}$/u.test(line)&&
+  !/^(?:Rechnung|Quittung|Kassenbon|Beleg|Willkommen|Kaufbeleg|Kartenzahlung)\b/i.test(line));
  if(typeof merchant!=='string'||!merchant.trim())return null;
- const clean=merchant.trim().replace(/[\r\n\x00]/g,' '),comment=clean+(invoice?' '+invoice:''),amount='-'+formatRegisterMoney(value);
- const account=marks.ambiguous||Array.isArray(splits)&&!splits.length?'1792':marks.marks[0]||ruleFor(clean,'Kasse',client,general,amount)||'1792';
- return {key:p.page+':azure-cash',page:p.page,line:paid?.line||labeled?.line||payment?.cash[0]||'Gesamtbetrag (Azure)',amount,comment,date,beleg:'',account,splits,note:(payment?'Barzahlungsnachweis erkannt. ':'Zahlungsweg nicht eindeutig – nur Vorschlag zur Prüfung. ')+(marks.ambiguous?'Mehrere Kontierungen – 1792, Original prüfen. ':marks.marks.length?'Kontierung am Original prüfen. ':'')+'Belegbetrag und Zahlungsdatum prüfen.',autoDraft:!!payment&&!!date&&!marks.ambiguous&&!(Array.isArray(splits)&&!splits.length),needsPayment:!payment||Array.isArray(splits)&&!splits.length};
+ const comment=merchant.trim().replace(/[\r\n\x00]/g,' '),value='-'+formatRegisterMoney(paid.value),account=ruleFor(comment,'Kasse',client,general,value);
+ return {key:p.page+':azure-cash',page:p.page,line:paid.line,amount:value,comment,date:info.date,beleg:'',account,note:'Azure: Barzahlung und Gesamtbetrag stimmen überein. Original, Zahlungsdatum und Kontierung prüfen.'+(account?'':' Konto offen – vor Freigabe ergänzen.'),autoDraft:true};
 }
 
-function mgsPaymentDates(text){const lines=String(text).split(/\r?\n/).map(x=>x.trim());return [...new Set(lines.flatMap((l,i)=>{if(!/\b(?:bezahlt|bar\s+(?:erhalten|empfangen|gezahlt)|zahlungsdatum|zahlung\s+am)\b/i.test(l)||/\b(?:zahlbar|fällig|nicht bezahlt|unbezahlt)\b/i.test(l))return [];const d=scanDateTokens(l);return d.length?d:/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(lines[i+1]||'')?scanDateTokens(lines[i+1]):[];}))];}
-function mgsMarkedAccounts(text){return markEvidence({text}).marks;}
-function bankMovementProposals(doc,client,general){
- const out=[];let current=null,isBank=false;const scope='Bank',period=doc.importPeriod||doc.archivePeriod||'';
- const transactionLabel=/^(?:Gutschrift(?:\s+Überweis\w*)?|Überweisung(?:\s+Echtzeit)?|Lastschrift|SEPA[- ]?Lastschrift|Kartenzahlung|Buchung|Dauerauftrag)\s*$/i;
- const ignorable=/^(?:Kontoauszug\b|Seite\b|Buchungstag\b|Wertstellung\b|Buchungsdatum\b|IBAN\b|BIC\b|Anfangssaldo\b|Endsaldo\b|Alter Kontostand\b|Neuer Kontostand\b|Kontostand\b|Saldo\b)/i;
- function finish(){if(!current)return;const q=current;current=null;if(!q.date)return;
-  const signed=q.tokens.filter(t=>t.sign),unique=[...new Set(signed.map(t=>t.sign+t.raw))];if(signed.length!==1||unique.length!==1)return;
-  let lines=q.comments.filter(Boolean);const name=String(client.name||'');if(/Metaxa|Safih|Safin/i.test(name)&&lines.length>1&&transactionLabel.test(lines[0]))lines= /Safih|Safin/i.test(name)?[lines[1]]:lines.slice(1);
-  const comment=lines.join(' ').trim(),amount=(signed[0].sign==='-'?'-':'')+signed[0].raw;if(!comment)return;
-  out.push({key:q.page+':bank-'+q.lineIndex,page:q.page,line:q.comments.join(' | '),amount,comment,date:q.date,beleg:String(abrFromDate(q.date)),account:ruleFor(comment,scope,client,general,amount)||'1792',note:'Bankauszug: Zahlungsrichtung ausdrücklich ausgewiesen; vollständigen Text und Saldo prüfen.',autoDraft:true});
- }
- for(const p of doc.pages){const type=classifyScanPage(p);if(p.azureError||p.ocrReview){finish();isBank=false;continue;}if(type==='Bankauszug')isBank=true;else if(type!=='Unklar'){finish();isBank=false;}if(!isBank)continue;
-  const lines=String(p.recoveredText||p.text||'').split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  for(const [i,l] of lines.entries()){
-   if(ignorable.test(l)){if(/^(?:Endsaldo|Neuer Kontostand|Saldo)\b/i.test(l))finish();continue;}
-   const full=l.match(/^(\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2}))(?=\s|$)/);
-   const short=!full&&/^20\d\d-\d\d$/.test(period)?l.match(/^(\d{1,2})[./-](\d{1,2})\.(?=\s|$)/):null;
-   const date=full?localDate(full[1]):short?localDate(short[1]+'.'+short[2]+'.'+period.slice(0,4)):'';
-   if(date){finish();let rest=l.slice((full||short)[0].length).trim().replace(/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\s*/,'').replace(/^\d{1,2}[./-]\d{1,2}\.\s+/,'');if(/^(?:saldo|kontostand|anfangsbestand|endbestand)\b/i.test(rest))continue;current={date,page:p.page,lineIndex:i,comments:[],tokens:[]};append(rest);}
-   else if(current)append(l);
+function invoiceLines(page) {
+ const readings = [page.recoveredText, page.text, page.alternativeText, page.classicText];
+ const lines = readings.flatMap(text => String(text || '').split(/\r?\n/).map(line => line.trim()));
+ return [...new Set(lines.filter(line => line && !line.startsWith('--- PDF-Textschicht')))];
+}
+function invoiceNumberFrom(page, lines) {
+ const labels = /(?:^|\b)(?:Rechnungs?\s*(?:nummer|nr\.?|n[rn]\.?)|Rechnung|Invoice\s*(?:number|no\.?)|Fatura\s*(?:No\.?|Numarası))\s*[:#\-]?\s*(.*)$/i;
+ for (let i=0;i<lines.length;i++) {
+  const match = lines[i].match(labels);
+  if (!match) continue;
+  const tail = match[1].trim() || lines[i+1] || '';
+  const ref = tail.match(/^(?:[A-Z]{1,10}\s*)?\d[\w+. /-]{1,40}/i)?.[0].trim().split(/\s+/)[0];
+  if(ref&&/^\d|^[A-Z]+\d/i.test(ref)&&!/^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/.test(ref)){
+   return ref.toUpperCase();
   }
  }
- finish();return out;
- function append(l){if(!current||!l)return;const tokens=moneyTokens(l).filter(t=>t.sign);current.tokens.push(...tokens);let comment=l;for(const t of tokens.slice().reverse())comment=comment.slice(0,t.index)+comment.slice(t.end);comment=comment.trim().replace(/[:;\s]+$/,'');if(comment&&!/^\d+(?:[.,]\d+)?$/.test(comment))current.comments.push(comment);}
+ const repeated = [...new Set(lines.flatMap(line =>
+  [...line.toUpperCase().matchAll(/\bRE\s*((?:\d\s*){4,8})[-/]\s*(\d{2,8})\b/g)]
+   .map(match => 'RE'+match[1].replace(/\s+/g,'')+'-'+match[2])))];
+ if(repeated.length===1)return repeated[0];
+ const structured=page.azureFields?.invoiceId;
+ const value=typeof structured?.value==='string'?structured.value.trim():'';
+ if(structured?.confidence>=.85&&/^[A-Z0-9][A-Z0-9/+. -]{1,45}$/i.test(value)&&/\d/.test(value)){
+  return value.toUpperCase().replace(/\s+/g,'');
+ }
+ return '';
 }
+function invoiceHeaderDate(page) {
+ const readings=[page.classicText,page.text,page.recoveredText,page.classicInvoiceText];
+ for(const pattern of [/^(?:Rechnungsdatum|Invoice date|Fatura tarihi)\b/i,/\bDatum\s*:/i]) {
+  for(const reading of readings) {
+   const lines=String(reading||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+   const dates=[...new Set(lines.flatMap((line,i)=>{
+    if(!pattern.test(line)||/Liefer|Zahlungsdatum|bezahlt|fällig/i.test(line))return [];
+    const next=lines[i+1]||'',year=lines[i+2]||'';
+    const dateLine=line.replace(/\b(\d{1,2})[.,](\d{1,2})\s+(20\d{2})\b/g,'$1.$2.$3');
+    const labeled=scanDateTokens(dateLine);
+    if(labeled.length)return labeled;
+    if(!/[:\s]$/.test(line))return [];
+    if(/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(next))return scanDateTokens(next);
+    if(/^\d{1,2}[.,/]\d{1,2}$/.test(next)&&/^20\d{2}$/.test(year)){
+     return scanDateTokens(next.replace(/[,/]/g,'.')+'.'+year);
+    }
+    return [];
+   }))];
+   if(dates.length===1)return dates[0];
+   if(dates.length>1)return '';
+  }
+ }
+ const date=page.azureFields?.date;
+ return date?.confidence>=.85 ? scanDateTokens(String(date.value||''))[0]||'' : '';
+}
+function readInvoicePage(page) {
+ const lines=invoiceLines(page), text=lines.join('\n'), number=invoiceNumberFrom(page,lines);
+ const index=text.match(/\b(?:Se[il]te|Se[li][lt]e|Page)\s+([1-9]\d?)\s+(?:von|of|\/)\s+([1-9]\d?)\b/i);
+ const part=index?Number(index[1]):0, pageCount=index?Number(index[2]):0;
+ const printed=registerValue(lines,/^(?:Gesamtbetrag|Rechnungssumme|Rechnungsbetrag|Endbetrag|Summe\s+Brutto|Summe(?=\s*[:=]?\s*(?:€|\d|$))|Zu\s+zahlen|Grand\s+total|Toplam)\b\s*[:=]?/i);
+ const layout=!!printed&&/(Betrag\s+Netto|Betrag\s+MwSt|St[- .]?Code|Steuerbetrag|Zwischensumme|Nettobetrag)/i.test(text);
+ const invoiceWords=/\b(?:Rechnung(?:sdatum|snummer|snr)?|Fatura|Invoice)\b/i.test(text);
+ const isReceipt=/\b(?:Quittung|Kassenbon|Kaufbeleg|receipt|fi[şs])\b/i.test(text)||
+  mgsTurHints(text)>=3&&mgsTurFields(text).total!==null;
+ const foreignTotal=page.turkishFields?.total??(mgsTurHints(text)>=3?mgsTurFields(text).total:null);
+ const isInvoice=!!(number||invoiceWords||isReceipt||page.azureFields?.total?.confidence>=.85);
+ const structured=page.azureFields?.total;
+ const raw=structured?.value;
+ const structuredCents=structured?.confidence>=.85&&typeof (raw?.amount??raw)==='number'?Math.round((raw?.amount??raw)*100):null;
+ const paymentDates=[...new Set(lines.filter(line=>/\b(?:bar\s+(?:erhalten|bezahlt|gezahlt|empfangen)|bezahlt\s+bar)\b/i.test(line)&&!/\bnicht\b/i.test(line)).flatMap(line=>scanDateTokens(line)))];
+ const paidNote=lines.some(line=>/^\s*(?:bereits\s+)?bezahlt\s*[.!✓]?\s*$/i.test(line));
+ const hasCash=lines.some(line=>/\b(?:bar\s+(?:erhalten|bezahlt|gezahlt|empfangen)|bezahlt\s+bar)\b/i.test(line)&&!/\bnicht\b/i.test(line));
+ let merchant=String(page.merchantName||page.azureFields?.merchant?.value||'').trim();
+ if(!merchant) {
+  const companies=lines.flatMap(line=>{
+   const match=line.match(/(?:^|[,;|])\s*([\p{L}][\p{L}\d &.'’-]{1,70}?\s+(?:GmbH|UG|OHG|AG|KG))\b/u);
+   return match?[match[1].replace(/^(?:Anschrift|Firma|Lieferant)\s*:\s*/i,'').trim()]:[];
+  });
+  merchant=companies.find(name=>name.split(/\s+/).length>=3)||companies[0]||'';
+ }
+ const currencyEvidence=text+'\n'+(page.classicInvoiceText||'');
+ const printedCurrency=/\b(?:TRY|TL)\b|₺/i.test(currencyEvidence)?'TRY':
+  text.match(/\b(?:USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b/i)?.[0].toUpperCase()||
+  (/€|\bEUR\b/i.test(currencyEvidence)?'EUR':/£/.test(text)?'GBP':foreignTotal!==null?'TRY':'');
+ const currency=printedCurrency||String(raw?.currencyCode||'').toUpperCase();
+ return {page:page.page,number,part,pageCount,merchant,currency,printed:printed?.value??(currency==='TRY'&&Number.isSafeInteger(foreignTotal)?foreignTotal:null),
+  structuredCents,date:invoiceHeaderDate(page),paymentDates,hasCash,paidNote,isInvoice,isReceipt,layout,
+  markedAccounts:mgsMarkedAccounts(text)};
+}
+function recognizedInvoices(doc) {
+ const pages=doc.pages.filter(page=>!page.azureError||scanReading(page).trim()).flatMap(page=>{
+  if(['Z-Abschluss','Monatsübersicht','Bankauszug','EC-Abrechnung'].includes(classifyScanPage(page)))return [];
+  const candidate=readInvoicePage(page);
+  return candidate.isInvoice||candidate.layout?[candidate]:[];
+ });
+ const groups=[];
+ for(const page of pages) {
+  const related=groups.find(group=>group[0].number&&page.number===group[0].number&&
+   page.page-group.at(-1).page<=1);
+  if(related)related.push(page);
+  else groups.push([page]);
+ }
+ // A damaged continuation reference may be absent. Pair it only with a uniquely
+ // adjacent first page explicitly marked as the start of a two-page invoice.
+ for(let i=groups.length-1;i>=0;i--){
+  if(groups[i].length!==1)continue;
+  const part=groups[i][0];
+  if(part.number||!part.layout||part.part===1)continue;
+  const heads=groups.filter(group=>group.length===1&&group[0]!==part&&
+   !!group[0].number&&group[0].part===1&&group[0].pageCount===2&&
+   Math.abs(group[0].page-part.page)===1);
+  if(heads.length!==1)continue;
+  heads[0].push(part);
+  heads[0].sort((a,b)=>a.page-b.page);
+  groups.splice(i,1);
+ }
+ return groups.flatMap(group=>{
+  if(!group.some(p=>p.isInvoice))return [];
+  const unique=items=>[...new Set(items.filter(value=>value!==''&&value!==null))];
+  const number=unique(group.map(p=>p.number))[0]||'';
+  const head=group.find(p=>p.part===1)||group.find(p=>p.number)||group[0];
+  const printed=unique(group.map(p=>p.printed));
+  // An individual-page Azure amount may be a subtotal. Prefer a labeled total across the invoice.
+  const totals=printed.length?printed:group.length===1?unique(group.map(p=>p.structuredCents)):[];
+  const amount=totals.length===1?totals[0]:null;
+  const amountPage=group.find(p=>p.printed===amount&&amount!==null)?.page||head.page;
+  const date=head.date||unique(group.map(p=>p.date))[0]||'';
+  const paymentDates=unique(group.flatMap(p=>p.paymentDates));
+  const currencies=unique(group.map(p=>p.currency));
+  return [{number,pages:group.map(p=>p.page),page:amountPage,
+   merchant:head.merchant||group.find(p=>p.merchant)?.merchant||'',
+   date,amount,currency:currencies.length===1?currencies[0]:'',
+   markedAccounts:unique(group.flatMap(p=>p.markedAccounts)),
+   cash:group.some(p=>p.hasCash),paidNote:group.some(p=>p.paidNote),paymentDate:paymentDates.length===1?paymentDates[0]:''}];
+ });
+}
+function invoiceBookingProposals(invoices,client,general) {
+ return invoices.flatMap(invoice=>{
+  if(!invoice.cash||!invoice.paymentDate||invoice.currency!=='EUR'||invoice.amount===null||
+    invoice.amount<=0||!invoice.merchant||!invoice.number)return [];
+  const amount='-'+formatRegisterMoney(invoice.amount),comment=invoice.merchant+' '+invoice.number;
+  const ruleAccount=ruleFor(invoice.merchant,'Kasse',client,general,amount);
+  const marked=invoice.markedAccounts.length===1?invoice.markedAccounts[0]:'';
+  const account=ruleAccount||marked||'1792';
+  const conflict=invoice.markedAccounts.length>1||ruleAccount&&marked&&ruleAccount!==marked;
+  const note=conflict?'Kontierungsvermerk und Kontierungsstamm abgleichen.':
+   marked?'Kontierungsvermerk erkannt. Vor Freigabe prüfen.':
+   ruleAccount?'Mandantenregel angewendet.':'Gegenkonto klären. Vorläufig 1792.';
+  return [{key:invoice.page+':azure-cash',page:invoice.page,line:'Rechnungsbetrag und Barzahlungsvermerk gelesen',
+   amount,comment,date:invoice.paymentDate,beleg:invoice.number,account,
+   note,autoDraft:true,invoiceRecognition:true}];
+ });
+}
+
+function mgsPaymentDates(text){return [...new Set(String(text).split(/\r?\n/).filter(l=>/\b(?:bezahlt|bar\s+(?:erhalten|empfangen)|zahlungsdatum|zahlung\s+am)\b/i.test(l)&&!/\b(?:zahlbar|fällig|nicht bezahlt|unbezahlt)\b/i.test(l)).flatMap(l=>scanDateTokens(l)))];}
+function mgsMarkedAccounts(text){return [...new Set(String(text).split(/\r?\n/).map(l=>l.match(/^\s*(?:Gegenkonto|GGKTO|Kontierung|Sachkonto)\s*[:=]?\s*(\d{3,10})\s*$/i)?.[1]).filter(x=>x&&Number(x)>0&&x!=='1000'&&x!=='1200'))];}
 function proposeDocument(doc,scope,client,general){
- if(scope==='1200')return bankMovementProposals(doc,client,general);
- const result=[];let group=null;const seenRegisters=new Map();
- const originalDoc=doc;doc={...doc,pages:doc.pages.map(p=>{if(p.zCorrection||p.azureError||!p.alternativeText)return p;const raw=String(p.text||'').split('\n\n--- PDF-Textschicht')[0],a=registerFromText(raw),b=registerFromText(p.alternativeText);if(!a&&!b)return p;
- if(!registerComplete(a)&&registerComplete(b))return {...p,recoveredText:p.alternativeText,recoveryNote:'Zusatzanalyse: vollständiger Z-Bericht; Original prüfen.'};
- if(a&&!registerComplete(a)&&b){const v=reconcileRegister({text:raw},[{text:raw},{text:p.alternativeText}]);if(v.recoveredText)return {...p,recoveredText:v.recoveredText,recoveryNote:v.recoveryNote};}return p;})};
- for(const p of doc.pages){if(p.azureError&&!p.zCorrection){group=null;continue;}const pageType=classifyScanPage(p);if(['Monatsübersicht','Bankauszug','EC-Abrechnung'].includes(pageType)||(!p.zCorrection&&mgsForeignPage(p)))continue;const draft=mgsCashDraft(doc,p,scope,client,general);if(draft){if(draft.splits?.length){for(const [i,part] of draft.splits.entries())result.push({...draft,key:draft.key+'-split-'+i,amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),account:part.account,note:draft.note+' Handschriftliche Aufteilung: Summe entspricht Bruttobetrag.',explicitSplit:true});}else result.push(draft);continue;}if(scope==='1000'&&classifyScanPage(p)==='Einkauf / Rechnung'&&explicitPayment(p)&&p.azureFields?.total)continue;const lines=(p.recoveredText||p.text||'').split("\n\n--- PDF-Textschicht")[0].split(/\r?\n/).map(x=>x.trim()).filter(Boolean),pageDate=lines.map(localDate).find(Boolean)||'', explicitDate=lines.find(l=>/geschäftstag|buchungsdatum|abschlussdatum/i.test(l)&&localDate(l)),dt=explicitDate?localDate(explicitDate):pageDate;
+ const invoices=recognizedInvoices(doc);
+ const invoicePages=new Set(invoices.filter(i=>i.number||i.pages.length>1).flatMap(i=>i.pages));
+ const result=scope==='1000'?invoiceBookingProposals(invoices,client,general):[];
+ let group=null;const seenRegisters=new Map();
+ for(const p of doc.pages){if(p.azureError&&!p.classicText){group=null;continue;}if(mgsForeignPage(p)||scope==='1000'&&invoicePages.has(p.page))continue;const draft=mgsCashDraft(doc,p,scope,client,general);if(draft){result.push(draft);continue;}if(p.azureFields&&scope==='1000'&&classifyScanPage(p)==='Einkauf / Rechnung'&&/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b/im.test(p.text||''))continue;const lines=scanReading(p).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),pageDate=lines.map(localDate).find(Boolean)||'', explicitDate=lines.find(l=>/geschäftstag|buchungsdatum|abschlussdatum/i.test(l)&&localDate(l)),dt=explicitDate?localDate(explicitDate):pageDate;
  const zline=lines.find(l=>/\bZ\s*[- ]?\s*(?:Bon|1)\b/i.test(l)),z=zline?.match(/\bZ\s*[- ]?\s*(?:Bon|1)\s*(?:Nr\.?\s*)?[:#-]?\s*(\d+)\b/i)?.[1]||'',beleg=lines.map(l=>l.match(/(?:Beleg(?:nummer|\s*Nr\.?)?|Quittung(?:snummer)?|Rechnungsnummer)\s*[:#]?\s*([\w/-]+)/i)?.[1]).find(Boolean)||'';
  // Handle this register layout separately so BAR SALES and KREDIT1-IN-D are not double booked.
- const reg=scope==='1000'?registerForPage(p):null;
+ const reg=scope==='1000'?registerFromPage(p):null;
  if(reg){
   group=reg.z&&reg.date?{date:reg.date,beleg:reg.z}:null;
-  if(!registerCanDraft(reg))continue;
-  const note=(p.recoveryNote?p.recoveryNote+' · ':'')+(reg.businessDate?.note?reg.businessDate.note+' ':'')+'Z1-Bericht: STEUER1 VK = 19%, STEUER2 VK = 7% als vorläufige Zuordnung; KREDIT1 = Karte prüfen. Konten gemäß MGS-Regeln. '+(reg.issues.length?'ACHTUNG: '+reg.issues.join('; ')+'.':'Umsatz und Zahlungsarten stimmen rechnerisch überein.');
+  if(!reg.balanced)continue;
+  const note=(p.recoveryNote?p.recoveryNote+' · ':'')+(reg.businessDate?.note?reg.businessDate.note+' ':'')+'Z1-Bericht: STEUER1 VK = 19%, STEUER2 VK = 7% als vorläufige Zuordnung; KREDIT1 = Karte prüfen. Nur Demo-Konten. '+(reg.issues.length?'ACHTUNG: '+reg.issues.join('; ')+'.':'Umsatz und Zahlungsarten stimmen rechnerisch überein.');
   const signature=reg.z&&reg.date?reg.date+'|'+reg.z:'';
   const previous=signature?seenRegisters.get(signature):null;
   for(const [kind,v,comment,negative] of [['7',reg.t2,'Umsatz Erlöse 7%',false],['19',reg.t1,'Umsatz Erlöse 19%',false],['ec',reg.credit,'EC Zahlung',true]]){
    if(!v||v.value===0)continue;
    if(previous?.has(kind)){if(previous.get(kind).value!==v.value)previous.get(kind).proposal.note+=' Widersprüchlicher Wiederholungsbericht auf Seite '+p.page+' – prüfen.';continue;}
    const amount=(negative?'-':'')+formatRegisterMoney(v.value);
-   const q={key:`${p.page}:z1-${kind}`,page:p.page,line:v.line,amount,comment,date:reg.date,beleg:reg.z,account:ruleFor(comment,'Kasse',client,general,amount)||({'7':'8300','19':'8400',ec:'1361'})[kind],note,autoDraft:true};result.push(q);
+   const q={key:`${p.page}:z1-${kind}`,page:p.page,line:v.line,amount,comment,date:reg.date,beleg:reg.z,account:ruleFor(comment,'Kasse',client,general,amount)||({'7':'8300','19':'8400',ec:'1361'})[kind],
+    note,autoDraft:!!signature,registerRecognition:true};result.push(q);
    if(signature){if(!seenRegisters.has(signature))seenRegisters.set(signature,new Map());seenRegisters.get(signature).set(kind,{value:v.value,proposal:q});}
   }
   continue;
  }
  let date=dt,zBusiness=null;if(scope==='1000'&&z){zBusiness=mgsZBusinessDate(lines);date=zBusiness.date;group=date?{date,beleg:z}:null;}
- const add=(line,i,amount,comment,day,ref,note)=>{if(!amount||!comment)return;result.push({key:`${p.page}:${i}`,page:p.page,line,amount,comment,date:day||'',beleg:ref||'',account:ruleFor(comment,scope==='1000'?'Kasse':'Bank',client,general,amount),note,autoDraft:!!day&&!!ref&&scope==='1000'&&!!z});};
+ const add=(line,i,amount,comment,day,ref,note)=>{if(!amount||!comment)return;result.push({key:`${p.page}:${i}`,page:p.page,line,amount,comment,date:day||'',beleg:ref||'',account:ruleFor(comment,scope==='1000'?'Kasse':'Bank',client,general,amount),note});};
  if(scope==='1200'){
-  if(classifyScanPage(p)!=='Bankauszug')continue;
   lines.forEach((line,i)=>{const day=localDate(line);if(!day||!/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/.test(line)||/saldo|kontostand|anfangsbestand|endbestand/i.test(line))return;const t=moneyTokens(line);if(t.length!==1||!t[0].sign)return;const m=t[0],comment=line.slice(0,m.index).replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*/,'').replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*/,'').replace(/[:;\s]+$/,'').trim();add(line,i,(m.sign==='-'?'-':'')+m.raw,comment,day,'','Bankzeile: Datum, Betrag und Vorzeichen am Original prüfen.');});
   // Explicit single-transaction receipt (date on its own line).
   if(!result.some(r=>r.page===p.page)&&dt){const candidates=lines.map((l,i)=>({l,i,t:moneyTokens(l)})).filter(x=>x.t.length===1&&x.t[0].sign&&!/saldo|bestand|steuer|mwst|ust/i.test(x.l)&&x.l.slice(0,x.t[0].index).trim());if(candidates.length===1){const {l,i,t:[m]}=candidates[0];add(l,i,(m.sign==='-'?'-':'')+m.raw,l.slice(0,m.index).replace(/[:;\s]+$/,'').trim(),dt,beleg,'Einzelbewegung: vollständigen Buchungstext am Original prüfen.');}}
@@ -865,27 +844,25 @@ function proposeDocument(doc,scope,client,general){
  if(scope==='1000'){
   let current=null,groupUncertain=false;
   for(const p of doc.pages){
-   if(p.azureError&&!p.zCorrection){current=null;groupUncertain=true;continue;}
-   const reg=registerForPage(p),type=classifyScanPage(p);
-   const rows=result.filter(q=>q.page===p.page);
+   if(p.azureError&&!p.classicText){current=null;groupUncertain=true;continue;}
+   const text=scanReading(p),reg=registerFromPage(p),type=classifyScanPage(p);
+   const rows=result.filter(q=>q.page===p.page&&!q.invoiceRecognition);
    if(type==='Z-Abschluss'){const z=rows.find(q=>q.beleg&&q.date);current=reg?.z&&reg?.date?{beleg:reg.z,date:reg.date}:z?{beleg:z.beleg,date:z.date}:null;if(current)groupUncertain=false;}
    for(const q of rows){
     if(type==='Einkauf / Rechnung'&&q.amount.startsWith('-')){
-     const dates=mgsPaymentDates(pageEvidence(p)),marks=markEvidence(p).marks;
+     const dates=mgsPaymentDates(text),marks=mgsMarkedAccounts(text);
      if(dates.length===1){q.date=dates[0];if(current&&current.date!==q.date){q.beleg='';q.note+=' ACHTUNG: Zahlungsdatum und Z-Bon widersprechen sich; Zuordnung prüfen.';}else if(current)q.beleg=current.beleg;}
      else if(dates.length>1){q.note+=' ACHTUNG: mehrere Zahlungsdaten; manuell klären.';q.date='';q.autoDraft=false;}
      else if(current){q.date=current.date;q.beleg=current.beleg;}
-     if(!q.explicitSplit&&marks.length===1){q.account=marks[0];q.note+=' Explizite Kontierung am Original prüfen.';}
-     else if(!q.explicitSplit&&marks.length>1){q.account='1792';q.note+=' Widersprüchliche Kontovorgaben – prüfen.';}
-     if(q.date&&!q.needsPayment&&marks.length<=1&&!q.note.includes('widersprechen')&&!q.note.includes('weicht'))q.autoDraft=true;
+     if(marks.length===1){q.account=marks[0];q.note+=' Explizite Kontierung am Original prüfen.';}
+     else if(marks.length>1){q.account='1792';q.note+=' Widersprüchliche Kontovorgaben – prüfen.';}
+     if(q.date)q.autoDraft=true;
      if(groupUncertain){q.autoDraft=false;q.note+=' ACHTUNG: Vorherige Seite nicht erkannt; Z-Bon-Zuordnung am Original prüfen.';}
     }
     if(!q.account){q.account='1792';q.note+=' Gegenkonto vorläufig 1792 – prüfen.';}
    }
   }
  }
- if(scope==='1200')for(const q of result){q.account=q.account||'1792';q.beleg=q.beleg||abrFromDate(q.date);q.autoDraft=!!q.date&&!!q.comment;}
- for(const q of result){const p=originalDoc.pages.find(x=>x.page===q.page);if(p?.ocrReview&&!p.zCorrection){q.autoDraft=false;q.note+=' OCR-Prüfseite – Original prüfen.';}}
  return result;
 }
 function makeOCRCanvas(source,rect,enhance,scaleUp=enhance){
@@ -896,6 +873,118 @@ function makeOCRCanvas(source,rect,enhance,scaleUp=enhance){
  if(enhance){const im=ctx.getImageData(0,0,canvas.width,canvas.height),d=im.data,hist=new Uint32Array(256);for(let i=0;i<d.length;i+=4){const g=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=d[i+1]=d[i+2]=g;hist[g]++;}const count=d.length/4;let lo=0,hi=255,n=0;while(lo<255&&(n+=hist[lo])<count*.01)lo++;n=0;while(hi>0&&(n+=hist[hi])<count*.01)hi--;if(hi-lo>25){for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,Math.round((d[i]-lo)*255/(hi-lo))));d[i]=d[i+1]=d[i+2]=g;}}ctx.putImageData(im,0,0);}
  return canvas;
 }
+let classicOCRLibrary;
+function getClassicOCR(){
+ if(!classicOCRLibrary){
+  classicOCRLibrary=new Promise((resolve,reject)=>{
+   if(window.Tesseract){resolve(window.Tesseract);return;}
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+   script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(Error('Lokale OCR nicht verfügbar.'));
+   script.onerror=()=>{script.remove();reject(Error('Lokale OCR konnte nicht geladen werden.'));};
+   document.head.append(script);
+  }).catch(error=>{classicOCRLibrary=null;throw error;});
+ }
+ return classicOCRLibrary;
+}
+function classicFields(reading){
+ return Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText']
+  .filter(key=>typeof reading?.[key]==='string'&&reading[key].trim())
+  .map(key=>[key,reading[key].slice(0,50000)]));
+}
+function classicPlan(page){
+ if(page.mode==='OCR-Text manuell korrigiert')return null;
+ const type=classifyScanPage(page),reg=registerFromPage(page);
+ if(type==='Monatsübersicht'||type==='Bankauszug'||type==='EC-Abrechnung')return null;
+ if(type==='Z-Abschluss'){
+  const full=!page.classicText&&(!reg||!reg.balanced);
+  const header=!page.classicHeaderText&&!reg?.strongReference;
+  return full||header?{full,header}:null;
+ }
+ if(type==='Unklar'){
+  if(!page.classicText)return {full:true};
+  return null;
+ }
+ const invoice=readInvoicePage(page), receipt=invoice.isReceipt;
+ const hasAmount=invoice.printed!==null||invoice.structuredCents!==null;
+ const full=!page.classicText&&(!hasAmount||!invoice.date||!invoice.currency||!invoice.number&&!receipt);
+ const invoiceCrop=!page.classicInvoiceText&&invoice.isInvoice&&!receipt&&(!invoice.currency||!invoice.date);
+ return full||invoiceCrop?{full,invoiceCrop}:null;
+}
+async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCrop=null){
+ const pending=pages.flatMap(page=>{
+  const plan=classicPlan(page);
+  return plan?[{page,plan}]:[];
+ });
+ if(!pending.length)return [];
+ let worker,pdf;
+ const output=[];
+ let label='';
+ async function recognize(source,rect,psm,scaleUp=true){
+  const raster=makeOCRCanvas(source,rect,true,scaleUp);
+  try{
+   await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});
+   const {data}=await worker.recognize(raster);
+   return data.text?.trim()||'';
+  }finally{raster.width=raster.height=0;}
+ }
+ async function read(source,page,plan){
+  const result={page:page.page};
+  if(plan.full)result.classicText=await recognize(source,imageCrop,'3');
+  const enriched={...page,...result};
+  const type=classifyScanPage(enriched);
+  if((plan.header||type==='Z-Abschluss'&&!registerFromPage(enriched)?.strongReference)&&!imageCrop){
+   result.classicHeaderText=await recognize(source,{left:0,top:.14,right:1,bottom:.32},'11');
+  }
+  if(type==='Einkauf / Rechnung'&&!imageCrop){
+   const invoice=readInvoicePage(enriched);
+   if(!invoice.isReceipt&&(plan.invoiceCrop||!invoice.currency||!invoice.date)){
+    result.classicInvoiceText=await recognize(source,{left:.484,top:.12,right:.954,bottom:.52},'11');
+    if(!invoice.currency&&!/€|\bEUR\b/i.test(result.classicInvoiceText)){
+     const columns=await recognize(source,{left:.63,top:.36,right:.94,bottom:.46},'11',false);
+     result.classicInvoiceText+='\n'+columns;
+    }
+   }
+  }
+  output.push(result);
+ }
+ try{
+  onProgress('Lokale Erkennung wird geladen …');
+  const library=await getClassicOCR();
+  worker=await library.createWorker('deu+eng',1,{logger:message=>{
+   if(message.status==='recognizing text')onProgress(label+' '+Math.round(message.progress*100)+' %');
+  }});
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+   const library=await getPDF();
+   pdf=await library.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;
+   for(const {page,plan} of pending){
+    if(isPaused())throw Error('Lokale Erkennung pausiert.');
+    label='Lokale Erkennung · Seite '+page.page+'/'+pdf.numPages;
+    onProgress(label);
+    const original=await pdf.getPage(page.page);
+    const size=original.getViewport({scale:1});
+    const scale=Math.min(3.5,Math.sqrt(OCR_LIMIT.pixels/(size.width*size.height)));
+    const viewport=original.getViewport({scale});
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(viewport.width);
+    canvas.height=Math.ceil(viewport.height);
+    try{
+     await original.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+     await read(canvas,page,plan);
+    }finally{canvas.width=canvas.height=0;original.cleanup();}
+   }
+  }else{
+   label='Lokale Erkennung · Bild';
+   const bitmap=await createImageBitmap(file);
+   try{await read(bitmap,pending[0].page,pending[0].plan);}finally{bitmap.close();}
+  }
+  return output;
+ }finally{
+  if(pdf)await pdf.destroy();
+  if(worker)await worker.terminate();
+ }
+}
+
 function ocrReadScore(read){
  const lines=String(read.text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),reg=parseZ1(lines);
  let score=Number(read.confidence)||0;
@@ -920,13 +1009,8 @@ function screenCleanCanvas(source,rect){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-radius),x1=Math.min(w,x+radius+1),y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1),mean=(integral[y1*stride+x1]-integral[y0*stride+x1]-integral[y1*stride+x0]+integral[y0*stride+x0])/((x1-x0)*(y1-y0)),i=(y*w+x)*4,v=smooth[y*w+x]<mean-9?0:255;d[i]=d[i+1]=d[i+2]=v;}
  ctx.putImageData(im,0,0);const out=makeOCRCanvas(native,null,false,true);native.width=native.height=0;return out;
 }
-function registerFromText(text){return parseZ1(String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean));}
-function registerComplete(r){
- return !!(r&&r.z&&r.date&&(r.verified||r.z.length===5)&&!r.taxConflict&&
-  r.t1&&r.t2&&r.gross&&r.t1.value+r.t2.value===r.gross.value&&
-  registerPaymentsAgree(r.gross,r.bar,r.credit,r.other));
-}
-function registerCanDraft(r){return registerComplete(r)&&!r.reconstructed;}
+function registerFromText(text){return parseZ1(String(text||'').split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(x=>x.trim()).filter(Boolean));}
+function registerComplete(r){return !!(r&&r.z&&r.date&&r.balanced);}
 // All reads refer to the same image. Never borrow values from a different page.
 // Keep the raw OCR; use a separate reconciled text for proposed bookings.
 function reconcileRegister(best,reads,extra={}){
@@ -1091,7 +1175,7 @@ function mgsCompanyMerge(reads){
  if(best.score>=8&&corroborated.size===1)return [...corroborated][0];
  return best.name;
 }
-function mgsCompanyNotice(p){const name=p.merchantName||(p.azureFields?'':mgsCompanyMerge([{text:p.text||''}]));return `<div class="log"><b>Firma / Belegaussteller:</b> ${esc(name||'Nicht eindeutig erkannt')}${name?' <small>· Erkennungsvorschlag, Original prüfen</small>':''}${p.handwriting?.length?'<br><b>Handschrift:</b> '+esc(p.handwriting.map(x=>x.text).join(' · '))+ ' <small>Original prüfen</small>':''}</div>`;}
+function mgsCompanyNotice(p){const name=p.merchantName||(p.azureFields?'':mgsCompanyMerge([{text:p.text||''}]));return `<div class="log"><b>Firma / Belegaussteller:</b> ${esc(name||'Nicht eindeutig erkannt')}${name?' <small>· Erkennungsvorschlag, Original prüfen</small>':''}</div>`;}
 
 const MGS_AZURE_TEST=location.origin==='https://mosabo2026.github.io';
 const MGS_API='https://mgs-digital-cggnhpbjexazemcg.northeurope-01.azurewebsites.net/api/mgs/';
@@ -1111,17 +1195,17 @@ async function mgsAzureRead(source,rect,onProgress,batch){
   const r=await mgsRequest('analyze',{method:'POST',headers:{'Content-Type':'image/jpeg','x-mgs-scope':batch.scope,'x-mgs-document':batch.id,'x-mgs-page':String(batch.page),'x-mgs-pages':String(batch.count)},body:blob,signal:AbortSignal.timeout(210000)});if(mgsAccount)mgsAccount[batch.scope==='1000'?'cash':'bank']=r.used;
   if(typeof r.text!=='string'||!r.text.trim())throw Error('Kein Azure-Text');
   const f=r.fields,merchant=typeof f?.merchant?.value==='string'?f.merchant.value:'';
-  return {text:r.text,confidence:null,layout:'Azure '+String(r.model||'Read')+(r.warning?' · '+r.warning:''),merchantName:merchant,azureFields:f||null,handwriting:r.handwriting||[]};
+  return {text:r.text,confidence:null,layout:'Azure '+String(r.model||'Read')+(r.warning?' · '+r.warning:''),merchantName:merchant,azureFields:f||null};
  }finally{c.width=c.height=0;}
 }
 function mgsAzureNotice(p){
- if(!p.azureFields)return p.handwriting?.length?'<div class="log"><b>Handschrift (Original prüfen)</b><br>'+esc(p.handwriting.map(x=>x.text).join(' · '))+'</div>':'';const f=p.azureFields;
+ if(!p.azureFields)return '';const f=p.azureFields;
  const money=x=>{const v=x?.value;if(v&&typeof v==='object'&&Number.isFinite(v.amount))return {amount:v.amount,code:v.currencyCode||''};if(typeof v==='number'&&Number.isFinite(v))return {amount:v,code:''};return null;};
  const gross=money(f.total),tax=money(f.tax),net=money(f.subtotal);const fmt=v=>v?new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v.amount)+' '+(v.code||'(Währung prüfen)'):'Nicht eindeutig';
  const same=gross&&tax&&gross.code&&gross.code===tax.code&&gross.amount>=tax.amount;const calc=same?{amount:Math.round((gross.amount-tax.amount)*100)/100,code:gross.code}:null;
  const conflict=net&&calc&&(net.code&&net.code!==calc.code||Math.abs(net.amount-calc.amount)>.011);
  const date=typeof f.date?.value==='string'?f.date.value:'';const country=typeof f.country?.value==='string'?f.country.value:'';
- return `<div class="log"><b>Azure · erkannte Angaben (Vorschläge)</b>${p.handwriting?.length?'<br><b>Handschrift:</b> '+esc(p.handwriting.map(x=>x.text).join(' · ')):''}<br>Datum: ${esc(date||'Nicht eindeutig')}<br>Land: ${esc(country||'Nicht eindeutig')}<br>Brutto: ${esc(fmt(gross))}<br>Steuer: ${esc(fmt(tax))}<br>Netto: ${esc(fmt(net||calc))}${!net&&calc?' (berechnet)':''}<br><small>${conflict?'ACHTUNG: Netto und Steuer widersprechen der Gesamtsumme. ':''}Original prüfen. Fremdwährung bleibt im Belegarchiv; keine automatische Umrechnung. Eindeutige EUR-Barzahlungen können als offene Buchung vorgeschlagen werden.</small></div>`;
+ return `<div class="log"><b>Azure · erkannte Angaben (Vorschläge)</b><br>Datum: ${esc(date||'Nicht eindeutig')}<br>Land: ${esc(country||'Nicht eindeutig')}<br>Brutto: ${esc(fmt(gross))}<br>Steuer: ${esc(fmt(tax))}<br>Netto: ${esc(fmt(net||calc))}${!net&&calc?' (berechnet)':''}<br><small>${conflict?'ACHTUNG: Netto und Steuer widersprechen der Gesamtsumme. ':''}Original prüfen. Fremdwährung bleibt im Belegarchiv; keine automatische Umrechnung. Eindeutige EUR-Barzahlungen können als offene Buchung vorgeschlagen werden.</small></div>`;
 }
 function mgsPageFailure(e){
  const message=String(e?.message||'');
@@ -1200,7 +1284,7 @@ let config,work,editing=null,activeDoc=null,selected='',currentPeriod='',view='p
 const scopedRows=()=>work?work.rows.filter(r=>r.fields[6]===mode&&(!monthOfDate(r.fields[5])||monthOfDate(r.fields[5])===currentPeriod)):[];
 const client=()=>config.clients.find(c=>c.id===selected); const base=()=>`/api/${encodeURIComponent(selected)}/${currentPeriod}`;
 function msg(s='',error=false){$('status').textContent=s;$('status').className=error?'error':'';}
-async function api(url,options={}){const action=/^\/api\/[^/]+\/[^/?]+\/([^?]+)/.exec(url)?.[1];if(activePlan<3&&action&&!['report','sample-doc','add-documents','delete-document','sort-date','correct-ocr','count-scan-export'].includes(action))throw Error('Diese Funktion ist in der Demo erst ab MGS DATEV verfügbar.');if(activePlan===1&&action&&!['report','count-scan-export'].includes(action))throw Error('Diese Funktion ist in der Demo erst ab MGS Sortieren verfügbar.');const r=await DemoAPI.fetch(url,options);if(!r.ok){let detail;try{detail=(await r.json()).detail}catch{}throw Error(typeof detail==='string'?detail:`Fehler ${r.status}`)}return r;}
+async function api(url,options={}){const action=/^\/api\/[^/]+\/[^/?]+\/([^?]+)/.exec(url)?.[1];if(activePlan<3&&action&&!['report','sample-doc','add-documents','delete-document','sort-date','correct-ocr','read-bookings','count-scan-export'].includes(action))throw Error('Diese Funktion ist in der Demo erst ab MGS DATEV verfügbar.');if(activePlan===1&&action&&!['report','count-scan-export'].includes(action))throw Error('Diese Funktion ist in der Demo erst ab MGS Sortieren verfügbar.');const r=await DemoAPI.fetch(url,options);if(!r.ok){let detail;try{detail=(await r.json()).detail}catch{}throw Error(typeof detail==='string'?detail:`Fehler ${r.status}`)}return r;}
 const json=(body,method='POST')=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 async function load(){selected=$('client').value;currentPeriod=$('period').value;applyExportProfile();work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!selected||!validMonth(currentPeriod))return;const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;show(view);render();await getReport();}
 async function getReport(){if(!work)return;const url=base(),scope=mode;const r=await (await api(url+'/report?scope='+scope)).json();if(url!==base()||scope!==mode||!work)return;report=r;renderReport();}
@@ -1213,31 +1297,36 @@ $('saveAllReceipts').disabled=!sortedScanPages(work.documents,mode).length||batc
 function renderRows(){let f=$('filter').value;let rows=orderedBookingRows(scopedRows().filter(r=>!f||(f==='open'?!r.confirmed:r.fields[6]===f)),$('bookingOrder').value);$('rowCount').textContent=rows.length+' Buchungen';const openCount=scopedRows().filter(r=>!r.confirmed).length;$('approveAllRows').disabled=!openCount||processing;$('approveAllRows').textContent='Alle als geprüft markieren ('+openCount+')';$('reviewCount').textContent=openCount+' offen · nur gewählter Mandant, Zeitraum und '+(mode==='1000'?'Kasse':'Bank')+'.';$('rows').innerHTML=rows.map(r=>{let x=r.fields;return `<tr>${[0,5,1,6,2,4,9,10].map(i=>`<td>${i===5&&!monthOfDate(x[5])?'<span class="warning">Datum klären</span><br>':''}${esc(x[i])}</td>`).join('')}<td><span class="pill ${r.confirmed?'ok':''}">${r.confirmed?'Geprüft':'Offen'}</span></td><td><button data-row="${r.id}">Öffnen</button> ${r.confirmed?'':`<button type="button" class="review-action" data-review-row="${esc(r.id)}">✓ Prüfen</button>`} <button type="button" class="x-button" data-delete-row="${esc(r.id)}" ${r.confirmed?'disabled title="Freigabe zuerst zurücksetzen"':'title="Buchung entfernen"'} aria-label="Buchung entfernen">×</button></td></tr>`}).join('')||'<tr><td colspan="10">Keine Buchungen vorhanden.</td></tr>';}
 function renderReport(){if(!report)return;$('balanceResults').innerHTML=Object.entries(report.balances).map(([k,b])=>`<p>Konto ${esc(k)} · Bewegung ${esc(b.movement)} € · Rechnerischer Endbestand ${esc(b.actual??'–')} · Differenz ${esc(b.difference??'–')} ${b.ok?'✓':''}</p>`).join('');$('report').innerHTML=`<p><b>${report.errors.length} Fehler · ${report.warnings.length} Hinweise</b></p>`+report.errors.map(e=>`<div class="error">✕ ${esc(e)}</div>`).join('')+report.warnings.map(e=>`<div class="warning">! ${esc(e)}</div>`).join('')+(report.errors.length||report.warnings.length?'':'<p>Keine formalen Fehler gefunden.</p>');}
 function taxRecognitionNotice(p){
- if(mode!=='1000'||!['Z-Abschluss','Unklar'].includes(classifyScanPage(p)))return '';
- const r=registerForPage(p),ready=registerCanDraft(r);
- const value=key=>ready?formatRegisterMoney(r[key]?.value||0):'';
- const summary=ready
-  ? 'Umsatz 7 %: '+value('t2')+' € · Umsatz 19 %: '+value('t1')+' € · EC: '+value('credit')+' €'
-  : 'Beträge und Zahlungsarten am Original abgleichen.';
- const title=r?.verified?'Z-Bericht am Original bestätigt':'Z-Bericht prüfen';
- return `<div class="${ready?'log':'warning'}"><b>${title}</b><br>${esc(summary)}${r?.issues.length?'<br><small>'+esc(r.issues.join(' '))+'</small>':''}</div>
- <details class="ocr-edit"><summary>Z-Bericht am Original erfassen</summary>
- <form data-verify-register="${p.page}">
- <div class="editorgrid">
- <label>Geschäftstag<input name="date" value="${esc(r?.date||'')}" placeholder="TT.MM.JJJJ" required></label>
- <label>Z-Bon-Nr.<input name="z" inputmode="numeric" value="${esc(r?.z||'')}" required></label>
- <label>Bruttoumsatz 7 %<input name="sales7" inputmode="decimal" value="${value('t2')}" required></label>
- <label>Bruttoumsatz 19 %<input name="sales19" inputmode="decimal" value="${value('t1')}" required></label>
- <label>Gesamtumsatz laut Z-Bericht<input name="gross" inputmode="decimal" value="${value('gross')}" required></label>
- <label>Bar<input name="cash" inputmode="decimal" value="${value('bar')}" required></label>
- <label>EC / Karte<input name="card" inputmode="decimal" value="${value('credit')}" required></label>
- <label>Sonstige Zahlungsarten<input name="other" inputmode="decimal" value="${value('other')}" required></label>
- </div><p>Für nicht vorhandene Zahlungsarten 0 eingeben. Bereits vorhandene Buchungen lassen sich in der Buchungsliste korrigieren.</p>
- <button type="submit">Original bestätigen und fehlende Buchungen vorschlagen</button>
- </form></details>`;
+ if(mode!=='1000')return '';
+ const reg=registerFromPage(p);
+ if(!reg)return '';
+ const amount=v=>v?esc(formatRegisterMoney(v.value))+' €':'nicht erkannt';
+ return `<div class="${reg.issues.length?'warning':'log'}"><b>Automatische Z1-Erkennung</b><br>Geschäftstag: ${esc(reg.date||'Offen')} · ${esc(reg.businessDate?.note||'')}<br>STEUER1 VK (19 %): ${amount(reg.t1)} · STEUER2 VK (7 %): ${amount(reg.t2)} · Karte: ${amount(reg.credit)}${reg.issues.length?'<br><small>'+esc(reg.issues.join(' · '))+'</small>':''}${p.recoveryNote?'<br><small>'+esc(p.recoveryNote)+'</small>':''}</div>`;
 }
 function monthProposals(d){const visible=new Set(visibleDocPages(d,currentPeriod).map(p=>p.page));return proposeDocument(d,mode,client(),config.general).filter(q=>visible.has(q.page)||monthOfDate(q.date)===currentPeriod);}
-function showDoc(id){activeDoc=work.documents.find(d=>d.id===id);if(!activeDoc){$('docText').textContent='Beleg ist in diesem Monat nicht sichtbar.';return;}if(activePlan<3){$('docText').innerHTML=`<div class="row"><h3>${esc(activeDoc.name)}</h3><button type="button" id="closeDoc" class="x-button" aria-label="Belegansicht schließen">×</button></div><p>Erkannte Texte und Belegdaten prüfen. Kontierung und Buchungsvorschläge sind in MGS DATEV verfügbar.</p>`+visibleDocPages(activeDoc,currentPeriod).map(p=>`<div class="row" id="scanPage-${p.page}"><b>Seite ${p.page} · ${esc(p.mode)}</b></div>${/OCR-Qualität (?:[0-5]?\d|60)%/.test(p.mode)?'<div class="ocr-warning">Niedrige OCR-Qualität – bitte Original prüfen.</div>':''}${(p.azureError||p.ocrReview)?'<div class="ocr-warning">Azure: '+esc(p.azureError||'PDF-Textschicht statt OCR')+' · Original prüfen.</div>':''}${mgsCompanyNotice(p)}${p.azureFields?mgsAzureNotice(p):mgsTurNotice(p)}<pre>${esc(p.text||'Kein Text erkannt. Original prüfen.')}</pre><details class="ocr-edit"><summary>Belegtext korrigieren</summary><textarea data-ocr-text="${p.page}" aria-label="Belegtext Seite ${p.page}">${esc(p.text||'')}</textarea><button type="button" data-correct-ocr="${p.page}">Text speichern & neu auswerten</button></details>`).join('');return;}const proposals=monthProposals(activeDoc);const pending=proposals.filter(q=>!work.bookedSourceKeys?.includes(id+':'+q.key)&&!DemoAPI.existingProposalRows(work.rows,activeDoc,q,mode).length);$('docText').innerHTML=`<div class="row"><h3>${esc(activeDoc.name)}</h3><button type="button" id="closeDoc" class="x-button" title="Ansicht schließen" aria-label="Belegansicht schließen">×</button></div><p>${proposals.length} Vorschlag/Vorschläge erkannt · ${pending.length} noch nicht übernommen. Bitte Original prüfen.</p>`+(pending.length?`<div class="tablewrap"><table><thead><tr><th>Datum / Abr</th><th>Betrag</th><th>Text / GGKto</th><th></th></tr></thead><tbody>${pending.map(q=>`<tr><td>${esc(q.date||'Offen')} / ${esc(abrFromDate(q.date)||'–')}<br><small>${esc(q.beleg)}</small></td><td>${esc(q.amount)} €</td><td>${esc(q.comment)}${q.key.endsWith(':z1-19')?' <small>(Steuer1)</small>':q.key.endsWith(':z1-7')?' <small>(Steuer2)</small>':''}<br><small>${esc(q.account||"Konto offen")} · ${esc(q.note)}</small></td><td><button data-proposal="${esc(q.key)}">Übernehmen</button></td></tr>`).join('')}</tbody></table></div><p><button id="allProposals" class="primary">Alle Vorschläge übernehmen</button></p>`:'<p>Keine weiteren eindeutigen Vorschläge. Fremdwährungen oder unklare Zahlungsarten bleiben zur Prüfung im Archiv. Bei unscharfen Fotos den Bon zuschneiden und neu einlesen. Alternativ Belegtext anhand des Originals korrigieren und erneut auswerten.</p>')+visibleDocPages(activeDoc,currentPeriod).map(p=>`<div class="row" id="scanPage-${p.page}"><b>Seite ${p.page} · ${esc(p.mode)} · ${proposals.filter(q=>q.page===p.page).length} Vorschläge</b><button data-page="${p.page}">Buchung erfassen</button></div>${taxRecognitionNotice(p)}${/OCR-Qualität (?:[0-5]?\d|60)%/.test(p.mode)?'<div class="ocr-warning">Niedrige OCR-Qualität: fehlende oder falsche Beträge sind möglich. Originaldatei verwenden oder Text am Original korrigieren.</div>':''}${p.recoveredText?`<details><summary>Abgeglichene OCR-Werte (Original prüfen)</summary><pre>${esc(p.recoveredText)}</pre></details>`:''}${p.azureError?'<div class="ocr-warning">Azure: '+esc(p.azureError)+' · Original prüfen.</div>':''}${mgsCompanyNotice(p)}${p.azureFields?mgsAzureNotice(p):mgsTurNotice(p)}<pre>${esc(p.text||'Kein Text erkannt. Original prüfen.')}</pre><details class="ocr-edit"><summary>Belegtext korrigieren und erneut auswerten</summary><p><small>Nur anhand des Originalbelegs korrigieren. Bereits übernommene Buchungen bleiben unverändert.</small></p><textarea data-ocr-text="${p.page}" aria-label="Belegtext Seite ${p.page}">${esc(p.text||'')}</textarea><button type="button" data-correct-ocr="${p.page}">Text speichern & neu auswerten</button></details>`).join('');}
+function invoiceSummary(doc){
+ const invoices=recognizedInvoices(doc);
+ if(!invoices.length)return '';
+ return `<div class="tablewrap"><table><thead><tr><th>Rechnung</th><th>Seiten</th><th>Datum</th><th>Brutto</th><th>Zahlung</th></tr></thead><tbody>${invoices.map(i=>{
+  const amount=i.amount===null?'Offen':formatRegisterMoney(i.amount)+(i.currency==='EUR'?' €':i.currency?' '+i.currency:' · Währung offen');
+  const date=i.date||'Offen';
+  const payment=i.paymentDate?'Bar am '+i.paymentDate:i.cash?'Barvermerk, Zahlungsdatum offen':i.paidNote?'Bezahlt · Zahlungsweg offen':'Zahlungsweg offen';
+  return `<tr><td>${esc(i.merchant||'Aussteller offen')}${i.number?' · '+esc(i.number):''}</td><td>${esc(i.pages.join(', '))}</td><td>${esc(date)}</td><td>${esc(amount)}</td><td>${esc(payment)}</td></tr>`;
+ }).join('')}</tbody></table></div>`;
+}
+function registerSummary(doc){
+ const pages=visibleDocPages(doc,currentPeriod).flatMap(page=>{
+  const reg=registerFromPage(page);
+  return reg?.balanced&&reg.date&&reg.z?[{page:page.page,reg}]:[];
+ });
+ if(!pages.length)return '';
+ const euro=amount=>formatRegisterMoney(amount?.value||0)+' €';
+ return `<div class="tablewrap"><table><thead><tr><th>Z-Abschluss</th><th>Brutto</th><th>Erlöse 7 %</th><th>Erlöse 19 %</th><th>Bar</th><th>Karte</th><th>Scheck</th>${activePlan===3?'<th>Buchungen</th>':''}</tr></thead><tbody>${
+  pages.map(({page,reg})=>`<tr><td>${esc(reg.date)} · ${esc(reg.z)}<br><small>Seite ${page}</small></td><td>${euro(reg.gross)}</td><td>${euro(reg.t2)}</td><td>${euro(reg.t1)}</td><td>${euro(reg.bar)}</td><td>${euro(reg.credit)}</td><td>${reg.other?.value?euro(reg.other)+' · Kontierung offen':'–'}</td>${activePlan===3?`<td><button type="button"
+   data-read-register="${page}">Übernehmen</button></td>`:''}</tr>`).join('')
+ }</tbody></table></div>`;
+}
+function showDoc(id){activeDoc=work.documents.find(d=>d.id===id);if(!activeDoc){$('docText').textContent='Beleg ist in diesem Monat nicht sichtbar.';return;}if(activePlan<3){$('docText').innerHTML=`<div class="row"><h3>${esc(activeDoc.name)}</h3><button type="button" id="closeDoc" class="x-button" aria-label="Belegansicht schließen">×</button></div><p>Erkannte Texte und Belegdaten prüfen. Kontierung und Buchungsvorschläge sind in MGS DATEV verfügbar.</p>`+'<button type="button" id="readDocumentBookings">Erneut automatisch auslesen</button>'+invoiceSummary(activeDoc)+registerSummary(activeDoc)+visibleDocPages(activeDoc,currentPeriod).map(p=>`<div class="row" id="scanPage-${p.page}"><b>Seite ${p.page} · ${esc(p.mode)}</b></div>${/OCR-Qualität (?:[0-5]?\d|60)%/.test(p.mode)?'<div class="ocr-warning">Niedrige OCR-Qualität – bitte Original prüfen.</div>':''}${p.azureError?'<div class="ocr-warning">Azure: '+esc(p.azureError)+' · Original prüfen.</div>':''}${mgsCompanyNotice(p)}${p.azureFields?mgsAzureNotice(p):mgsTurNotice(p)}<pre>${esc(scanReading(p)||'Kein Text erkannt. Original prüfen.')}</pre><details class="ocr-edit"><summary>Belegtext korrigieren</summary><textarea data-ocr-text="${p.page}" aria-label="Belegtext Seite ${p.page}">${esc(p.text||'')}</textarea><button type="button" data-correct-ocr="${p.page}">Text speichern & neu auswerten</button></details>`).join('');return;}const proposals=monthProposals(activeDoc);const pending=proposals.filter(q=>!work.bookedSourceKeys?.includes(id+':'+q.key)&&!work.rows.some(r=>DemoAPI.matchRecognizedBooking(r,activeDoc,q,mode)));$('docText').innerHTML=`<div class="row"><h3>${esc(activeDoc.name)}</h3><button type="button" id="closeDoc" class="x-button" title="Ansicht schließen" aria-label="Belegansicht schließen">×</button></div><p>${proposals.length} Vorschlag/Vorschläge erkannt · ${pending.length} noch nicht übernommen. Bitte Original prüfen.</p><button type="button" id="readDocumentBookings">Buchungen erneut automatisch auslesen</button>`+invoiceSummary(activeDoc)+registerSummary(activeDoc)+(pending.length?`<div class="tablewrap"><table><thead><tr><th>Datum / Abr</th><th>Betrag</th><th>Text / GGKto</th><th></th></tr></thead><tbody>${pending.map(q=>`<tr><td>${esc(q.date||'Offen')} / ${esc(abrFromDate(q.date)||'–')}<br><small>${esc(q.beleg)}</small></td><td>${esc(q.amount)} €</td><td>${esc(q.comment)}${q.key.endsWith(':z1-19')?' <small>(Steuer1)</small>':q.key.endsWith(':z1-7')?' <small>(Steuer2)</small>':''}<br><small>${esc(q.account||"Konto offen")} · ${esc(q.note)}</small></td><td><button data-proposal="${esc(q.key)}">Übernehmen</button></td></tr>`).join('')}</tbody></table></div><p><button id="allProposals" class="primary">Alle Vorschläge übernehmen</button></p>`:'<p>Keine weiteren eindeutigen Vorschläge. Fremdwährungen oder unklare Zahlungsarten bleiben zur Prüfung im Archiv. Bei unscharfen Fotos den Bon zuschneiden und neu einlesen. Alternativ Belegtext anhand des Originals korrigieren und erneut auswerten.</p>')+visibleDocPages(activeDoc,currentPeriod).map(p=>`<div class="row" id="scanPage-${p.page}"><b>Seite ${p.page} · ${esc(p.mode)} · ${proposals.filter(q=>q.page===p.page).length} Vorschläge</b><button data-page="${p.page}">Buchung erfassen</button></div>${taxRecognitionNotice(p)}${/OCR-Qualität (?:[0-5]?\d|60)%/.test(p.mode)?'<div class="ocr-warning">Niedrige OCR-Qualität: fehlende oder falsche Beträge sind möglich. Originaldatei verwenden oder Text am Original korrigieren.</div>':''}${p.recoveredText?`<details><summary>Abgeglichene OCR-Werte (Original prüfen)</summary><pre>${esc(p.recoveredText)}</pre></details>`:''}${p.azureError?'<div class="ocr-warning">Azure: '+esc(p.azureError)+' · Original prüfen.</div>':''}${mgsCompanyNotice(p)}${p.azureFields?mgsAzureNotice(p):mgsTurNotice(p)}<pre>${esc(scanReading(p)||'Kein Text erkannt. Original prüfen.')}</pre><details class="ocr-edit"><summary>Belegtext korrigieren und erneut auswerten</summary><p><small>Nur anhand des Originalbelegs korrigieren. Bereits übernommene Buchungen bleiben unverändert.</small></p><textarea data-ocr-text="${p.page}" aria-label="Belegtext Seite ${p.page}">${esc(p.text||'')}</textarea><button type="button" data-correct-ocr="${p.page}">Text speichern & neu auswerten</button></details>`).join('');}
 // Read-only original preview, independent of the OCR panel.
 let archiveSession=null,archiveSequence=0;
 function archiveStatus(t){$('archiveViewStatus').textContent=t;$('archiveViewStatus').hidden=!t;}
@@ -1309,7 +1398,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 function applyExportProfile(){if(!config?.clients)return;const c=client();if(!c)return;$('csvFormat').value=mode==='1000'?(c.csvFormat||'mms'):'mms';const order=mode==='1000'?'original':'date';$('bookingOrder').value=order;$('exportOrder').value=order;}
 function switchMode(value){if(value!==mode)invalidateScan();mode=value;applyExportProfile();activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';for(const [id,a] of [['modeCash','1000'],['modeBank','1200']]){$(id).classList.toggle('primary',mode===a);$(id).setAttribute('aria-pressed',String(mode===a));}if(work){render();handle(getReport);}}
 $('modeCash').onclick=()=>switchMode('1000');$('modeBank').onclick=()=>switchMode('1200');
-$('cashReconcile').onclick=()=>handle(async()=>{if(mode!=='1000'||!work||activePlan<3)return;const b=work.balances['1000'];if(!b?.start||!b?.end)throw Error('Zuerst belegte Bestände speichern.');const day=prompt('Geschäftstag des belegten Kassenabschlusses (TT.MM.JJJJ):');if(!day)return;const beleg=prompt('Z-Bon-/Belegnummer:');if(!beleg||!confirm('Restdifferenz anhand der gespeicherten Bestände als offene Buchung auf 1792 erfassen?'))return;await applyWork(await api(base()+'/cash-reconcile',json({scope:mode,revision:work.revision,date:day,beleg,reviewed:true})));msg('Kassenabgleich geprüft. Klärungsbuchung bleibt offen.');});$('rebuildDrafts').onclick=()=>handle(async()=>{if(processing||activePlan<3)return;await applyWork(await api(base()+'/rebuild-drafts',json({scope:mode,revision:work.revision})));msg((work.autoDraftCount||0)+' fehlende offene Buchungen ergänzt. Bestehende unverändert.');});$('newRow').onclick=()=>openEditor();$('closeEditor').onclick=()=>$('editor').close();$('filter').onchange=renderRows;$('bookingOrder').onchange=()=>{$('exportOrder').value=$('bookingOrder').value;renderRows();};$('csvFormat').onchange=()=>{$('mmsConfirmed').checked=false;};$('exportOrder').onchange=()=>{$('bookingOrder').value=$('exportOrder').value;renderRows();};$('client').onchange=$('period').onchange=()=>{$('receiptFiles').value='';cropSelection=null;invalidateScan();updateCropStatus();$('ocrProgress').textContent='';applyExportProfile();handle(load);};$('uploadForm').onsubmit=readUploads;$('importForm').onsubmit=e=>upload(e,'import');field(6).onchange=field(1).onchange=updateRules;field(5).addEventListener('input',updateAbr);field(5).addEventListener('change',updateAbr);
+$('newRow').onclick=()=>openEditor();$('closeEditor').onclick=()=>$('editor').close();$('filter').onchange=renderRows;$('bookingOrder').onchange=()=>{$('exportOrder').value=$('bookingOrder').value;renderRows();};$('csvFormat').onchange=()=>{$('mmsConfirmed').checked=false;};$('exportOrder').onchange=()=>{$('bookingOrder').value=$('exportOrder').value;renderRows();};$('client').onchange=$('period').onchange=()=>{$('receiptFiles').value='';cropSelection=null;invalidateScan();updateCropStatus();$('ocrProgress').textContent='';handle(load);};$('uploadForm').onsubmit=readUploads;$('importForm').onsubmit=e=>upload(e,'import');field(6).onchange=field(1).onchange=updateRules;field(5).addEventListener('input',updateAbr);field(5).addEventListener('change',updateAbr);
 $('applyRule').onclick=()=>{if(!editing?.confirmed&&$('ruleSelect').value)field(2).value=$('ruleSelect').value;};$('unclear').onclick=()=>{if(!editing?.confirmed&&field(1).value.trim())field(2).value='1792'};$('previousDay').onclick=()=>{if(editing?.confirmed||mode!=='1000')return;const m=field(5).value.match(/^(\d\d)\.(\d\d)\.(\d{4})$/);if(!m)return;const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));d.setUTCDate(d.getUTCDate()-1);field(5).value=`${String(d.getUTCDate()).padStart(2,'0')}.${String(d.getUTCMonth()+1).padStart(2,'0')}.${d.getUTCFullYear()}`;updateAbr();};
 $('rowForm').onsubmit=async e=>{e.preventDefault();try{const f=syncAbr(Array.from({length:15},(_,i)=>field(i).value));const target=monthOfDate(f[5]);if(target&&target!==currentPeriod&&!confirm('Das Buchungsdatum gehört zu '+monthLabel(target)+'. Buchung dort anzeigen?'))return;await applyWork(await api(base()+'/row',json({id:editing?.id||null,fields:f,source:$('source').value,confirmed:$('confirmed').checked,revision:work.revision})));$('editor').close();msg(target&&target!==currentPeriod?'Buchung gespeichert. Sichtbar unter '+monthLabel(target)+'.':'Buchung gespeichert.')}catch(e){$('editError').textContent=e.message;}};
 $('deleteRow').onclick=async()=>{if(!editing||!confirm('Nur nach eindeutiger Prüfung: Buchung wirklich entfernen?'))return;try{await applyWork(await api(base()+`/row/${editing.id}?revision=${work.revision}`,{method:'DELETE'}));$('editor').close()}catch(e){$('editError').textContent=e.message;}};
@@ -1346,19 +1435,37 @@ $('reviewOK').onclick=async()=>{
 };
 $('approveImport').onclick=()=>handle(async()=>{if(!confirm('Ich habe alle unveränderten Importbuchungen anhand der Originalunterlagen geprüft. Jetzt gesammelt freigeben?'))return;await applyWork(await api(base()+'/approve-import',json({revision:work.revision,reviewed:true,scope:mode})));msg('Unveränderte Importbuchungen freigegeben.');});
 
-$('docText').addEventListener('submit',event=>{
- const form=event.target.closest('form[data-verify-register]');
- if(!form)return;
- event.preventDefault();
- const docId=activeDoc?.id;
- if(!docId||mode!=='1000'||activePlan<3||processing)return;
+$('docText').addEventListener('click',event=>{
+ const button=event.target.closest('#readDocumentBookings,[data-read-register]');
+ if(!button||!activeDoc||processing||activePlan<2)return;
+ const pageNumber=Number(button.dataset.readRegister)||0;
+ if(pageNumber&&activePlan<3)return;
+ const doc=activeDoc,url=base(),scope=mode,revision=work.revision;
  handle(async()=>{
-  const page=Number(form.dataset.verifyRegister),values=Object.fromEntries(new FormData(form));
-  const target=monthOfDate(values.date);
-  if(target&&target!==currentPeriod&&!confirm('Geschäftstag liegt in '+monthLabel(target)+'. Dort fehlende Buchungen vorschlagen?'))return;
-  await applyWork(await api(base()+'/verify-register',json({docId,page,scope:mode,values,revision:work.revision})));
-  showDoc(docId);
-  msg('Z-Bericht bestätigt. '+(work.autoDraftCount||0)+' offene Buchungsvorschläge ergänzt.');
+  processing=true;
+  button.disabled=true;
+  let readings=[],notice='';
+  try{
+   const original=pageNumber?null:await DemoAPI.archiveGet(doc.id);
+   if(original){
+    try{
+     readings=await readClassicPages(original,doc.pages,message=>{
+      button.textContent=message;
+     });
+    }catch(error){notice=' '+error.message;}
+   }else if(!pageNumber){notice=' Lokale Originaldatei fehlt.';}
+   if(url!==base()||scope!==mode)return;
+   DemoAPI.reloadStored();
+   await applyWork(await api(url+'/read-bookings',json({docId:doc.id,scope,revision,readings,page:pageNumber,autoDrafts:activePlan===3})));
+   showDoc(doc.id);
+   const updated=work.documents.find(item=>item.id===doc.id);
+   const invoices=updated?recognizedInvoices(updated).length:0;
+   msg(invoices+' Rechnungen und Quittungen erkannt · '+(work.autoDraftCount||0)+' neue offene Buchungen.'+notice,!!notice);
+  }finally{
+   processing=false;
+   button.disabled=false;
+   button.textContent=pageNumber?'Übernehmen':'Erneut automatisch auslesen';
+  }
  });
 });
 async function takeProposals(keys){if(activePlan<3)return;const id=activeDoc?.id;if(!id)return;const outside=[...new Set(monthProposals(activeDoc).filter(q=>keys.includes(q.key)).map(q=>monthOfDate(q.date)).filter(m=>m&&m!==currentPeriod))];if(outside.length&&!confirm('Einige Vorschläge gehören laut Buchungsdatum zu '+outside.map(monthLabel).join(', ')+'. Sie werden nur dort in der Buchungsliste angezeigt. Übernehmen?'))return;await handle(async()=>{await applyWork(await api(base()+'/add-proposals',json({docId:id,scope:mode,keys,revision:work.revision})));showDoc(id);msg('Vorschläge als offene Buchungen übernommen. Bitte im jeweiligen Buchungsmonat prüfen und freigeben.');});}
@@ -1388,8 +1495,8 @@ const jobFiles=owner=>jobStore(owner,'readonly',s=>s.get('files'));
 const jobSave=j=>jobStore(j.owner,'readwrite',s=>s.put(j,'meta'));
 const jobCreate=(j,files)=>jobStore(j.owner,'readwrite',s=>{s.put(files,'files');s.add(j,'meta');});
 const jobClear=owner=>jobStore(owner,'readwrite',s=>s.clear());
-function jobCounts(j){const done=j.entries.reduce((n,e)=>n+e.pages.length,0),failed=j.entries.reduce((n,e)=>n+e.pages.filter(p=>p.azureError||p.ocrReview).length,0);return {done,failed,recognized:done-failed,total:j.entries.reduce((n,e)=>n+e.count,0)};}
-function jobFailedPages(j){return j.entries.flatMap(e=>e.pages.filter(p=>p.azureError||p.ocrReview).map(p=>e.name+' · Seite '+p.page));}
+function jobCounts(j){const done=j.entries.reduce((n,e)=>n+e.pages.length,0),failed=j.entries.reduce((n,e)=>n+e.pages.filter(p=>p.azureError).length,0);return {done,failed,recognized:done-failed,total:j.entries.reduce((n,e)=>n+e.count,0)};}
+function jobFailedPages(j){return j.entries.flatMap(e=>e.pages.filter(p=>p.azureError).map(p=>e.name+' · Seite '+p.page));}
 function paintJob(j,detail=''){
  currentJob=j;jobPanel.hidden=!j||document.body.classList.contains('demo-public');if(!j)return;
  const c=jobCounts(j),remote=j.server?.state,base=j.server?.baseDone||0,baseFailed=j.server?.baseFailed||0;
@@ -1398,7 +1505,7 @@ function paintJob(j,detail=''){
  $('mgsJobState').textContent=jobRunning?(jobPause?'Pause angefordert':'Upload / Übernahme läuft'):j.status==='done'?'Abgeschlossen':j.server?.imported?'Archiviert · Azure-Aufräumen':remote?.status==='done'?'Azure fertig · Übernahme bereit':running?'Azure arbeitet im Hintergrund':remote?.status==='uploading'?'Upload fortsetzen':'Fortsetzung erforderlich';
  $('mgsJobInfo').textContent=done+' von '+total+' Seiten bearbeitet · '+pct+' % · '+(done-failed)+' erkannt · '+failed+' zur Prüfung · '+(config?.clients.find(c=>c.id===j.client)?.name||j.client)+' · '+monthLabel(j.period)+' · '+(j.scope==='1000'?'Kasse':'Bank');
  $('mgsJobProgress').max=Math.max(1,total);$('mgsJobProgress').value=done;
- $('mgsJobDetail').textContent=(detail||remote?.detail||j.detail||'Zwischenstand gespeichert.')+(remote?.retryTotal?' | Nachprüfung '+remote.retryDone+'/'+remote.retryTotal:'')+(failed&&c.failed?' | Nicht erkannt: '+jobFailedPages(j).join('; '):'');
+ $('mgsJobDetail').textContent=(detail||remote?.detail||j.detail||'Zwischenstand gespeichert.')+(failed&&c.failed?' | Nicht erkannt: '+jobFailedPages(j).join('; '):'');
  $('mgsJobResume').textContent=remote?.status==='done'||j.server?.imported?'Ergebnisse übernehmen / abschließen':stale?'Azure-Auftrag erneut anstoßen':'Verarbeitung fortsetzen';
  $('mgsJobResume').hidden=jobRunning||j.status==='done'||(running&&!stale);$('mgsJobResume').disabled=processing||activePlan<2;
  $('mgsJobPause').hidden=!jobRunning;$('mgsJobPause').disabled=jobPause;
@@ -1412,7 +1519,7 @@ const serverPath=(action,j,i)=>'job-'+action+'?id='+encodeURIComponent(j.id)+(i=
 const serverPost=(action,j,body,i)=>mgsRequest(serverPath(action,j,i),{method:'POST',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),signal:AbortSignal.timeout(action==='start'?200000:90000)});
 async function uploadServerPages(j,files){let index=0;const srv=j.server;
  async function send(source,rect,text){const i=index++;if(i<srv.uploaded)return;if(jobPause)throw Error('Upload pausiert.');paintJob(j,'Upload zu Azure: Seite '+(i+1)+' von '+srv.remaining+' offenen Seiten …');const image=await serverPageImage(source,rect);await serverPost('upload',j,{image,pdfText:text},i);srv.uploaded=i+1;await jobSave(j);}
- for(let f=0;f<files.length;f++){const file=files[f],entry=srv.entries[f];if(entry.done===entry.count)continue;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const lib=await getPDF(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;try{if(pdf.numPages!==entry.count)throw Error('Seitenzahl hat sich geändert.');for(let i=entry.done+1;i<=entry.count;i++){if(index<srv.uploaded){index++;continue;}if(jobPause)throw Error('Upload pausiert.');const page=await pdf.getPage(i),canvas=document.createElement('canvas');try{const base=page.getViewport({scale:1}),scale=Math.min(3.5,Math.sqrt(OCR_LIMIT.pixels/(base.width*base.height))),vp=page.getViewport({scale});canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;const annotations=await page.getAnnotations({intent:'display'});const marks=annotations.filter(a=>['FreeText','Text'].includes(a.subtype)).map(a=>a.contentsObj?.str||a.contents||'').filter(Boolean);await send(canvas,null,readPDFLines(await page.getTextContent())+(marks.length?'\n'+marks.map(m=>'PDF-Anmerkung: '+m).join('\n'):''));}finally{canvas.width=canvas.height=0;page.cleanup();}}}finally{await pdf.destroy();}}else{if(index<srv.uploaded){index++;continue;}const bitmap=await createImageBitmap(file);try{await send(bitmap,j.entries[f].crop||null,'');}finally{bitmap.close();}}}
+ for(let f=0;f<files.length;f++){const file=files[f],entry=srv.entries[f];if(entry.done===entry.count)continue;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const lib=await getPDF(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;try{if(pdf.numPages!==entry.count)throw Error('Seitenzahl hat sich geändert.');for(let i=entry.done+1;i<=entry.count;i++){if(index<srv.uploaded){index++;continue;}if(jobPause)throw Error('Upload pausiert.');const page=await pdf.getPage(i),canvas=document.createElement('canvas');try{const base=page.getViewport({scale:1}),scale=Math.min(3.5,Math.sqrt(OCR_LIMIT.pixels/(base.width*base.height))),vp=page.getViewport({scale});canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;await send(canvas,null,readPDFLines(await page.getTextContent()));}finally{canvas.width=canvas.height=0;page.cleanup();}}}finally{await pdf.destroy();}}else{if(index<srv.uploaded){index++;continue;}const bitmap=await createImageBitmap(file);try{await send(bitmap,j.entries[f].crop||null,'');}finally{bitmap.close();}}}
  if(index!==srv.remaining||srv.uploaded!==srv.remaining)throw Error('Upload nicht vollständig.');
 }
 async function serverDocuments(j,files){
@@ -1443,18 +1550,30 @@ async function runJob(j,files){
  processing=true;jobRunning=true;jobPause=false;const url=base(),scope=mode;const locked=['client','period','modeCash','modeBank','readFiles','receiptFiles','prepareScan','cameraScan','scanApproved','clearFiles','cropImage','clearScope','sampleDoc','resetDemo','newRow','sampleImport','approveImport','export'];locked.forEach(id=>$(id).disabled=true);paintJob(j,'Verarbeitung gestartet.');
  try{
   const documents=await serverDocuments(j,files);if(!documents)return;
+  let localNotice='';
+  if(!j.server?.imported)for(const [index,doc] of documents.entries()){
+   const entry=j.entries[index];
+   if(entry.localRead)continue;
+   try{
+    const readings=await readClassicPages(files[index],doc.pages,message=>paintJob(j,message),()=>jobPause,entry.crop);
+    for(const reading of readings)Object.assign(doc.pages.find(page=>page.page===reading.page),classicFields(reading));
+    entry.localRead=true;
+    await jobSave(j);
+   }catch(error){if(jobPause)throw error;localNotice=' '+error.message;break;}
+  }
   if(jobPause)throw Error('Verarbeitung pausiert.');if(url!==base()||scope!==mode||jobOwner()!==j.owner)throw Error('Arbeitsbereich wurde geändert.');
   paintJob(j,'Alle Seiten bearbeitet. Originale, Ergebnisse und offene Prüfseiten werden gespeichert …');
   // Re-read current revision. Existing duplicate detection prevents duplicate archive imports on replay.
   if(!j.server?.imported){DemoAPI.reloadStored();const fresh=await(await api(url)).json();await applyWork(await api(url+'/add-documents',{...json({scope,revision:fresh.revision,documents,autoDrafts:activePlan===3}),archiveFiles:files}));}
   // Check that the existing local archive metadata really survived storage writes before deleting the checkpoint.
   const prefix='mgs-customer-test:'+j.owner+':'+j.client+'/';const stored=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).flatMap(k=>JSON.parse(localStorage.getItem(k)||'{}').documents||[]);
-  if(!documents.every(d=>stored.some(x=>(x.scope||'1000')===scope&&x.name===d.name&&x.pages.length===d.pages.length)))throw Error('Archiv konnte nicht dauerhaft gespeichert werden. Auftrag bleibt erhalten. Bitte lokalen Speicher prüfen.');
+  if(!documents.every((d,i)=>stored.some(x=>(x.scope||'1000')===scope&&x.name===d.name&&
+   (x.id===work.importSummary?.[i]?.id||JSON.stringify(x.pages)===JSON.stringify(d.pages)))))throw Error('Archiv konnte nicht dauerhaft gespeichert werden. Auftrag bleibt erhalten. Bitte lokalen Speicher prüfen.');
   const last=work.documents.filter(d=>(d.scope||'1000')===mode).at(-1);if(last)showDoc(last.id);
   $('uploadForm').reset();cropSelection=null;invalidateScan();setScanStep(3);const summary=work.importSummary||[],count=summary.filter(x=>!x.duplicate).length,dupes=summary.length-count;
-  const title=files.length+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent=title+'. Belege in den jeweiligen Monaten prüfen.';
+  const title=files.length+' Datei(en) eingelesen · '+count+' neu archiviert'+(dupes?' · '+dupes+' bereits vorhanden':'');$('ocrProgress').textContent=title+'. Belege in den jeweiligen Monaten prüfen.'+localNotice;
   const box=$('batchImportSummary');box.hidden=false;box.innerHTML='<p><b>'+esc(title)+'</b></p>'+summary.map(x=>'<p><small>'+esc(x.name)+' · '+x.pages+' Seite(n) · '+esc(x.months.map(monthLabel).join(', '))+(x.duplicate?' · bereits vorhanden':'')+'</small></p>').join('');
-  if(j.server){j.server.imported=true;await jobSave(j);await serverPost('close',j);}await jobClear(j.owner);j.status='done';const counts=jobCounts(j);j.detail=title+'. '+counts.recognized+' von '+counts.total+' Seiten erkannt, '+counts.failed+' zur Prüfung. '+(work.autoDraftCount||0)+' offene Buchung(en) automatisch erstellt. Keine automatische Freigabe.';msg(j.detail,counts.failed>0);
+  if(j.server){j.server.imported=true;await jobSave(j);await serverPost('close',j);}await jobClear(j.owner);j.status='done';const counts=jobCounts(j);j.detail=title+'. '+counts.recognized+' von '+counts.total+' Seiten erkannt, '+counts.failed+' zur Prüfung. '+(work.autoDraftCount||0)+' offene Buchung(en) automatisch erstellt. Keine automatische Freigabe.'+localNotice;msg(j.detail,counts.failed>0||!!localNotice);
  }catch(e){j.status='pending';j.detail=(jobPause?'Pausiert: ':'Unterbrochen: ')+e.message;try{await jobSave(j);}catch(saveError){j.detail+=' · Speicherung fehlgeschlagen: '+saveError.message;}msg(j.detail,true);$('ocrProgress').textContent=j.detail;}
  finally{processing=false;jobRunning=false;jobPause=false;locked.forEach(id=>$(id).disabled=false);updateCropStatus();updateScanControls();paintJob(j);try{await mgsRefresh();paintReceiptQuota();}catch{}}
 }
@@ -1497,7 +1616,13 @@ $('prepareScan').onclick=async()=>{if(processing||!work)return;const files=[...$
  scanReady=ok&&context===base()+'|'+mode;scanContext=context;setScanStep(scanReady?2:1);$('ocrProgress').textContent=scanReady?'Scans vorbereitet. Vorschau prüfen und anschließend einlesen.':'Mindestens ein Scan konnte nicht vorbereitet werden. Fehlerhafte Datei entfernen oder erneut auswählen.';
  }catch(e){msg(e.message,true);}finally{processing=false;ids.forEach(id=>$(id).disabled=false);updateCropStatus();updateScanControls();}};
 $('scanCards').onclick=e=>{const b=e.target.closest('button');if(!b||processing)return;if(b.dataset.scanPreview!==undefined){const c=scanCards[Number(b.dataset.scanPreview)];if(!c?.image)return;$('scanPreviewTitle').textContent=c.file.name;$('scanPreviewImage').src=c.image;$('scanPreviewDialog').showModal();}if(b.dataset.scanRemove!==undefined){setScanFiles([...$('receiptFiles').files].filter((_,i)=>i!==Number(b.dataset.scanRemove)));$('ocrProgress').textContent='Datei entfernt. Restliche Scans erneut vorbereiten.';}};
-function classifyScanPage(p){if(p.zCorrection)return 'Z-Abschluss';if(p.azureError)return 'Unklar';const text=String(p.recoveredText||p.text||'').split('\n\n--- PDF-Textschicht')[0];const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(/Z[- ]?Zähler\s*\/\s*GT[- ]?Bericht|Monatsabschluss|Monatsübersicht|Monatsbericht/i.test(text))return 'Monatsübersicht';if(parseZ1(lines)||/\bZ\s*[- ]?\s*(?:Bon|1)\b|Tagesabschluss|Tagesbericht|KASSENBERICHT|Finanzbericht\s*<?Z1/i.test(text))return 'Z-Abschluss';if(/Kontoauszug|Buchungstag.*Wertstellung|Anfangssaldo|Endsaldo/i.test(text))return 'Bankauszug';if(/Kassenschnitt|Terminalabschluss|EC[- ]?Abrechnung/i.test(text))return 'EC-Abrechnung';if(/Rechnung|Quittung|Kassenbon|Bar\s+bezahlt|Gesamtbetrag|Kaufbeleg/i.test(text))return 'Einkauf / Rechnung';
+function scanReading(p){
+ return [...new Set([p.recoveredText||p.text,p.classicText].filter(Boolean))]
+  .map(text=>text.split('\n\n--- PDF-Textschicht')[0]).join('\n');
+}
+function classifyScanPage(p){if(p.azureError&&!p.classicText)return 'Unklar';const text=scanReading(p);const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(/Z[- ]?Zähler\s*\/\s*GT[- ]?Bericht|Monatsabschluss|Monatsübersicht|Monatsbericht/i.test(text))return 'Monatsübersicht';if(registerFromPage(p)||/\bZ\s*[- ]?\s*(?:Bon|1)\b|Tagesabschluss|Tagesbericht|Finanzbericht\s*<?Z1/i.test(text))return 'Z-Abschluss';if(/Kontoauszug|Buchungstag.*Wertstellung|Anfangssaldo|Endsaldo/i.test(text))return 'Bankauszug';if(/Kassenschnitt|Terminalabschluss|EC[- ]?Abrechnung/i.test(text))return 'EC-Abrechnung';if(/Rechnung|Quittung|Kassenbon|Bar\s+bezahlt|Gesamtbetrag|Kaufbeleg/i.test(text)||
+ /\bRE\s*\d{4,8}\s*[-/]\s*\d{2,8}\b/i.test(text)||
+ (/\bSumme\b/i.test(text)&&/Betrag\s+Netto|Betrag\s+MwSt|Steuerbetrag/i.test(text)))return 'Einkauf / Rechnung';
  if(/\b(?:bank statement|account statement|wyciąg bankowy|estratto conto|relevé de compte|extracto bancario|hesap ekstresi)\b|банковская выписка|выписка по сч[её]ту/iu.test(text))return 'Bankauszug';
  if(p.turkishFields&&(p.turkishFields.total!==null||mgsTurHints(text)>=2)||mgsTurHints(text)>=3&&/\b(?:kdv|topkdv|toplam|tutar|fatura|fis)\b/.test(mgsTurFold(text)))return 'Einkauf / Rechnung';
  if(/\b(?:invoice|receipt|fatura|fi[şs]|faktura|paragon|scontrino|fattura|ricevuta|facture|factura|recibo|recibo fiscal)\b|кассовый чек|сч[её]т[- ]фактура|товарный чек|发票|領収書|영수증|فاتورة/iu.test(text))return 'Einkauf / Rechnung';return p.azureFields?'Einkauf / Rechnung':'Unklar';}
@@ -1513,7 +1638,9 @@ function scanDateTokens(text,order='DMY'){
 }
 function scanPageDate(p,type){
  if(p.azureError)return {date:'',source:'OCR fehlgeschlagen – Original prüfen'};
- const lines=String(p.text||p.recoveredText||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const invoiceDate=type==='Einkauf / Rechnung'?invoiceHeaderDate(p):'';
+ if(invoiceDate)return {date:invoiceDate,source:'Belegdatum erkannt'};
+ const lines=scanReading(p).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  if(type==='Einkauf / Rechnung'&&p.turkishFields){const f=p.turkishFields;return f.dateConflict?{date:'',source:'Widersprüchliche türkische Belegdaten – prüfen'}:f.date&&abrFromDate(f.date)?{date:f.date,source:'Türkisches Belegdatum nachgelesen – prüfen'}:{date:'',source:'Türkisches Belegdatum nicht eindeutig – prüfen'};}
  if(type==='Einkauf / Rechnung'&&(mgsTurHints(p.text)>=2||p.turkishDate)){const f=mgsTurFields(p.text);if(f.dateConflict||(f.date&&p.turkishDate&&f.date!==p.turkishDate))return {date:'',source:'Mehrere mögliche Belegdaten – prüfen'};if(f.date)return {date:f.date,source:'Türkisches Belegdatum (Tarih) erkannt'};if(p.turkishDate&&abrFromDate(p.turkishDate))return {date:p.turkishDate,source:'Türkisches Belegdatum gezielt nachgelesen – prüfen'};}
  const exclude=/\b(?:vorh\.?\s*bericht|vos\s+bericht|vor\s+bericht|vorheriger\s+bericht|vorbericht|lieferzeitraum|lieferdatum|leistungszeitraum|leistungsdatum|fällig(?:keit)?|zahlbar|bar\s+(?:erhalten|empfangen)|bezahlt\s+am|zahlungsdatum|wertstellung|valuta|tse[- ]|gültig\s+bis|gedruckt\s+am|buchungsdatum)\b/i;
@@ -2278,7 +2405,7 @@ const status=document.createElement('p');status.setAttribute('role','status');do
 const out=document.createElement('button');out.textContent='Abmelden';out.hidden=true;document.querySelector('main header').append(out);
 let ready;
 async function init(){if(!MGS_AZURE_TEST)throw Error('Bitte die veröffentlichte GitHub-App öffnen.');if(!window.msal)throw Error('Anmeldebibliothek konnte nicht geladen werden.');mgsAuth=new msal.PublicClientApplication({auth:{clientId:'1c1a9e05-87fe-451e-9c34-cf0b1c859793',authority:'https://mgsdigitalkunden.ciamlogin.com/',knownAuthorities:['mgsdigitalkunden.ciamlogin.com'],redirectUri:'https://mosabo2026.github.io/MGS-Digital/'},cache:{cacheLocation:'sessionStorage'}});await mgsAuth.initialize();const result=await mgsAuth.handleRedirectPromise();mgsUser=result?.account||mgsAuth.getActiveAccount()||mgsAuth.getAllAccounts()[0];if(mgsUser){mgsAuth.setActiveAccount(mgsUser);await enter();}}
-async function enter(){out.hidden=false;const a=await mgsRefresh();login.hidden=false;login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active)return;activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();status.textContent+=' · '+(data.clients?.length||0)+' private Mandantenprofile · '+(data.general?.length||0)+' allgemeine Regeln';if(!data.clients?.length)status.textContent+=' · Zuordnung noch erforderlich';}catch{status.textContent+=' · Private Regeln nicht geladen – nur Demo';}}document.getElementById('demoCompanyDisplay').textContent='Testkonto';document.body.classList.remove('demo-public','demo-auth-locked');paintPlan();await load();show('dashboard');await restoreJob();if(a.plan==='datev'){const base=status.textContent;try{const rules=await mgsRequest('rules-status',{signal:AbortSignal.timeout(25000)});if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: '+(rules.connected===true?'verbunden (Lesetest)':'nicht bestätigt');}catch{if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: Lesetest fehlgeschlagen';}}}
+async function enter(){out.hidden=false;const a=await mgsRefresh();login.hidden=false;login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active)return;activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();}catch{status.textContent+=' · Private Regeln nicht geladen – nur Demo';}}document.getElementById('demoCompanyDisplay').textContent='Testkonto';document.body.classList.remove('demo-public','demo-auth-locked');paintPlan();await load();show('dashboard');await restoreJob();if(a.plan==='datev'){const base=status.textContent;try{const rules=await mgsRequest('rules-status',{signal:AbortSignal.timeout(25000)});if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: '+(rules.connected===true?'verbunden (Lesetest)':'nicht bestätigt');}catch{if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: Lesetest fehlgeschlagen';}}}
 async function sign(){if(processing||reviewBusy)return;try{await ready;if(mgsUser){await enter();return;}await mgsAuth.loginRedirect({scopes:[mgsScope]});}catch(e){status.textContent='Anmeldung: '+e.message;}}
 window.mgsOpenRegistration=(n,intent)=>{if(intent==='purchase'){window.mgsOpenPurchase?.(n);return;}sign();};login.onclick=sign;
 async function logout(){if(processing||reviewBusy)return;document.body.classList.add('demo-public');jobPanel.hidden=true;show('plans');if(mgsAuth&&mgsUser)await mgsAuth.logoutRedirect({account:mgsUser,postLogoutRedirectUri:'https://mosabo2026.github.io/MGS-Digital/'});else location.reload();}
