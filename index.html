@@ -249,7 +249,9 @@ function syncAbr(fields){fields[9]=abrFromDate(fields[5]);return fields;}
 function monthOfDate(value){const d=String(value??'').trim();return abrFromDate(d)?d.slice(6)+'-'+d.slice(3,5):'';}
 function validMonth(value){return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);}
 function monthLabel(value){if(!validMonth(value))return '';return new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'-01T12:00:00Z'));}
-function pageDateInfo(d,p){const type=classifyScanPage(p),manual=d.sortDates?.[p.page];if(manual&&abrFromDate(manual))return {type,date:manual,source:'Manuell bestätigt'};if((d.scope||'1000')==='1000'&&type==='Z-Abschluss'){const register=registerFromPage(p);
+function pageDateInfo(d,p){const type=classifyScanPage(p),manual=d.sortDates?.[p.page];if(manual&&abrFromDate(manual))return {type,date:manual,source:'Manuell bestätigt'};
+ if(type==='Unklar')return {type,date:'',source:p.azureError?'OCR fehlgeschlagen – Original prüfen':'Belegdatum bei unklarer Belegart prüfen'};
+ if((d.scope||'1000')==='1000'&&type==='Z-Abschluss'){const register=registerFromPage(p);
  const info=register?.businessDate||mgsZBusinessDate(scanReading(p).split(/\r?\n/));
  if(register?.pos&&d.archivePeriod&&info.date&&info.date.slice(-4)!==d.archivePeriod.slice(0,4)){
   const [day,month,year]=info.date.split('.').map(Number);
@@ -425,16 +427,30 @@ function createRecognizedDrafts(w,docs,scope,client,general,period,existingRows,
 }
 function valid(r,period){let f=r.fields,errors=[];try{cents(f[1])}catch(e){errors.push(e.message)}if(f.length!==15||!/^\d+$/.test(f[0])||+f[0]<1)errors.push('Buchungsnummer ungültig.');let m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(f[5]);if(!m||!abrFromDate(f[5])||m[3]+'-'+m[2]!==period)errors.push('Datum ungültig oder außerhalb des Monats.');if(!/^\d+$/.test(f[2])||!/^\d+$/.test(f[6])||f[2]===f[6]||+f[2]===0||+f[6]===0)errors.push('Konto/Gegenkonto ungültig.');if(!f[10].trim()||!r.source.trim())errors.push('Kommentar oder Quelle fehlt.');if(!abrFromDate(f[5])||f[9]!==abrFromDate(f[5]))errors.push('Abr muss dem Monat des Buchungsdatums entsprechen.');if(f.some(x=>/[\r\n\x00]/.test(x)))errors.push('Zeilenumbruch unzulässig.');if(!r.confirmed)errors.push('Noch nicht freigegeben.');return errors}
 function report(w,period,scope,allRows=w.rows){let errors=[],warnings=[...w.warnings],balances={},seen=new Set();for(const d of w.documents||[]){if(scope&&(d.scope||'1000')!==scope)continue;const failed=d.pages.filter(p=>p.azureError).map(p=>p.page);
- const unknown=visibleDocPages(d,period).filter(p=>!p.azureError&&classifyScanPage(p)==='Unklar').map(p=>p.page);
+ const visible=visibleDocPages(d,period);
+ const unknown=visible.filter(p=>!p.azureError&&classifyScanPage(p)==='Unklar').map(p=>p.page);
  if(unknown.length)warnings.push(d.name+': Belegart auf Seite '+unknown.join(', ')+' nicht eindeutig erkannt. Bitte im Belegarchiv prüfen.');
+ const invoices=recognizedInvoices(d);
+ const invoicePages=new Set(invoices.flatMap(invoice=>invoice.pages));
+ for(const invoice of invoices){
+  const pages=visible.filter(p=>invoice.pages.includes(p.page));
+  if(!pages.length||pages.every(p=>p.azureError))continue;
+  const missing=[
+   invoice.date||pages.some(p=>pageDateInfo(d,p).date)?'':'Belegdatum',
+   invoice.amount===null?'Gesamtbetrag':''
+  ].filter(Boolean);
+  if(missing.length)warnings.push(d.name+': '+missing.join(' und ')+' auf Seite '+pages.map(p=>p.page).join(', ')+' prüfen.');
+ }
+ const incomplete=visible.filter(p=>!p.azureError&&classifyScanPage(p)==='Einkauf / Rechnung'&&!invoicePages.has(p.page)).map(p=>p.page);
+ if(incomplete.length)warnings.push(d.name+': Rechnungsdaten auf Seite '+incomplete.join(', ')+' nicht eindeutig erkannt. Bitte im Belegarchiv prüfen.');
  if(scope==='1000'){
-  for(const q of invoiceBookingProposals(recognizedInvoices(d),{rules:[]},[])){
+  for(const q of invoiceBookingProposals(invoices,{rules:[]},[])){
    if(monthOfDate(q.date)===period&&duplicateInvoicePayment(q,allRows)&&
     w.rows.some(row=>matchRecognizedBooking(row,d,q,'1000'))){
     errors.push(d.name+' · '+q.invoiceNumber+': Diese Zahlung ist auch in der Bank erfasst. Kassenbuchung bitte prüfen.');
    }
   }
-  const unmatched=visibleDocPages(d,period).filter(p=>{
+  const unmatched=visible.filter(p=>{
    const fiscal=fiscalRegister(p);if(fiscal&&!registerComplete(fiscal))return true;
    const reg=posCashReport(p);if(!reg)return false;
    if(!reg.dateChecked||!reg.movement)return true;
