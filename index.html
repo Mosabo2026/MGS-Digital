@@ -247,7 +247,14 @@ function syncAbr(fields){fields[9]=abrFromDate(fields[5]);return fields;}
 function monthOfDate(value){const d=String(value??'').trim();return abrFromDate(d)?d.slice(6)+'-'+d.slice(3,5):'';}
 function validMonth(value){return /^\d{4}-(?:0[1-9]|1[0-2])$/.test(value);}
 function monthLabel(value){if(!validMonth(value))return '';return new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'-01T12:00:00Z'));}
-function pageDateInfo(d,p){const type=classifyScanPage(p),manual=d.sortDates?.[p.page];if(manual&&abrFromDate(manual))return {type,date:manual,source:'Manuell bestätigt'};if((d.scope||'1000')==='1000'&&type==='Z-Abschluss'){const info=registerFromPage(p)?.businessDate||mgsZBusinessDate(scanReading(p).split(/\r?\n/));return {type,date:info.date,source:info.note};}return {type,...scanPageDate(p,type)};}
+function pageDateInfo(d,p){const type=classifyScanPage(p),manual=d.sortDates?.[p.page];if(manual&&abrFromDate(manual))return {type,date:manual,source:'Manuell bestätigt'};if((d.scope||'1000')==='1000'&&type==='Z-Abschluss'){const register=registerFromPage(p);
+ const info=register?.businessDate||mgsZBusinessDate(scanReading(p).split(/\r?\n/));
+ if(register?.pos&&d.archivePeriod&&info.date&&info.date.slice(-4)!==d.archivePeriod.slice(0,4)){
+  const [day,month,year]=info.date.split('.').map(Number);
+  const end=Date.UTC(+d.archivePeriod.slice(0,4),+d.archivePeriod.slice(5,7)-1,1);
+  if(Math.abs(Date.UTC(year,month-1,day)-end)>62*86400000)return {type,date:'',source:'Jahr des Kassenberichts am Original prüfen'};
+ }
+ return {type,date:info.date,source:info.note};}return {type,...scanPageDate(p,type)};}
 function pageInMonth(d,p,period){const date=monthOfDate(pageDateInfo(d,p).date);if(classifyScanPage(p)==='Z-Abschluss'&&!registerComplete(registerFromPage(p))&&d.archivePeriod===period)return true;return date?date===period||((d.scope||'1000')==='1000'&&mgsPaymentDates(scanReading(p)).some(x=>monthOfDate(x)===period)):d.archivePeriod===period;}
 function visibleDocPages(d,period){return d.pages.filter(p=>pageInMonth(d,p,period));}
 // Sort copies only: confirmed values, IDs, booking numbers and source order are retained.
@@ -344,6 +351,19 @@ function matchRecognizedBooking(row,doc,proposal,scope){
  if(samePage&&row.fields[10]===proposal.comment)return true;
  if(!proposal.date||row.fields[5]!==proposal.date)return false;
  const ref=x=>String(x||'').replace(/^0+(?=\d)/,'');
+ if(proposal.posRecognition){
+  const words=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const knownComments={
+   'umsatz 19 %':['umsatz 19%','umsatz erlöse 19%'],
+   'umsatz 7 %':['umsatz 7%','umsatz erlöse 7%'],
+   'ec / giro laut kassenbericht':['ec / giro laut kartenbericht','ec zahlung'],
+   'auszahlung an bank':['bankeinzahlung']
+  };
+  const expected=words(proposal.comment),actual=words(row.fields[10]);
+  if(actual!==expected&&!knownComments[expected]?.includes(actual))return false;
+  try{return row.fields[2]===proposal.account&&cents(row.fields[1])===cents(proposal.amount);}
+  catch{return false;}
+ }
  if(proposal.registerRecognition&&row.fields[10]===proposal.comment){
   if(ref(row.fields[4])===ref(proposal.beleg))return true;
   if(row.fields[2]!==proposal.account)return false;
@@ -361,7 +381,7 @@ function createRecognizedDrafts(w,docs,scope,client,general,period,existingRows,
  const all=[...existingRows,...w.rows];
  let next=Math.max(0,...all.map(row=>Number(row.fields[0])||0)), count=0;
  for(const d of docs){
-  for(const q of proposeDocument(d,scope,client,general)){
+  for(const q of proposeDocument(d,scope,client,general,period)){
    if(!q.autoDraft||!accept(q)||monthOfDate(q.date)!==period||all.some(row=>matchRecognizedBooking(row,d,q,scope)))continue;
    const fields=syncAbr([String(++next),q.amount,q.account||'1792','0',q.beleg,q.date,scope,'0','0','',q.comment,'','','','']);
    const row={id:uid(),fields,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey:d.id+':'+q.key,confirmed:false};
@@ -373,7 +393,18 @@ function createRecognizedDrafts(w,docs,scope,client,general,period,existingRows,
  return count;
 }
 function valid(r,period){let f=r.fields,errors=[];try{cents(f[1])}catch(e){errors.push(e.message)}if(f.length!==15||!/^\d+$/.test(f[0])||+f[0]<1)errors.push('Buchungsnummer ungültig.');let m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(f[5]);if(!m||!abrFromDate(f[5])||m[3]+'-'+m[2]!==period)errors.push('Datum ungültig oder außerhalb des Monats.');if(!/^\d+$/.test(f[2])||!/^\d+$/.test(f[6])||f[2]===f[6]||+f[2]===0||+f[6]===0)errors.push('Konto/Gegenkonto ungültig.');if(!f[10].trim()||!r.source.trim())errors.push('Kommentar oder Quelle fehlt.');if(!abrFromDate(f[5])||f[9]!==abrFromDate(f[5]))errors.push('Abr muss dem Monat des Buchungsdatums entsprechen.');if(f.some(x=>/[\r\n\x00]/.test(x)))errors.push('Zeilenumbruch unzulässig.');if(!r.confirmed)errors.push('Noch nicht freigegeben.');return errors}
-function report(w,period,scope){let errors=[],warnings=[...w.warnings],balances={},seen=new Set();for(const d of w.documents||[]){if(scope&&(d.scope||'1000')!==scope)continue;const failed=d.pages.filter(p=>p.azureError).map(p=>p.page);if(failed.length)warnings.push(d.name+': OCR-Prüfseiten '+failed.join(', ')+' – Buchungsvollständigkeit und Z-Bon-Zuordnung am Original prüfen (ggf. anderer Monat).');}for(const r of w.rows){const f=r.fields;errors.push(...valid(r,period).map(e=>'Nr. '+f[0]+': '+e));if(seen.has(f[0]))errors.push('Buchungsnummer doppelt: '+f[0]);seen.add(f[0]);if(f[2]==='1792')warnings.push('Nr. '+f[0]+': vorläufig 1792, Klärung erforderlich.')}
+function report(w,period,scope){let errors=[],warnings=[...w.warnings],balances={},seen=new Set();for(const d of w.documents||[]){if(scope&&(d.scope||'1000')!==scope)continue;const failed=d.pages.filter(p=>p.azureError).map(p=>p.page);
+ if(scope==='1000'){
+  const unmatched=visibleDocPages(d,period).filter(p=>{
+   const reg=posCashReport(p);if(!reg)return false;
+   if(!reg.dateChecked||!reg.movement)return true;
+   const posted=w.rows.filter(r=>r.confirmed&&r.fields[6]===scope&&r.fields[5]===reg.date);
+   if(!posted.length)return true;
+   try{return posted.reduce((sum,r)=>sum+cents(r.fields[1]),0)!==reg.movement.value;}
+   catch{return true;}
+  }).map(p=>p.page);
+  if(unmatched.length)warnings.push(d.name+': Kassenberichte auf Seite '+unmatched.join(', ')+' mit dem Buchungsstapel abgleichen.');
+ }if(failed.length)warnings.push(d.name+': OCR-Prüfseiten '+failed.join(', ')+' – Buchungsvollständigkeit und Z-Bon-Zuordnung am Original prüfen (ggf. anderer Monat).');}for(const r of w.rows){const f=r.fields;errors.push(...valid(r,period).map(e=>'Nr. '+f[0]+': '+e));if(seen.has(f[0]))errors.push('Buchungsnummer doppelt: '+f[0]);seen.add(f[0]);if(f[2]==='1792')warnings.push('Nr. '+f[0]+': vorläufig 1792, Klärung erforderlich.')}
 for(const a of ['1000','1200']){const rows=w.rows.filter(r=>r.fields[6]===a);if(!rows.length)continue;try{let sum=rows.reduce((s,r)=>s+cents(r.fields[1]),0), b=w.balances[a]||{},v={movement:fmt(sum),actual:null,difference:null,ok:false};if(b.start&&b.end){const end=cents(b.start)+sum,d=end-cents(b.end);Object.assign(v,{actual:fmt(end),difference:fmt(d),ok:d===0});if(d)errors.push('Konto '+a+': Bestandsdifferenz '+fmt(d)+' EUR.')}else warnings.push('Konto '+a+': Bestandsabgleich fehlt.');balances[a]=v}catch{errors.push('Konto '+a+': Betrag/Bestand ungültig.')}}
 for(let i=0;i<w.rows.length;i++)for(let j=i+1;j<w.rows.length;j++){let a=w.rows[i].fields,b=w.rows[j].fields;try{if(cents(a[1])===cents(b[1])&&a[10].toLowerCase()===b[10].toLowerCase()&&a[5]===b[5])warnings.push('Mögliche Dublette Nr. '+a[0]+' / '+b[0]+'.')}catch{}}
 return {errors,warnings,balances}}
@@ -524,7 +555,7 @@ if(action==='read-bookings'){
  }
  const pageNumber=Number(body.page)||0;
  const accept=pageNumber?proposal=>proposal.registerRecognition&&proposal.page===pageNumber:
-  proposal=>!proposal.registerRecognition;
+  proposal=>!proposal.registerRecognition||proposal.posRecognition;
  const count=body.autoDrafts===true?createRecognizedDrafts(w,[doc],body.scope,c,config.general,period,
   [...ctx.buckets.values()].flatMap(b=>b.rows),accept):0;
  if(!count&&!changed)return response({...w,autoDraftCount:0});
@@ -757,7 +788,193 @@ function parseZ1(lines){
  return {z:header.value,strongReference:header.strong,date,businessDate,t1,t2,gross,bar,credit,other,tax1,tax2,has1,has2,issues,
   balanced:salesMatch&&paymentsMatch&&!taxConflict};
 }
+const CASH_REGISTER_LABELS={
+ gross:/^sum[mn]e\s+brutto\b/i,
+ sale19:/^(?:davon\s+)?m[wuv]st\s*[1!il|](?![\w])/i,
+ sale7:/^(?:davon\s+)?m[wuv]st\s*[2z](?![\w])/i,
+ sale3:/^(?:davon\s+)?m[wuv]st\s*3(?![\w])/i,
+ tax19:/^ausg[^\s-]*\s*[-,.;‚„«‘’]*\s*m[wuvn]st\s*[1!il|](?![\w])/i,
+ tax7:/^ausg[^\s-]*\s*[-,.;‚„«‘’]*\s*m[wuvn]st\s*[2z](?![\w])/i,
+ opening:/^bar\s*[- ]?\s*start\s*sa[l1i| ]*do\b/i,
+ closing:/^bar\s*[- ]?\s*end\s*sa[l1i| ]*do\b/i,
+ movement:/^bar\s*[- ]?\s*beweg\w*\b/i,
+ inTip:/^trinkgeld\s*an\s*[- ]?\s*lade\s*e\s*[i1l]\s*n\w*\b/i,
+ outTip:/^trinkgeld\s*an\s*[- ]?\s*lade\s*a[un][sn][zs]\w*\b/i,
+ bank:/^auszah[l1i|\s]*ung\s+an\s+bank\b/i,
+ otherIn:/^sonst\w*\s+einzahl\w*\b/i,
+ otherOut:/^sonst\w*\s+auszahl\w*\b/i
+};
+function kassReportLine(line){
+ return String(line).trim().replace(/^[\s|¦_~'‘’“”]+/,'').replace(/\s+/g,' ').replace(/trinkge[1i]d/gi,'Trinkgeld');
+}
+function isPosCashReading(text){
+ return /\bkassen\s*platz\b|\bdruckz[aäi]hler\b|\bbar\s*[- ]\s*(?:start|end)\s*sa[l1i| ]*do\b/i.test(text)&&
+  /\bkassen\s*bericht\b|\bdavon\s+m[wuv]st|\btrinkge[l1i]d\s*an\b|\bbar\s*[- ]\s*saldo\s*[- ]\s*entwickl/i.test(text)||
+  /^\s*kassen\s*bericht\s*$/im.test(text)&&/\b(?:05:59|06:00)\b/.test(text)&&/\b(?:summe\s+brutto|trinkgeld|belegnummern)\b/i.test(text);
+}
+function kassSignedAmount(raw){
+ const s=String(raw).replace(/[−–—~]/g,'-');
+ const values=[...s.matchAll(/(?<![\d.,])(-?\s*(?:\d{1,3}(?:[. ]\d{3})+|\d+)\s*[,.;]+\s*\d{2})(?![\d.,])/g)];
+ if(values.length!==1)return null;
+ const token=values[0][1].replace(/\s/g,'').replace(/[,.;]+(?=\d{2}$)/,'.').replace(/[.,;](?!\d{2}$)/g,'');
+ const value=Math.round(Number(token)*100);
+ return Number.isSafeInteger(value)?value:null;
+}
+function kassValue(lines,pattern,absolute=false){
+ const matches=new Set();
+ for(const [i,line] of lines.entries()){
+  const label=line.match(pattern);
+  if(!label)continue;
+  const tail=line.slice(label[0].length).trim();
+  let amount=kassSignedAmount(tail);
+  if(amount===null&&/^[\s|¦:;\-]*$/.test(tail)&&/^[\s|¦-]*\d[\d .,;|¦]*$/.test(lines[i+1]||''))amount=kassSignedAmount(lines[i+1]);
+  if(amount!==null)matches.add(absolute?Math.abs(amount):amount);
+ }
+ return matches.size===1?[...matches][0]:null;
+}
+function kassDateReferences(lines){
+ const head=lines.slice(0,22).join(' ').split(/\b(?:summe\s+brutto|belegnummern|anzahl\s+belege)\b/i)[0];
+ const stamps=[...head.matchAll(/\b(\d{1,2})\s*[.,/]\s*(\d{1,2})\s*[.,/]\s*(20\d{2})\s+(\d{1,2})\s*[: .;,]\s*(\d{2})\s*[: .;,]\s*(\d{2})\b/g)]
+  .map(([,d,m,y,h,min,sec])=>({date:d.padStart(2,'0')+'.'+m.padStart(2,'0')+'.'+y,h:Number(h),min:Number(min),sec:Number(sec)}))
+  .filter(stamp=>abrFromDate(stamp.date));
+ const openings=new Set(stamps.filter(s=>s.h===6&&s.min===0&&s.sec===0).map(s=>s.date));
+ const closings=new Set(stamps.filter(s=>s.h===5&&s.min===59&&s.sec===59).map(s=>priorDate(s.date)));
+ const agreed=[...openings].filter(date=>closings.has(date));
+ const seen=[...new Set([...openings,...closings])];
+ const ids=[...new Set([...head.matchAll(/\bdruckz[aäi]hler\s*[:;#]*\s*(\d{1,3})\s*[-–.]\s*(\d{2,9})\b/gi)].map(match=>match[1]+'-'+match[2]))];
+ return {date:agreed.length===1?agreed[0]:seen.length===1?seen[0]:'',range:agreed.length===1,ref:ids.length===1?ids[0]:''};
+}
+function kassReadPageText(text){
+ const lines=String(text||'').split(/\r?\n/).map(kassReportLine).filter(Boolean);
+ const salesSection=lines.slice(0,lines.findIndex(l=>/^sonst\.?\s*(?:ein|fin|aus)zahl/i.test(l))+1||lines.length);
+ const declaredGross=kassValue(salesSection,CASH_REGISTER_LABELS.gross,true);
+ const values=Object.fromEntries(Object.entries(CASH_REGISTER_LABELS).map(([field,label])=>{
+  const section=/^(?:sale|tax)/.test(field)?salesSection:lines;
+  return [field,kassValue(section,label,!['opening','closing','movement'].includes(field))];
+ }));
+ if(declaredGross!==null)values.gross=declaredGross;
+ else if(isPosCashReading(lines.slice(0,30).join(' ')))values.gross=kassValue(lines.slice(0,28),/^sum[mn]e\b(?!\s+(?:e\s*\/|netto|ausser))/i,true);
+ const payStart=lines.findIndex(l=>/^zahlungsarten\b/i.test(l));
+ const first=payStart<0?[]:lines.slice(payStart+1);
+ const end=first.findIndex(l=>/^(?:sum[mn]e|bar[- ]*saldo|kellner)/i.test(l));
+ const payments=end>=0?first.slice(0,end):first.slice(0,13);
+ const cardLabels=['GIRO','MASTER(?:CARD)?','VISA','AMEX','EC[- ]?KARTE','KREDITKARTE'];
+ const cards=cardLabels.map(label=>kassValue(payments,new RegExp('^'+label+'\\b','i')));
+ const hasLines=payments.some(line=>cardLabels.some(label=>new RegExp('^'+label+'\\b','i').test(line)));
+ const unreadCard=cardLabels.some((label,i)=>cards[i]===null&&payments.some(line=>new RegExp('^'+label+'\\b','i').test(line)));
+ values.card=hasLines&&!unreadCard?cards.reduce((total,x)=>total+(x||0),0):null;
+ if(values.bank===null&&values.otherIn===0&&values.otherOut===0&&/\bkonto\s+1360\b/i.test(text)){
+  values.bank=kassValue(lines,/^sum[mn]e\s+e\s*\/\s*a\b/i,true)??kassValue(payments,/^[-~ ]*e\s*\/\s*a\b/i,true);
+ }
+ const extras=[];
+ const misc=lines.findIndex(l=>/^sonst\.?\s*(?:ein|fin|aus)zahl/i.test(l));
+ if(misc>=0)for(const row of lines.slice(misc+1,misc+13)){
+  const item=row.match(/^\d{2,8}\s+(.+?)\s+([-−–—~]?\s*(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.;]+\s*\d{2})\s*$/);
+  if(!item||/auszah\w*\s+an\b/i.test(item[1]))continue;
+  const amount=kassSignedAmount(item[2]);
+  if(amount!==null&&amount!==0)extras.push({comment:item[1],amount});
+ }
+ return {...values,...kassDateReferences(lines),extras};
+}
+function consensusCash(values){
+ const counts=new Map();
+ for(const v of values.filter(v=>v!==null&&v!==''&&v!==undefined))counts.set(v,(counts.get(v)||0)+1);
+ const best=[...counts].sort((a,b)=>b[1]-a[1]);
+ return best.length&&(!best[1]||best[0][1]>best[1][1])?best[0][0]:null;
+}
+const posCashCache=new WeakMap();
+function posCashReport(page){
+ if(page.mode==='OCR-Text manuell korrigiert')return parsePosReadings([page.text]);
+ const readings=[page.recoveredText||page.text,page.alternativeText,page.classicText,
+  page.classicRegisterText,...String(page.classicCashText||'').split('\n--- OCR Ausschnitt ---\n'),page.classicHeaderText].filter(Boolean);
+ const previous=posCashCache.get(page);
+ if(previous&&readings.length===previous.readings.length&&readings.every((t,i)=>t===previous.readings[i]))return previous.report;
+ const report=parsePosReadings(readings);
+ posCashCache.set(page,{readings,report});
+ return report;
+}
+function parsePosReadings(readings){
+ if(!readings.some(isPosCashReading))return null;
+ const candidates=[...new Set(readings)].map(kassReadPageText);
+ const choose=name=>consensusCash(candidates.map(r=>r[name]));
+ const fields=Object.fromEntries([...Object.keys(CASH_REGISTER_LABELS),'card'].map(name=>[name,choose(name)]));
+ const refs=candidates.map(r=>r.ref).filter(Boolean);
+ const ranges=consensusCash(refs.filter(ref=>!refs.some(other=>other!==ref&&other.startsWith(ref))));
+ const dates=candidates.filter(r=>r.range).map(r=>r.date);
+ const date=consensusCash(dates.length?dates:candidates.map(r=>r.date))||'';
+ const dateChecked=!!date&&(dates.includes(date)||candidates.filter(r=>r.date===date).length>=2);
+ const counted=name=>fields[name]!==null&&candidates.filter(r=>r[name]===fields[name]).length>=2;
+ const correctBalance=record=>[record.opening,record.movement,record.closing].every(Number.isInteger)&&record.opening+record.movement===record.closing;
+ const balances=candidates.filter(correctBalance);
+ if(balances.length)for(const value of ['opening','movement','closing'])fields[value]=consensusCash(balances.map(r=>r[value]));
+ const taxMatches=(sales,tax,rate)=>Number.isInteger(sales)&&Number.isInteger(tax)&&Math.abs(Math.round(sales*rate/(100+rate))-tax)<=Math.max(3,Math.round(sales/10000));
+ for(const [sales,tax,rate] of [['sale19','tax19',19],['sale7','tax7',7]]){
+  const valid=candidates.map(r=>r[tax]).filter(amount=>taxMatches(fields[sales],amount,rate));
+  if(!taxMatches(fields[sales],fields[tax],rate)&&valid.length)fields[tax]=consensusCash(valid);
+ }
+ // A zero tip component is safe only when the other component is explicitly zero
+ // and the independent gross and taxable totals already agree.
+ if(Number.isInteger(fields.gross)&&Number.isInteger(fields.sale19)&&
+  fields.gross===fields.sale19+(fields.sale7||0)){
+  if(fields.inTip===null&&fields.outTip===0)fields.inTip=0;
+  if(fields.outTip===null&&fields.inTip===0)fields.outTip=0;
+ }
+ const {gross,sale19,sale7,sale3,tax19,tax7,inTip,outTip,bank,otherIn,otherOut,card,movement,opening,closing}=fields;
+ const total=(sale19||0)+(sale7||0);
+ const salesMatch=Number.isInteger(gross)&&taxMatches(sale19,tax19,19)&&
+  (!sale7||taxMatches(sale7,tax7,7))&&!sale3&&
+  Number.isInteger(inTip)&&Number.isInteger(outTip)&&total+inTip-outTip===gross;
+ const movementMatch=correctBalance(fields)&&[gross,bank,otherIn,otherOut,card].every(Number.isInteger)&&
+  gross-bank+otherIn-otherOut-card===movement;
+ const extras=candidates.map(r=>r.extras).filter(rows=>rows.length&&
+  rows.reduce((acc,row)=>acc+Math.max(0,row.amount),0)===otherIn&&rows.reduce((acc,row)=>acc+Math.max(0,-row.amount),0)===otherOut);
+ const extraKey=consensusCash(extras.map(rows=>JSON.stringify(rows)));
+ const details=extraKey?JSON.parse(extraKey):[];
+ const detailsMatch=otherIn===0&&otherOut===0||details.length>0;
+ const issues=[];
+ if(!dateChecked)issues.push('Geschäftstag im Berichtszeitraum prüfen');
+ if(!ranges)issues.push('Druckzähler am Original prüfen');
+ if(!salesMatch)issues.push('Erlöse, Steueraufteilung oder Trinkgeld abgleichen');
+ if(!movementMatch)issues.push('Kartenzahlungen, Barauszahlungen oder Kassenbestand abgleichen');
+ if((otherIn||otherOut)&&!detailsMatch)issues.push('Sonstige Ein- und Auszahlungen mit Einzelbelegen abgleichen');
+ const amount=(value,caption)=>Number.isInteger(value)?{value,line:caption}:null;
+ const balanced=!!(dateChecked&&salesMatch&&movementMatch&&detailsMatch);
+ const evidence={
+  sale19:salesMatch,sale7:salesMatch,
+  inTip:salesMatch&&counted('inTip'),outTip:salesMatch&&counted('outTip'),bank:movementMatch,card:movementMatch
+ };
+ const businessDate={date,note:date?'Geschäftstag aus dem Zeitraum des Kassenberichts':'Geschäftstag offen'};
+ return {pos:true,z:ranges||'',strongReference:!!ranges,date,dateChecked,businessDate,balanced,issues,evidence,
+  gross:amount(gross,'Summe Brutto'),t1:amount(sale19,'MwSt 1'),t2:amount(sale7,'MwSt 2'),
+  bar:Number.isInteger(gross)&&Number.isInteger(card)?amount(gross-card,'Barumsatz'):null,credit:amount(card,'Kartenzahlungen'),
+  opening:amount(opening,'BAR-Startsaldo'),closing:amount(closing,'BAR-Endsaldo'),movement:amount(movement,'BAR-Bewegung'),
+  inTip:amount(inTip,'Trinkgeld AN Eingang'),outTip:amount(outTip,'Trinkgeld AN Auszahlung'),bank:amount(bank,'Auszahlung an Bank'),details};
+}
+function posCashDrafts(report,page,client,general,period){
+ if(!report.dateChecked)return [];
+ const full=registerComplete(report);
+ if(period&&monthOfDate(report.date)!==period)return [];
+ const entries=[
+  ['19',report.t1?.value,'Umsatz 19 %','8400'],['7',report.t2?.value,'Umsatz 7 %','8300'],
+  ['tipIn',report.inTip?.value,'Trinkgeld AN Eingang','1701'],
+  ['tipOut',-(report.outTip?.value||0),'Trinkgeld AN Auszahlung','1701'],
+  ['card',-(report.credit?.value||0),'EC / GIRO laut Kassenbericht','1361'],
+  ...report.details.map((item,i)=>['detail-'+i,item.amount,item.comment,'1792']),
+  ['bank',-(report.bank?.value||0),'Auszahlung an Bank','1360']
+ ];
+ const supported={'19':'sale19','7':'sale7',tipIn:'inTip',tipOut:'outTip',card:'card',bank:'bank'};
+ return entries.filter(([kind,value])=>value&&(full||report.evidence[supported[kind]])).map(([kind,value,comment,fallback])=>{
+  const amount=(value<0?'-':'')+formatRegisterMoney(Math.abs(value));
+  const account=ruleFor(comment,'Kasse',client,general,amount)||fallback;
+  return {key:page+':pos-'+kind,page,amount,beleg:report.z,date:report.date,account,comment,
+   note:full?'Kassenbericht · Barbestand, Umsatz und Zahlungsarten rechnerisch abgeglichen.':'Teilvorschlag aus Kassenbericht. '+report.issues.join(' · ')+'.',
+   line:comment,autoDraft:full,registerRecognition:true,posRecognition:true};
+ });
+}
+
 function registerFromPage(page){
+ const pos=posCashReport(page);
+ if(pos)return pos;
  const amounts=record=>['gross','t1','t2','bar','credit','other'].map(key=>record[key]?.value||0).join('|');
  const cloud=[page.recoveredText||page.text,page.alternativeText].map(registerFromText).filter(Boolean);
  const local=[page.classicText,page.classicRegisterText].map(registerFromText).filter(Boolean);
@@ -1010,12 +1227,34 @@ function receiptMarksNotice(page){
  return accounts.length?'<div class="log"><b>Kontierungsvermerk</b> · '+accounts.join(', ')+' · am Original prüfen</div>':'';
 }
 function mgsPaymentDates(text){return [...new Set(String(text).split(/\r?\n/).filter(l=>/\b(?:bezahlt|bar\s+(?:erhalten|empfangen)|zahlungsdatum|zahlung\s+am)\b/i.test(l)&&!/\b(?:zahlbar|fällig|nicht bezahlt|unbezahlt)\b/i.test(l)).flatMap(l=>scanDateTokens(l)))];}
-function proposeDocument(doc,scope,client,general){
+function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  const invoices=recognizedInvoices(doc);
  const invoicePages=new Set(invoices.filter(i=>i.number||i.pages.length>1).flatMap(i=>i.pages));
  const result=scope==='1000'?invoiceBookingProposals(invoices,client,general):[];
  let group=null;const seenRegisters=new Map();
- for(const p of doc.pages){if(p.azureError&&!p.classicText){group=null;continue;}if(mgsForeignPage(p)||scope==='1000'&&invoicePages.has(p.page))continue;const draft=mgsCashDraft(doc,p,scope,client,general);if(draft){result.push(draft);continue;}if(p.azureFields&&scope==='1000'&&classifyScanPage(p)==='Einkauf / Rechnung'&&/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b/im.test(p.text||''))continue;const lines=scanReading(p).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),pageDate=lines.map(localDate).find(Boolean)||'', explicitDate=lines.find(l=>/geschäftstag|buchungsdatum|abschlussdatum/i.test(l)&&localDate(l)),dt=explicitDate?localDate(explicitDate):pageDate;
+ const cashReports=new Map();
+ if(scope==='1000')for(const page of doc.pages){
+  const report=posCashReport(page);
+  if(!report?.date)continue;
+  const reports=cashReports.get(report.date)||[];
+  reports.push({page:page.page,report});
+  cashReports.set(report.date,reports);
+ }
+ function verifiedCashReport(page,report){
+  const reports=cashReports.get(report.date)||[];
+  const complete=reports.filter(entry=>registerComplete(entry.report));
+  const signature=report=>JSON.stringify([report.z,...posCashDrafts(report,0,client,general).map(q=>[q.account,q.amount,q.comment])]);
+  if(complete.length&&new Set(complete.map(entry=>signature(entry.report))).size!==1)return false;
+  const preferred=complete[0]||reports.find(entry=>entry.report.dateChecked);
+  return preferred?.page===page;
+ }
+ for(const p of doc.pages){if(p.azureError&&!p.classicText){group=null;continue;}const pos=scope==='1000'?posCashReport(p):null;
+ if(pos){
+  group=pos.z&&pos.date?{date:pos.date,beleg:pos.z}:null;
+  if(verifiedCashReport(p.page,pos))result.push(...posCashDrafts(pos,p.page,client,general,period));
+  continue;
+ }
+ if(mgsForeignPage(p)||scope==='1000'&&invoicePages.has(p.page))continue;const draft=mgsCashDraft(doc,p,scope,client,general);if(draft){result.push(draft);continue;}if(p.azureFields&&scope==='1000'&&classifyScanPage(p)==='Einkauf / Rechnung'&&/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b/im.test(p.text||''))continue;const lines=scanReading(p).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),pageDate=lines.map(localDate).find(Boolean)||'', explicitDate=lines.find(l=>/geschäftstag|buchungsdatum|abschlussdatum/i.test(l)&&localDate(l)),dt=explicitDate?localDate(explicitDate):pageDate;
  const zline=lines.find(l=>/\bZ\s*[- ]?\s*(?:Bon|1)\b/i.test(l)),z=zline?.match(/\bZ\s*[- ]?\s*(?:Bon|1)\s*(?:Nr\.?\s*)?[:#-]?\s*(\d+)\b/i)?.[1]||'',beleg=lines.map(l=>l.match(/(?:Beleg(?:nummer|\s*Nr\.?)?|Quittung(?:snummer)?|Rechnungsnummer)\s*[:#]?\s*([\w/-]+)/i)?.[1]).find(Boolean)||'';
  // Handle this register layout separately so BAR SALES and KREDIT1-IN-D are not double booked.
  const reg=scope==='1000'?registerFromPage(p):null;
@@ -1038,9 +1277,12 @@ function proposeDocument(doc,scope,client,general){
  let date=dt,zBusiness=null;if(scope==='1000'&&z){zBusiness=mgsZBusinessDate(lines);date=zBusiness.date;group=date?{date,beleg:z}:null;}
  const add=(line,i,amount,comment,day,ref,note)=>{if(!amount||!comment)return;result.push({key:`${p.page}:${i}`,page:p.page,line,amount,comment,date:day||'',beleg:ref||'',account:ruleFor(comment,scope==='1000'?'Kasse':'Bank',client,general,amount),note});};
  if(scope==='1200'){
-  lines.forEach((line,i)=>{const day=localDate(line);if(!day||!/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/.test(line)||/saldo|kontostand|anfangsbestand|endbestand/i.test(line))return;const t=moneyTokens(line);if(t.length!==1||!t[0].sign)return;const m=t[0],comment=line.slice(0,m.index).replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*/,'').replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*/,'').replace(/[:;\s]+$/,'').trim();add(line,i,(m.sign==='-'?'-':'')+m.raw,comment,day,'','Bankzeile: Datum, Betrag und Vorzeichen am Original prüfen.');});
+  const statement=isBankStatementReading(scanReading(p));
+  const single=/^(?:fiktiver\s+bankbeleg|buchungsbestätigung|überweisungsbestätigung)\b/im.test(scanReading(p));
+  if(!statement&&!single)continue;
+  if(statement)lines.forEach((line,i)=>{const day=localDate(line);if(!day||!/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/.test(line)||/saldo|kontostand|anfangsbestand|endbestand/i.test(line))return;const t=moneyTokens(line);if(t.length!==1||!t[0].sign)return;const m=t[0],comment=line.slice(0,m.index).replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*/,'').replace(/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*/,'').replace(/[:;\s]+$/,'').trim();add(line,i,(m.sign==='-'?'-':'')+m.raw,comment,day,'','Bankzeile: Datum, Betrag und Vorzeichen am Original prüfen.');});
   // Explicit single-transaction receipt (date on its own line).
-  if(!result.some(r=>r.page===p.page)&&dt){const candidates=lines.map((l,i)=>({l,i,t:moneyTokens(l)})).filter(x=>x.t.length===1&&x.t[0].sign&&!/saldo|bestand|steuer|mwst|ust/i.test(x.l)&&x.l.slice(0,x.t[0].index).trim());if(candidates.length===1){const {l,i,t:[m]}=candidates[0];add(l,i,(m.sign==='-'?'-':'')+m.raw,l.slice(0,m.index).replace(/[:;\s]+$/,'').trim(),dt,beleg,'Einzelbewegung: vollständigen Buchungstext am Original prüfen.');}}
+  if(single&&!result.some(r=>r.page===p.page)&&dt){const candidates=lines.map((l,i)=>({l,i,t:moneyTokens(l)})).filter(x=>x.t.length===1&&x.t[0].sign&&!/saldo|bestand|steuer|mwst|ust/i.test(x.l)&&x.l.slice(0,x.t[0].index).trim());if(candidates.length===1){const {l,i,t:[m]}=candidates[0];add(l,i,(m.sign==='-'?'-':'')+m.raw,l.slice(0,m.index).replace(/[:;\s]+$/,'').trim(),dt,beleg,'Einzelbewegung: vollständigen Buchungstext am Original prüfen.');}}
  }else{
   const day=group?.date||date,ref=group?.beleg||beleg;
   if(z||group){lines.forEach((line,i)=>{let label='',sign='';if(/^(?:Umsatz(?:\s+Erlöse)?|Erlöse)\s*7\s*%/i.test(line))label='Umsatz Erlöse 7%';else if(/^(?:Umsatz(?:\s+Erlöse)?|Erlöse)\s*19\s*%/i.test(line))label='Umsatz Erlöse 19%';else if(/^EC[- ]?Zahlung(?:en)?\b/i.test(line)){label='EC Zahlung';sign='-';}if(!label)return;const t=moneyTokens(line);if(t.length===1)add(line,i,(sign|| (t[0].sign==='-'?'-':''))+t[0].raw,label,day,ref,'Z-Bon: Geschäftstag, Beleggruppe und Vorzeichen prüfen. '+(zBusiness?.note||''));});}
@@ -1114,12 +1356,12 @@ function getClassicOCR(){
  }
  return classicOCRLibrary;
 }
-const CLASSIC_READING_VERSION=2;
+const CLASSIC_READING_VERSION=3;
 function classicFields(reading){
- const fields=Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText','classicRegisterText']
+ const fields=Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText','classicRegisterText','classicCashText']
   .filter(key=>typeof reading?.[key]==='string'&&reading[key].trim())
   .map(key=>[key,reading[key].slice(0,50000)]));
- if(reading?.classicReadingVersion===CLASSIC_READING_VERSION)fields.classicReadingVersion=CLASSIC_READING_VERSION;
+ if([2,CLASSIC_READING_VERSION].includes(reading?.classicReadingVersion))fields.classicReadingVersion=reading.classicReadingVersion;
  return fields;
 }
 function classicPlan(page){
@@ -1127,7 +1369,7 @@ function classicPlan(page){
  if(page.classicReadingVersion===CLASSIC_READING_VERSION)return null;
  const type=classifyScanPage(page),reg=registerFromPage(page);
  if(type==='Monatsübersicht'||type==='Bankauszug'||type==='EC-Abrechnung')return null;
- if(type==='Z-Abschluss')return !registerComplete(reg)||!reg.strongReference?{full:true,header:true}:null;
+ if(type==='Z-Abschluss')return !registerComplete(reg)||!reg.strongReference?{full:true,header:true,cash:!!reg?.pos}:null;
  if(type==='Unklar')return {full:true};
  const invoice=readInvoicePage(page), receipt=invoice.isReceipt;
  const hasAmount=invoice.printed!==null||invoice.structuredCents!==null;
@@ -1157,7 +1399,21 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
   if(plan.full)result.classicText=await recognize(source,imageCrop,'3');
   const enriched={...page,...result};
   const type=classifyScanPage(enriched);
-  if((plan.header||type==='Z-Abschluss')&&!imageCrop){
+  const cash=plan.cash||posCashReport(enriched)?.pos;
+  if(cash&&!imageCrop&&!registerComplete(registerFromPage(enriched))){
+   result.classicHeaderText=await recognize(source,{left:0,top:0,right:1,bottom:.32},'6');
+   result.classicRegisterText=await recognize(source,null,'4');
+   Object.assign(enriched,result);
+   if(!registerComplete(registerFromPage(enriched))){
+    const crops=[[0,.34],[.25,.62],[.50,.84],[.74,1]],readings=[];
+    for(const [top,bottom] of crops){
+     if(isPaused())throw Error('Lokale Erkennung pausiert.');
+     readings.push(await recognize(source,{left:0,top,right:1,bottom},'6'));
+    }
+    result.classicCashText=readings.join('\n--- OCR Ausschnitt ---\n');
+   }
+  }
+  if(!cash&&(plan.header||type==='Z-Abschluss')&&!imageCrop){
    result.classicHeaderText=await recognize(source,{left:0,top:.14,right:1,bottom:.32},'11');
    Object.assign(enriched,result);
    if(!registerComplete(registerFromPage(enriched))){
@@ -1698,12 +1954,13 @@ const haveReceipts=sortedScanPages(work.documents,mode).length>0;
 $('saveAllReceipts').disabled=!haveReceipts||batchPdfBusy;
 $('downloadExcel').disabled=excelBusy||(!haveReceipts&&!scopedRows().length); $('documentList').innerHTML=work.documents.filter(d=>(d.scope||'1000')===mode).map(d=>`<div class="archive-card"><div class="archive-name">${esc(d.name)}<br><small>${visibleDocPages(d,currentPeriod).length} Seite(n) im Monat</small></div><div class="archive-actions"><button type="button" class="primary" data-original-doc="${esc(d.id)}">Ansehen</button><button type="button" data-doc="${esc(d.id)}">Belegtext</button><button type="button" data-save-doc="${esc(d.id)}">PDF speichern</button><button type="button" class="x-button" data-delete-doc="${esc(d.id)}" title="Beleg entfernen" aria-label="Beleg entfernen: ${esc(d.name)}">×</button></div></div>`).join('')||'<p>Noch keine Belege.</p>';renderRows();for(const e of $('balanceForm').querySelectorAll('input')){const [account,key]=e.name.split('-');e.value=work.balances[account]?.[key]||'';e.closest('label').hidden=account!==mode;}$('changes').innerHTML=[...work.changes].reverse().map(c=>`<div class="log"><b>${esc(c.action)}</b> · ${esc(c.time)}<details><summary>Details</summary><pre>${esc(JSON.stringify(c,null,2))}</pre></details></div>`).join('')||'<p>Noch keine Änderungen.</p>';$('ack').checked=false;$('mmsConfirmed').checked=false;renderSort();}
 function renderRows(){let f=$('filter').value;let rows=orderedBookingRows(scopedRows().filter(r=>!f||(f==='open'?!r.confirmed:r.fields[6]===f)),$('bookingOrder').value);$('rowCount').textContent=rows.length+' Buchungen';const openCount=scopedRows().filter(r=>!r.confirmed).length;$('approveAllRows').disabled=!openCount||processing;$('approveAllRows').textContent='Alle als geprüft markieren ('+openCount+')';$('reviewCount').textContent=openCount+' offen · nur gewählter Mandant, Zeitraum und '+(mode==='1000'?'Kasse':'Bank')+'.';$('rows').innerHTML=rows.map(r=>{let x=r.fields;return `<tr>${[0,5,1,6,2,4,9,10].map(i=>`<td>${i===5&&!monthOfDate(x[5])?'<span class="warning">Datum klären</span><br>':''}${esc(x[i])}</td>`).join('')}<td><span class="pill ${r.confirmed?'ok':''}">${r.confirmed?'Geprüft':'Offen'}</span></td><td><button data-row="${r.id}">Öffnen</button> ${r.confirmed?'':`<button type="button" class="review-action" data-review-row="${esc(r.id)}">✓ Prüfen</button>`} <button type="button" class="x-button" data-delete-row="${esc(r.id)}" ${r.confirmed?'disabled title="Freigabe zuerst zurücksetzen"':'title="Buchung entfernen"'} aria-label="Buchung entfernen">×</button></td></tr>`}).join('')||'<tr><td colspan="10">Keine Buchungen vorhanden.</td></tr>';}
-function renderReport(){if(!report)return;$('balanceResults').innerHTML=Object.entries(report.balances).map(([k,b])=>`<p>Konto ${esc(k)} · Bewegung ${esc(b.movement)} € · Rechnerischer Endbestand ${esc(b.actual??'–')} · Differenz ${esc(b.difference??'–')} ${b.ok?'✓':''}</p>`).join('');$('report').innerHTML=`<p><b>${report.errors.length} Fehler · ${report.warnings.length} Hinweise</b></p>`+report.errors.map(e=>`<div class="error">✕ ${esc(e)}</div>`).join('')+report.warnings.map(e=>`<div class="warning">! ${esc(e)}</div>`).join('')+(report.errors.length||report.warnings.length?'':'<p>Keine formalen Fehler gefunden.</p>');}
+function renderReport(){if(!report)return;$('balanceResults').innerHTML=Object.entries(report.balances).map(([k,b])=>`<p>Konto ${esc(k)} · Bewegung ${esc(b.movement)} € · Rechnerischer Endbestand ${esc(b.actual??'–')} · Differenz ${esc(b.difference??'–')} ${b.ok?'✓':''}</p>`).join('');$('report').innerHTML=`<p><b>${report.errors.length} Fehler · ${report.warnings.length} Hinweise</b></p>`+report.errors.map(e=>`<div class="error">✕ ${esc(e)}</div>`).join('')+report.warnings.map(e=>`<div class="warning">! ${esc(e)}</div>`).join('')+(report.errors.length||report.warnings.length?'':(scopedRows().length?'<p>Keine formalen Fehler gefunden.</p>':'<p>Für diesen Mandanten, Monat und Bereich sind keine Buchungen vorhanden.</p>'));}
 function taxRecognitionNotice(p){
  if(mode!=='1000')return '';
  const reg=registerFromPage(p);
  if(!reg)return '';
- const amount=v=>v?esc(formatRegisterMoney(v.value))+' €':'nicht erkannt';
+ const amount=v=>v?esc((v.value<0?'-':'')+formatRegisterMoney(Math.abs(v.value)))+' €':'nicht erkannt';
+ if(reg.pos)return `<div class="${reg.issues.length?'warning':'log'}"><b>Kassenbericht</b><br>Geschäftstag ${esc(reg.date||'offen')} · Druckzähler ${esc(reg.z||'offen')}<br>BAR-Start ${amount(reg.opening)} · Bewegung ${amount(reg.movement)} · BAR-Ende ${amount(reg.closing)}<br>${esc(reg.issues.join(' · ')||'Umsatz, Zahlungen und Barbestand stimmen überein.')}</div>`;
  return `<div class="${reg.issues.length?'warning':'log'}"><b>Automatische Z1-Erkennung</b><br>Geschäftstag: ${esc(reg.date||'Offen')} · ${esc(reg.businessDate?.note||'')}<br>STEUER1 VK (19 %): ${amount(reg.t1)} · STEUER2 VK (7 %): ${amount(reg.t2)} · Karte: ${amount(reg.credit)}${reg.issues.length?'<br><small>'+esc(reg.issues.join(' · '))+'</small>':''}${p.recoveryNote?'<br><small>'+esc(p.recoveryNote)+'</small>':''}</div>`;
 }
 function monthProposals(d){const visible=new Set(visibleDocPages(d,currentPeriod).map(p=>p.page));return proposeDocument(d,mode,client(),config.general).filter(q=>visible.has(q.page)||monthOfDate(q.date)===currentPeriod);}
@@ -1720,6 +1977,7 @@ function invoiceSummary(doc){
 }
 function registerSummary(doc){
  const reports=new Map();
+ const eligible=new Set(activePlan===3?monthProposals(doc).filter(q=>q.posRecognition&&q.autoDraft).map(q=>q.page):[]);
  for(const page of visibleDocPages(doc,currentPeriod)){
   if(classifyScanPage(page)!=='Z-Abschluss')continue;
   const reg=registerFromPage(page);
@@ -1733,7 +1991,7 @@ function registerSummary(doc){
  return `<div class="tablewrap"><table><thead><tr><th>Z-Abschluss</th><th>Brutto</th><th>Erlöse 7 %</th><th>Erlöse 19 %</th><th>Bar</th><th>Karte</th><th>Scheck</th>${activePlan===3?'<th>Buchungen</th>':''}</tr></thead><tbody>${
   pages.map(({page,reg})=>{
    const label=[reg?.date,reg?.z].filter(Boolean).join(' · ')||'Noch nicht vollständig erkannt';
-   const ready=registerComplete(reg);
+   const ready=registerComplete(reg)&&(!reg.pos||eligible.has(page));
    return `<tr><td>${esc(label)}<br><small>Seite ${page}</small></td><td>${euro(reg?.gross)}</td><td>${euro(reg?.t2)}</td><td>${euro(reg?.t1)}</td><td>${euro(reg?.bar)}</td><td>${euro(reg?.credit)}</td><td>${reg?.other?.value?euro(reg.other)+' · Kontierung offen':'–'}</td>${activePlan===3?`<td>${ready?`<button type="button" data-read-register="${page}">Übernehmen</button>`:'Abgleich offen'}</td>`:''}</tr>`;
   }).join('')
  }</tbody></table></div>`;
@@ -2172,7 +2430,12 @@ function displayScanReading(page){
  }
  return String(page.recoveredText||page.text||'').split('\n\n--- PDF-Textschicht')[0];
 }
-function classifyScanPage(p){if(p.azureError&&!p.classicText)return 'Unklar';const text=scanReading(p);const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(/Z[- ]?Zähler\s*\/\s*GT[- ]?Bericht|Monatsabschluss|Monatsübersicht|Monatsbericht/i.test(text))return 'Monatsübersicht';if(registerFromPage(p)||/\bZ\s*[- ]?\s*(?:Bon|1)\b|Tagesabschluss|Tagesbericht|Finanzbericht\s*<?Z1/i.test(text))return 'Z-Abschluss';if(/Kontoauszug|Buchungstag.*Wertstellung|Anfangssaldo|Endsaldo/i.test(text))return 'Bankauszug';if(/Kassenschnitt|Terminalabschluss|EC[- ]?Abrechnung/i.test(text))return 'EC-Abrechnung';if(/Rechnung|Quittung|Kassenbon|Bar\s+bezahlt|Gesamtbetrag|Kaufbeleg/i.test(text)||
+function isBankStatementReading(text){
+ return /^(?:kontoauszug|kontoumsaetze|kontoumsätze)\b/im.test(text)||
+  /\b(?:buchungstag|buchungsdatum)\b[^\n]*\b(?:wertstellung|valuta)\b/i.test(text)||
+  /\banfangssaldo\b/i.test(text)&&/\bendsaldo\b/i.test(text);
+}
+function classifyScanPage(p){if(p.azureError&&!p.classicText)return 'Unklar';const text=scanReading(p);const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(/Z[- ]?Zähler\s*\/\s*GT[- ]?Bericht|Monatsabschluss|Monatsübersicht|Monatsbericht/i.test(text))return 'Monatsübersicht';if(registerFromPage(p))return 'Z-Abschluss';if(/\bflatpay\b/i.test(text)&&/\b(?:z[- ]bericht|kartenvereinbarung|tsn)\b/i.test(text))return 'EC-Abrechnung';if(/\bZ\s*[- ]?\s*(?:Bon|1)\b|Tagesabschluss|Tagesbericht|Finanzbericht\s*<?Z1/i.test(text))return 'Z-Abschluss';if(isBankStatementReading(text))return 'Bankauszug';if(/Kassenschnitt|Terminalabschluss|EC[- ]?Abrechnung/i.test(text))return 'EC-Abrechnung';if(/Rechnung|Quittung|Kassenbon|Bar\s+bezahlt|Gesamtbetrag|Kaufbeleg/i.test(text)||
  /\bRE\s*\d{4,8}\s*[-/]\s*\d{2,8}\b/i.test(text)||
  (/\bSumme\b/i.test(text)&&/Betrag\s+Netto|Betrag\s+MwSt|Steuerbetrag/i.test(text)))return 'Einkauf / Rechnung';
  if(/\b(?:bank statement|account statement|wyciąg bankowy|estratto conto|relevé de compte|extracto bancario|hesap ekstresi)\b|банковская выписка|выписка по сч[её]ту/iu.test(text))return 'Bankauszug';
