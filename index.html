@@ -463,7 +463,7 @@ function matchRecognizedBooking(row,doc,proposal,scope){
   try{return row.fields[2]===proposal.account&&cents(row.fields[1])===cents(proposal.amount);}
   catch{return false;}
  }
- if(proposal.registerRecognition&&row.fields[10]===proposal.comment){
+ if(proposal.registerRecognition&&repairGermanCsvText(row.fields[10])===proposal.comment){
   if(ref(row.fields[4])===ref(proposal.beleg))return true;
   if(row.fields[2]!==proposal.account)return false;
   if(!row.fields[4])return true;
@@ -505,7 +505,7 @@ function createRecognizedDrafts(w,docs,scope,client,general,period,existingRows,
  let next=Math.max(0,...all.map(row=>Number(row.fields[0])||0)), count=0;
  for(const d of docs){
   for(const q of proposeDocument(d,scope,client,general,period)){
-   if(!q.autoDraft||!accept(q)||monthOfDate(q.date)!==period||scope==='1000'&&duplicateInvoicePayment(q,all)||all.some(row=>matchRecognizedBooking(row,d,q,scope)))continue;
+   if(!q.autoDraft||!accept(q,d)||monthOfDate(q.date)!==period||scope==='1000'&&duplicateInvoicePayment(q,all)||all.some(row=>matchRecognizedBooking(row,d,q,scope)))continue;
    const fields=syncAbr([String(++next),q.amount,q.account||'1792','0',q.beleg,q.date,scope,'0','0','',q.comment,'','','','']);
    const row={id:uid(),fields,source:d.name+', Seite '+q.page+' · '+q.note,sourceKey:d.id+':'+q.key,confirmed:false};
    w.rows.push(row);
@@ -514,6 +514,61 @@ function createRecognizedDrafts(w,docs,scope,client,general,period,existingRows,
   }
  }
  return count;
+}
+const z1Comments=new Map([['Umsatz Erlöse 7%','8300'],['Umsatz Erlöse 19%','8400'],['EC Zahlung','1361'],['Scheck','1361']]);
+function missingZ1References(rows){
+ return rows.filter(row=>{
+  const f=row.fields;
+  return f[6]==='1000'&&!f[4]?.trim()&&
+   (/:z1-(?:7|19|ec|scheck)$/.test(row.sourceKey||'')||z1Comments.get(repairGermanCsvText(f[10]))===f[2]);
+ });
+}
+function missingZ1ReferenceMessage(rows){
+ const missing=missingZ1References(rows);
+ return missing.length?'Z-Bon-Belegnummer fehlt bei Nr. '+missing.map(row=>row.fields[0]).join(', ')+'. Beleg im Kassenarchiv prüfen.':'';
+}
+function completeSavedZ1Bookings(w,docs,client,general,period,existingRows,page=0){
+ const proposals=new Map();
+ const rowKey=(date,comment)=>date+'|'+comment;
+ const ref=value=>String(value||'').trim().replace(/^0+(?=\d)/,'');
+ for(const doc of docs){
+  for(const q of proposeDocument(doc,'1000',client,general,period)){
+   if(!q.registerRecognition||q.posRecognition||q.fiscalRecognition||!q.autoDraft||!q.beleg||
+      monthOfDate(q.date)!==period||page&&q.page!==page)continue;
+   const key=rowKey(q.date,q.comment);
+   const entries=proposals.get(key)||new Map();
+   entries.set([ref(q.beleg),q.amount,q.account].join('|'),{doc,q});
+   proposals.set(key,entries);
+  }
+ }
+ const known=[...proposals.values()].filter(entries=>entries.size===1).map(entries=>entries.values().next().value);
+ const cash=w.rows.filter(row=>row.fields[6]==='1000');
+ const sameType=(row,q)=>row.fields[5]===q.date&&repairGermanCsvText(row.fields[10])===q.comment;
+ const exact=(row,q)=>sameType(row,q)&&row.fields[2]===q.account&&kassSignedAmount(row.fields[1])===kassSignedAmount(q.amount);
+ const linkedElsewhere=(row,doc,q)=>row.sourceKey&&!row.imported&&!row.sourceKey.startsWith(doc.id+':'+q.page+':');
+ const linked=(row,q)=>exact(row,q)&&ref(row.fields[4])===ref(q.beleg);
+ const repaired=[];
+ for(const {doc,q} of known){
+  const matches=cash.filter(row=>sameType(row,q));
+  if(matches.length!==1)continue;
+  const row=matches[0];
+  if(row.fields[4]?.trim()||!exact(row,q)||linkedElsewhere(row,doc,q))continue;
+  row.fields[4]=q.beleg;
+  repaired.push({id:row.id,number:row.fields[0],docId:doc.id,page:q.page,beleg:q.beleg});
+ }
+ const additions=new Set();
+ for(const {doc,q} of known){
+  if(cash.some(row=>sameType(row,q)))continue;
+  const sameRegister=known.filter(other=>other.doc.id===doc.id&&other.q.page===q.page);
+  if(!sameRegister.some(other=>cash.some(row=>linked(row,other.q))))continue;
+  // An existing movement on the same account may already cover this amount.
+  const ambiguous=cash.some(row=>row.fields[5]===q.date&&row.fields[2]===q.account&&
+   (!row.fields[4]?.trim()||ref(row.fields[4])===ref(q.beleg))&&!sameRegister.some(other=>linked(row,other.q)));
+  if(!ambiguous)additions.add(doc.id+':'+q.key);
+ }
+ const count=additions.size?createRecognizedDrafts(w,docs,'1000',client,general,period,existingRows,
+  (q,doc)=>additions.has(doc.id+':'+q.key)):0;
+ return {repaired,count};
 }
 function valid(r,period){let f=r.fields,errors=[];try{cents(f[1])}catch(e){errors.push(e.message)}if(f.length!==15||!/^\d+$/.test(f[0])||+f[0]<1)errors.push('Buchungsnummer ungültig.');let m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(f[5]);if(!m||!abrFromDate(f[5])||m[3]+'-'+m[2]!==period)errors.push('Datum ungültig oder außerhalb des Monats.');if(!/^\d+$/.test(f[2])||!/^\d+$/.test(f[6])||f[2]===f[6]||+f[2]===0||+f[6]===0)errors.push('Konto/Gegenkonto ungültig.');if(!f[10].trim()||!r.source.trim())errors.push('Kommentar oder Quelle fehlt.');if(!abrFromDate(f[5])||f[9]!==abrFromDate(f[5]))errors.push('Abr muss dem Monat des Buchungsdatums entsprechen.');if(f.some(x=>/[\r\n\x00]/.test(x)))errors.push('Zeilenumbruch unzulässig.');if(!r.confirmed)errors.push('Noch nicht freigegeben.');return errors}
 function report(w,period,scope,allRows=w.rows){let errors=[],warnings=[...w.warnings],balances={},seen=new Set();for(const d of w.documents||[]){if(scope&&(d.scope||'1000')!==scope)continue;const failed=d.pages.filter(unresolvedArchiveOcr).map(p=>p.page);
@@ -557,8 +612,9 @@ function report(w,period,scope,allRows=w.rows){let errors=[],warnings=[...w.warn
    warnings.push(d.name+' · Seite '+page+' · '+count+(count===1?' Buchungsvorschlag noch nicht übernommen':' Buchungsvorschläge noch nicht übernommen')+
     '. Im Belegarchiv erneut auslesen.');
   }
+  const registers=documentRegisters(d);
   for(const p of visible){
-   const reg=registerFromPage(p);
+   const reg=registers.get(p.page);
    if(reg&&!reg.pos&&!reg.fiscal&&!registerComplete(reg)){
     warnings.push(d.name+' · Seite '+p.page+': Z-Abschluss noch nicht vollständig abgeglichen. '+reg.issues.join(' · '));
    }
@@ -605,6 +661,13 @@ for(let i=0;i<w.rows.length;i++)for(let j=i+1;j<w.rows.length;j++){let a=w.rows[
 return {errors,warnings,balances}}
 const special='€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ', codes=[128,130,131,132,133,134,135,136,137,138,139,140,142,145,146,147,148,149,150,151,152,153,154,155,156,158,159];
 function cp1252(s){return Uint8Array.from([...s].map(c=>{let x=c.codePointAt(0),i=special.indexOf(c);if(x<128||x>=160&&x<=255)return x;if(i>=0)return codes[i];throw Error('Zeichen nicht in Windows-1252 darstellbar: '+c)}))}
+const germanCsvChars=new Map([...('ÄÖÜäöüß€')].map(char=>[
+ new TextDecoder('windows-1252').decode(new TextEncoder().encode(char)),char
+]));
+const misreadGermanCsvChars=new RegExp([...germanCsvChars.keys()].join('|'),'g');
+function repairGermanCsvText(value){
+ return String(value??'').replace(misreadGermanCsvChars,fragment=>germanCsvChars.get(fragment));
+}
 const EXTF_COLS=["Umsatz (ohne Soll/Haben-Kz)", "Soll/Haben-Kennzeichen", "WKZ Umsatz", "Kurs", "Basis-Umsatz", "WKZ Basis-Umsatz", "Gegenkonto (ohne BU-Schlüssel)", "Konto", "BU-Schlüssel", "Belegdatum", "Belegfeld 1", "Belegfeld 2", "Skonto", "Buchungstext", "Postensperre", "Diverse Adressnummer", "Geschäftspartnerbank", "Sachverhalt", "Zinssperre", "Beleglink", "Beleginfo - Art 1", "Beleginfo - Inhalt 1", "Beleginfo - Art 2", "Beleginfo - Inhalt 2", "Beleginfo - Art 3", "Beleginfo - Inhalt 3", "Beleginfo - Art 4", "Beleginfo - Inhalt 4", "Beleginfo - Art 5", "Beleginfo - Inhalt 5", "Beleginfo - Art 6", "Beleginfo - Inhalt 6", "Beleginfo - Art 7", "Beleginfo - Inhalt 7", "Beleginfo - Art 8", "Beleginfo - Inhalt 8", "KOST1 - Kostenstelle", "KOST2 - Kostenstelle", "Kost-Menge", "EU-Land u. UStID", "EU-Steuersatz", "Abw. Versteuerungsart", "Sachverhalt L+L", "Funktionsergänzung L+L", "BU 49 Hauptfunktionstyp", "BU 49 Hauptfunktionsnummer", "BU 49 Funktionsergänzung", "Zusatzinformation - Art 1", "Zusatzinformation- Inhalt 1", "Zusatzinformation - Art 2", "Zusatzinformation- Inhalt 2", "Zusatzinformation - Art 3", "Zusatzinformation- Inhalt 3", "Zusatzinformation - Art 4", "Zusatzinformation- Inhalt 4", "Zusatzinformation - Art 5", "Zusatzinformation- Inhalt 5", "Zusatzinformation - Art 6", "Zusatzinformation- Inhalt 6", "Zusatzinformation - Art 7", "Zusatzinformation- Inhalt 7", "Zusatzinformation - Art 8", "Zusatzinformation- Inhalt 8", "Zusatzinformation - Art 9", "Zusatzinformation- Inhalt 9", "Zusatzinformation - Art 10", "Zusatzinformation- Inhalt 10", "Zusatzinformation - Art 11", "Zusatzinformation- Inhalt 11", "Zusatzinformation - Art 12", "Zusatzinformation- Inhalt 12", "Zusatzinformation - Art 13", "Zusatzinformation- Inhalt 13", "Zusatzinformation - Art 14", "Zusatzinformation- Inhalt 14", "Zusatzinformation - Art 15", "Zusatzinformation- Inhalt 15", "Zusatzinformation - Art 16", "Zusatzinformation- Inhalt 16", "Zusatzinformation - Art 17", "Zusatzinformation- Inhalt 17", "Zusatzinformation - Art 18", "Zusatzinformation- Inhalt 18", "Zusatzinformation - Art 19", "Zusatzinformation- Inhalt 19", "Zusatzinformation - Art 20", "Zusatzinformation- Inhalt 20", "Stück", "Gewicht", "Zahlweise", "Forderungsart", "Veranlagungsjahr", "Zugeordnete Fälligkeit", "Skontotyp", "Auftragsnummer", "Buchungstyp", "USt-Schlüssel (Anzahlungen)", "EU-Land (Anzahlungen)", "Sachverhalt L+L (Anzahlungen)", "EU-Steuersatz (Anzahlungen)", "Erlöskonto (Anzahlungen)", "Herkunft-Kz", "Buchungs GUID", "KOST-Datum", "SEPA-Mandatsreferenz", "Skontosperre", "Gesellschaftername", "Beteiligtennummer", "Identifikationsnummer", "Zeichnernummer"];
 const EXTF_META=["EXTF", "300", "21", "Buchungsstapel", "4", "20261126200256348", "", "SV", "", "", "", "", "20260101", "4", "20261101", "20261124", "", "", "0", "0", "0", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
 function csv(w,client,period,order='date',format='mms'){
@@ -621,7 +684,7 @@ function csv(w,client,period,order='date',format='mms'){
  // Bestätigter EXTF-Aufbau mit festen Spalten und unveränderten Buchungswerten.
  rows=book.map(r=>{const f=r.fields,n=cents(f[1]),a=Array(EXTF_COLS.length).fill('');for(const [i,value] of Object.entries(r.extfExtras||{}))a[i]=value;a[0]=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(Math.abs(n)/100);a[1]=n>=0?'S':'H';a[6]=f[6];a[7]=f[2];a[9]=String(Number(f[5].slice(0,2)+f[5].slice(3,5)));a[10]=f[4];a[13]=f[10];a[36]=f[3]==='0'?'':f[3];a[12]=f[7]&&f[7]!=='0'?f[7]:'';return a;});
  if(format==='extf'){const meta=EXTF_META.slice();const last=new Date(Date.UTC(+period.slice(0,4),+period.slice(5),0)).getUTCDate();meta[5]=new Date().toISOString().replace(/[-:T.Z]/g,'');meta[12]=period.slice(0,4)+'0101';meta[14]=period.replace('-','')+'01';meta[15]=period.replace('-','')+last;meta[16]=client.name+' '+period;rows.unshift(EXTF_COLS,meta);[rows[0],rows[1]]=[rows[1],rows[0]];}else rows.unshift(EXTF_COLS);
- const text=rows.map(r=>r.map(quote).join(';')).join('\r\n')+'\r\n';
+ const text=rows.map(r=>r.map(value=>quote(format==='extf'?repairGermanCsvText(value):value)).join(';')).join('\r\n')+'\r\n';
  if(format==='extf'){
   try{
    return {bytes:cp1252(text),charset:'windows-1252'};
@@ -714,7 +777,10 @@ if(!action)return response(w);if(action==='report'){
  const scope=params.get('scope'),preview=params.get('preview')==='export';
  const rows=w.rows.filter(r=>r.fields[6]===scope);
  const checked=preview?rows.map(row=>({...row,confirmed:true})):rows;
- return response(report({...w,rows:checked},period,scope,[...ctx.buckets.values()].flatMap(bucket=>bucket.rows)));
+ const checks=report({...w,rows:checked},period,scope,[...ctx.buckets.values()].flatMap(bucket=>bucket.rows));
+ const missing=missingZ1ReferenceMessage(rows);
+ if(missing)(preview?checks.errors:checks.warnings).push(missing);
+ return response(checks);
 }if(action==='sample-doc'){const d=doc(period);if(body.scope==='1200'){d.name='MUSTER-Bankauszug.pdf';d.pages[0].text='FIKTIVER BANKBELEG\nBuchungsdatum: '+date(period,4)+'\nMuster-Reinigung: -24,50 EUR';}d.scope=body.scope||'1000';d.quotaUploadMonth=null;w.documents.push(d);return save()}if(action==='sample-import'){w.rows=[...w.rows.filter(r=>r.fields[6]!==body.scope),...sample(period).filter(r=>r.fields[6]===body.scope).map(r=>({...r,confirmed:false,imported:true}))];w.warnings=[];log('Fiktive TRANSFER geladen');return save()}
 if(action==='import-csv'){
  if(body.revision!==w.revision)return fail('Arbeitsstand geändert. Bitte erneut laden.');
@@ -789,10 +855,12 @@ if(action==='read-bookings'){
  if(changed)invoicePageGroupCache.delete(doc);
  const pageNumber=Number(body.page)||0;
  const accept=proposal=>!pageNumber||proposal.registerRecognition&&proposal.page===pageNumber;
- const count=body.autoDrafts===true?createRecognizedDrafts(w,[doc],body.scope,c,config.general,period,
-  [...ctx.buckets.values()].flatMap(b=>b.rows),accept):0;
- if(!count&&!changed)return response({...w,autoDraftCount:0});
- log('Beleg automatisch ausgewertet',{docId:doc.id,count});
+ const existing=[...ctx.buckets.values()].flatMap(b=>b.rows);
+ const completed=body.autoDrafts===true&&body.scope==='1000'?
+  completeSavedZ1Bookings(w,[doc],c,config.general,period,existing,pageNumber):{count:0,repaired:[]};
+ const count=completed.count+(body.autoDrafts===true?createRecognizedDrafts(w,[doc],body.scope,c,config.general,period,existing,accept):0);
+ if(!count&&!changed&&!completed.repaired.length)return response({...w,autoDraftCount:0});
+ log('Beleg automatisch ausgewertet',{docId:doc.id,count,belegnummern:completed.repaired});
  return response({...saveMonth(ctx,id,period,w),autoDraftCount:count});
 }
 if(action==='count-scan-export'){if(!['1000','1200'].includes(body.scope)||typeof body.fingerprint!=='string'||!body.fingerprint||body.fingerprint.length>128)return fail('Ungültiger Scan.');const month=w.receiptQuota.month,exportKey=month+'|'+body.scope+'|'+body.fingerprint;if([...ctx.buckets.values()].some(b=>b.scanExportKeys?.includes(exportKey)))return response(w);if(quotaRemaining(w.receiptQuota,body.scope)<1)return fail('Monatskontingent '+(body.scope==='1000'?'Kasse':'Bank')+' ausgeschöpft. Im nächsten Kalendermonat stehen wieder 200 Belege zur Verfügung.');incrementReceiptQuota(w,month,body.scope,1);(w.scanExportKeys??=[]).push(exportKey);log('Scan-PDF lokal erstellt',{count:1,scope:body.scope});return save()}
@@ -888,6 +956,14 @@ if(action==='approve-import'){
  log('Importbuchungen freigegeben',{scope:body.scope,count:rows.length});
  return save();
 }
+if(action==='prepare-register-export'){
+ if(body.revision!==w.revision||body.scope!=='1000')return fail('Arbeitsstand geändert. Bitte erneut prüfen.');
+ const docs=w.documents.filter(doc=>(doc.scope||'1000')==='1000');
+ const completed=completeSavedZ1Bookings(w,docs,c,config.general,period,[...ctx.buckets.values()].flatMap(b=>b.rows));
+ if(!completed.count&&!completed.repaired.length)return response(w);
+ log('Z-Bons vor dem Export abgeglichen',{neueBuchungen:completed.count,belegnummern:completed.repaired});
+ return save();
+}
 if(action==='export'){
  const scope=body.scope;
  if(!['1000','1200'].includes(scope))return fail('Kasse oder Bank wählen.');
@@ -904,6 +980,8 @@ if(action==='export'){
  const order=body.order==='original'?'original':'date';
  const format=body.format||'mms';
  if(!['mms','extf','extf-columns'].includes(format))return fail('CSV-Format wählen.');
+ const missing=format==='extf'&&missingZ1ReferenceMessage(rows);
+ if(missing)return fail(missing);
  const {bytes,charset}=csv(scoped,c,period,order,format);
  if(drafts.length)log('Buchungen beim CSV-Export freigegeben',{scope,period,ids:drafts.map(row=>row.id),reviewed:true});
  log('Test-CSV exportiert',{count:rows.length,sortierung:order==='date'?'Datum aufsteigend':'Originalreihenfolge'});
@@ -1652,6 +1730,61 @@ function registerFromPage(page){
   issues:[...current.issues,'Widersprüchliche Z1-Nummern in der OCR']};
  return {...current,date,businessDate,z:weak[0]||current.z};
 }
+function priorZ1PrintDate(page){
+ const readings=[page.classicHeaderText,page.classicRegisterText,page.classicText,
+  readablePdfText(page),page.text,page.alternativeText].filter(Boolean);
+ const dates=new Set();
+ for(const reading of readings){
+  const lines=reading.split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  for(let i=0;i<lines.length;i++){
+   if(!/^VORH\s*\.?\s*BERI[CIL][CHI][HTIl]?/i.test(lines[i]))continue;
+   const next=lines[i+1]||'';
+   const date=localDate(lines[i])||(/^\d{1,2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*\d{2,4}$/.test(next)?localDate(next):'');
+   if(date)dates.add(date);
+  }
+ }
+ return dates.size===1?[...dates][0]:'';
+}
+function documentRegisters(doc){
+ const entries=doc.pages.map(page=>({page,reg:registerFromPage(page)}));
+ const registers=new Map(entries.filter(item=>item.reg).map(({page,reg})=>[page.page,reg]));
+ for(let i=1;i<entries.length-1;i++){
+  const {page,reg}=entries[i];
+  const before=entries[i-1],after=entries[i+1],previous=before.reg,next=after.reg;
+  if(!reg?.balanced||!reg.date||!reg.businessDate?.printed||reg.pos||reg.fiscal||
+     page.mode==='OCR-Text manuell korrigiert'||reg.issues.some(issue=>issue.startsWith('Widersprüchliche Z1-Nummern'))||
+     !previous?.strongReference||!next?.strongReference||previous.pos||next.pos||previous.fiscal||next.fiscal||
+     !previous.date||!next.date||new Set([previous.date,reg.date,next.date]).size!==3||
+     before.page.page!==page.page-1||after.page.page!==page.page+1||
+     !previous.businessDate?.printed||!next.businessDate?.printed||
+     previous.businessDate.printed===next.businessDate.printed||
+     !/^\d{3,8}$/.test(previous.z)||!/^\d{3,8}$/.test(next.z)||
+     previous.z.length!==next.z.length||Number(next.z)-Number(previous.z)!==2||
+     reg.z.length>=previous.z.length||
+     priorZ1PrintDate(page)!==previous.businessDate.printed||
+     priorZ1PrintDate(after.page)!==reg.businessDate.printed)continue;
+  // Zwei fortlaufende Nachbarbons und die gedruckten Vorbericht-Daten belegen genau eine Lücke.
+  const z=String(Number(previous.z)+1).padStart(previous.z.length,'0');
+  registers.set(page.page,{...reg,z,referenceFromSeries:true,
+   issues:reg.issues.filter(issue=>issue!=='Z1-Nummer nicht eindeutig erkannt')});
+ }
+ for(const {page,reg} of entries){
+  if(!reg?.z||reg.z.length>=5||reg.pos||reg.fiscal||registers.get(page.page)?.referenceFromSeries||
+     page.mode==='OCR-Text manuell korrigiert')continue;
+  const readings=[page.classicHeaderText,page.classicRegisterText,page.classicText,
+   readablePdfText(page),page.text,page.alternativeText].filter(Boolean);
+  const printed=readings.some(text=>{
+   const lines=text.split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+   return lines.some((line,i)=>{
+    const label=/^Z\s*[- ]?\s*1\s+BERICHT\b\s*[:# -]?\s*/i.exec(line);
+    return label&&(line.slice(label[0].length)||lines[i+1])===reg.z;
+   });
+  });
+  if(!printed)registers.set(page.page,{...reg,z:'',strongReference:false,
+   issues:[...reg.issues,'Kurze Z-Bon-Nummer auf unscharfer Kopfzeile nicht eindeutig erkannt']});
+ }
+ return registers;
+}
 function formatRegisterMoney(c){return Math.floor(c/100)+','+String(c%100).padStart(2,'0');}
 
 // Structured Azure receipt to an OPEN cash draft. No currency conversion or inferred payment method.
@@ -2023,6 +2156,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
     (account==='1792'?' Gegenkonto vorläufig 1792.':'')});
  }
  let group=null;const seenRegisters=new Map();
+ const registers=scope==='1000'?documentRegisters(doc):new Map();
  const fiscalReports=new Map(),cashReports=new Map();
  if(scope==='1000')for(const page of doc.pages){
   const fiscal=fiscalRegister(page);
@@ -2032,7 +2166,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
    entries.push({page:page.page,report:fiscal});
    fiscalReports.set(key,entries);
   }
-  const report=posCashReport(page);
+  const report=registers.get(page.page)?.pos?registers.get(page.page):null;
   if(!report?.date)continue;
   const reports=cashReports.get(report.date)||[];
   reports.push({page:page.page,report});
@@ -2059,7 +2193,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  if(scope==='1000'&&(mgsForeignPage(p)||invoicePages.has(p.page)))continue;const draft=mgsCashDraft(doc,p,scope,client,general);if(draft){result.push(draft);continue;}if(p.azureFields&&scope==='1000'&&classifyScanPage(p)==='Einkauf / Rechnung'&&/^(?:bar\s*bezahlt|barzahlung|bezahlt\s*bar|bar\s*gesamt)\b/im.test(p.text||''))continue;const lines=scanReading(p).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),pageDate=lines.map(localDate).find(Boolean)||'', explicitDate=lines.find(l=>/geschäftstag|buchungsdatum|abschlussdatum/i.test(l)&&localDate(l)),dt=explicitDate?localDate(explicitDate):pageDate;
  const zline=lines.find(l=>/\bZ\s*[- ]?\s*(?:Bon|1)\b/i.test(l)),z=zline?.match(/\bZ\s*[- ]?\s*(?:Bon|1)\s*(?:Nr\.?\s*)?[:#-]?\s*(\d+)\b/i)?.[1]||'',beleg=lines.map(l=>l.match(/(?:Beleg(?:nummer|\s*Nr\.?)?|Quittung(?:snummer)?|Rechnungsnummer)\s*[:#]?\s*([\w/-]+)/i)?.[1]).find(Boolean)||'';
  // Handle this register layout separately so BAR SALES and KREDIT1-IN-D are not double booked.
- const reg=scope==='1000'?registerFromPage(p):null;
+ const reg=registers.get(p.page);
  if(reg){
   group=reg.z&&reg.date?{date:reg.date,beleg:reg.z}:null;
   if(!reg.balanced&&!(reg.fiscal&&reg.salesMatch))continue;
@@ -2078,7 +2212,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
    if(previous?.has(kind)){if(previous.get(kind).value!==v.value)previous.get(kind).proposal.note+=' Widersprüchlicher Wiederholungsbericht auf Seite '+p.page+' – prüfen.';continue;}
    const amount=(negative?'-':'')+formatRegisterMoney(v.value);
    const q={key:`${p.page}:z1-${kind}`,page:p.page,line:v.line,amount,comment,date:reg.date,beleg:reg.z,account:ruleFor(comment,'Kasse',client,general,amount)||({'7':'8300','19':'8400',ec:'1361',scheck:'1361'})[kind],
-    note,autoDraft:!!signature,registerRecognition:true,fiscalRecognition:!!reg.fiscal};result.push(q);
+    note:note+(reg.referenceFromSeries?' Z-Bon-Nummer aus der fortlaufenden Folge mit beiden Vorbericht-Daten abgeglichen.':''),autoDraft:!!signature,registerRecognition:true,fiscalRecognition:!!reg.fiscal};result.push(q);
    if(signature){if(!seenRegisters.has(signature))seenRegisters.set(signature,new Map());seenRegisters.get(signature).set(kind,{value:v.value,proposal:q});}
   }
   continue;
@@ -2124,7 +2258,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
   let current=null,groupUncertain=false;
   for(const p of doc.pages){
    if(p.azureError&&!p.classicText&&!p.classicRegisterText){current=null;groupUncertain=true;continue;}
-   const text=scanReading(p),reg=registerFromPage(p),type=classifyScanPage(p);
+   const text=scanReading(p),reg=registers.get(p.page),type=classifyScanPage(p);
    const rows=result.filter(q=>q.page===p.page);
    if(type==='Z-Abschluss'){
     const z=rows.find(q=>q.beleg&&q.date);
@@ -3096,10 +3230,11 @@ function invoiceSummary(doc){
 }
 function registerSummary(doc){
  const reports=new Map();
+ const registers=documentRegisters(doc);
  const eligible=new Set(activePlan===3?monthProposals(doc).filter(q=>q.posRecognition&&q.autoDraft).map(q=>q.page):[]);
  for(const page of visibleDocPages(doc,currentPeriod)){
   if(classifyScanPage(page)!=='Z-Abschluss')continue;
-  const reg=registerFromPage(page);
+  const reg=registers.get(page.page);
   const signature=reg?.date&&reg.z?reg.date+'|'+reg.z.replace(/^0+(?=\d)/,''):'page:'+page.page;
   const prior=reports.get(signature);
   if(!prior||!registerComplete(prior.reg)&&registerComplete(reg))reports.set(signature,{page:page.page,reg});
@@ -3357,14 +3492,22 @@ function confirmCsvExport({company,period,scope,open,warnings}){
 }
 $('export').onclick=()=>handle(async()=>{
  if(csvExportBusy||processing||activePlan!==3||!work||!scopedRows().length)return;
- const url=base(),scope=mode,period=currentPeriod,company=client().name,revision=work.revision;
- const open=scopedRows().filter(row=>!row.confirmed).length;
- const current=()=>work?.revision===revision&&url===base()&&mode===scope;
+ const url=base(),scope=mode,period=currentPeriod,company=client().name;
+ const sameView=()=>url===base()&&mode===scope;
  csvExportBusy=true;$('export').disabled=true;
  try{
+  if(scope==='1000'){
+   const prepared=await (await api(url+'/prepare-register-export',json({scope,revision:work.revision}))).json();
+   if(!sameView())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
+   if(prepared.revision!==work.revision){work=prepared;render();await getReport();}
+  }
+  if(!sameView())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
+  const revision=work.revision;
+  const open=scopedRows().filter(row=>!row.confirmed).length;
+  const current=()=>work?.revision===revision&&sameView();
   const check=await (await api(url+'/report?scope='+scope+'&preview=export')).json();
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
-  if(check.errors.length){await getReport();throw Error('Bitte die angezeigten Fehler vor dem Export korrigieren.');}
+  if(check.errors.length){await getReport();throw Error(check.errors.find(error=>error.startsWith('Z-Bon-Belegnummer fehlt'))||'Bitte die angezeigten Fehler vor dem Export korrigieren.');}
   const warnings=groupedExportWarnings(check.warnings);
   if((open||warnings.length)&&!await confirmCsvExport({company,period,scope,open,warnings}))return;
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
