@@ -337,6 +337,9 @@ function refundDeletedReceipts(ctx,w,docs){
  }
  return result;
 }
+function emptyMonthWorkspace(){
+ return {rows:[],documents:[],warnings:[],changes:[],balances:{'1000':{start:'',end:''},'1200':{start:'',end:''}},revision:0};
+}
 const DemoAPI=(()=>{
 let key='mgs-demo-v1:'; const uid=()=>globalThis.crypto?.randomUUID?.() || ("demo-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)), copy=x=>JSON.parse(JSON.stringify(x)), rule=(label,account,scope='')=>({label,account,scope,amount:'',note:'Demo-Beispiel'});
 const general=[rule('Versicherung','4360'),rule('Energie','904240'),rule('Sozialversicherung','1749')];
@@ -388,7 +391,7 @@ function onlinePeriod(k){
 }
 const archiveClear=()=>archiveTransaction('readwrite',s=>s.clear());
 function persist(k,w){const period=onlinePeriod(k);if(period){onlineSession.buckets[period]=w;return;}state.set(k,w);try{localStorage.setItem(key+k,JSON.stringify(w))}catch{}}
-function get(k,period){const remote=onlinePeriod(k);let w=remote?onlineSession.buckets[remote]:state.get(k);if(!w&&!remote){try{w=JSON.parse(localStorage.getItem(key+k))}catch{}}if(!w){w={rows:[],documents:[],warnings:[],changes:[],balances:{'1000':{start:'',end:''},'1200':{start:'',end:''}},revision:0};persist(k,w)}
+function get(k,period){const remote=onlinePeriod(k);let w=remote?onlineSession.buckets[remote]:state.get(k);if(!w&&!remote){try{w=JSON.parse(localStorage.getItem(key+k))}catch{}}if(!w){w=emptyMonthWorkspace();persist(k,w)}
 const changes=[];for(const r of w.rows){const before=r.fields[9],after=abrFromDate(r.fields[5]);if(before!==after){r.fields[9]=after;changes.push({nr:r.fields[0],datum:r.fields[5],before,after});}}
 if(changes.length){w.changes.push({time:new Date().toISOString(),action:'Abr automatisch aus Buchungsdatum korrigiert',changes});w.revision++;persist(k,w)}return w}
 // Non-destructive month projection across previously stored workspaces of this client.
@@ -2721,7 +2724,8 @@ function archiveFetch(url, options) {
  return archiveRun(async()=>{
   const existing=connectedArchives.get(clientId);
   const readonly=!action||action==='report';
-  const online=!action||!existing?await archiveLoad(clientId):existing;
+  let online=!action||!existing?await archiveLoad(clientId):existing;
+  if(!action&&online.version&&activePlan===3)online=await syncArchivedRuleProfile(clientId,online);
   if(!online.version)return DemoAPI.fetch(url,options);
   const buckets=structuredClone(online.buckets);
   const staged=new Map();
@@ -2803,7 +2807,7 @@ $('refreshOnlineArchive').onclick=()=>handle(async()=>{
  msg('Archiv aktualisiert.');
 });
 
-async function load(){selected=$('client').value;currentPeriod=$('period').value;applyExportProfile();work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!selected||!validMonth(currentPeriod))return;const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;show(view);render();await getReport();}
+async function load(){selected=$('client').value;currentPeriod=$('period').value;applyExportProfile();work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!selected||!validMonth(currentPeriod))return;const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;applyExportProfile();show(view);render();await getReport();}
 async function getReport(){if(!work)return;const url=base(),scope=mode;const r=await (await api(url+'/report?scope='+scope)).json();if(url!==base()||scope!==mode||!work)return;report=r;renderReport();}
 function show(v){if(document.body.classList.contains('demo-public')||!planAllowsView(v))v='plans';view=v;const ready=!!work&&validMonth(currentPeriod);const isPlans=v==='plans';$('headerSelectors').hidden=isPlans;$('monthGate').hidden=ready||isPlans;$('monthContext').hidden=!ready||isPlans;$('monthContext').textContent=ready?'Aktiver Monat: '+monthLabel(currentPeriod):'';document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!==v||(!ready&&v!=='plans'));document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('active',e.dataset.view===v));$('title').textContent=({plans:'Abos & Tarife',dashboard:'Übersicht',documents:'Scannen & Sortieren',bookings:'Buchungen',rules:'Kontierungsstamm',check:'Prüfung & Export',history:'Änderungsprotokoll'})[v];}
 function quotaRefundMessage(r){if(!r)return '';return (r.refunded?r.refunded+' Beleg(e) im ursprünglichen Upload-Monat freigegeben. ':'')+(r.unassigned?r.unassigned+' ältere Beleg(e) ohne eindeutige Kontingentzuordnung: Zähler unverändert.':'');}
@@ -2837,14 +2841,72 @@ function ruleProfileStorage(){
  if(!mgsAccount?.oid||!mgsAccount.active||activePlan!==3)throw Error('Ein aktives DATEV-Abo ist erforderlich.');
  return 'mgs-private-rule-profiles-v1:'+mgsAccount.oid;
 }
-function loadPrivateRuleProfiles(){
+function privateRuleBundle(){
  const raw=localStorage.getItem(ruleProfileStorage());
- if(!raw)return;
- const bundle=JSON.parse(raw);
+ return raw?JSON.parse(raw):{clients:[],general:[]};
+}
+function loadPrivateRuleProfiles(){
+ const bundle=privateRuleBundle();
  if(!Array.isArray(bundle.clients)||bundle.clients.length>10||
   bundle.clients.some(client=>!/^demo-(?:[1-9]|10)$/.test(client.id)))throw Error('Unbekannte Mandantenzuordnung.');
- const checked=validateRuleProfiles({profiles:bundle.clients,general:bundle.general});
- DemoAPI.setRules({clients:checked.profiles.map((profile,i)=>({...profile,id:bundle.clients[i].id})),general:checked.general});
+ if(!bundle.clients.length)return;
+ const clients=bundle.clients.map(client=>{
+  const checked=validateRuleProfiles({profiles:[client]});
+  return {...checked.profiles[0],id:client.id};
+ });
+ const checked=validateRuleProfiles({profiles:[clients[0]],general:bundle.general});
+ DemoAPI.setRules({clients,general:checked.general});
+}
+function archiveRuleProfile(online){
+ return Object.keys(online.buckets).sort().reverse().map(period=>online.buckets[period].ruleProfile).find(Boolean);
+}
+async function storeArchivedRuleProfile(clientId,online,bundle){
+ const profile=bundle.clients.find(p=>p.id===clientId);
+ if(!profile||!online.version)return online;
+ const buckets=structuredClone(online.buckets);
+ const period=Object.keys(buckets).sort().reverse()[0]||currentPeriod;
+ if(!validMonth(period))return online;
+ (buckets[period]??=emptyMonthWorkspace()).ruleProfile={profile,general:bundle.general,generalVersion:bundle.generalVersion||0};
+ return archiveCommit(clientId,online.version,buckets);
+}
+async function syncArchivedRuleProfile(clientId,online){
+ const bundle=privateRuleBundle();
+ const saved=archiveRuleProfile(online);
+ if(!saved){
+  try{
+   const stored=await storeArchivedRuleProfile(clientId,online,bundle);
+   if(stored.version!==online.version){
+    $('ruleProfileStatus').textContent=archiveRuleProfile(stored).profile.name+' · Kontierungsprofil im privaten Online-Archiv gespeichert.';
+   }
+   return stored;
+  }catch(error){
+   if(error.httpStatus===409){
+    const fresh=await archiveLoad(clientId);
+    if(archiveRuleProfile(fresh))return syncArchivedRuleProfile(clientId,fresh);
+   }
+   $('ruleProfileStatus').textContent='Profil lokal geladen. Online-Speicherung wird beim nächsten Laden erneut versucht.';
+   return online;
+  }
+ }
+ if(saved.profile?.id!==clientId)throw Error('Das Online-Profil gehört zu einem anderen Mandanten.');
+ const checked=validateRuleProfiles({profiles:[saved.profile],general:saved.general});
+ const profile={...checked.profiles[0],id:clientId};
+ const current=bundle.clients.find(item=>item.id===clientId);
+ const savedVersion=Number(saved.generalVersion)||0;
+ const localVersion=Number(bundle.generalVersion)||0;
+ const useSavedGeneral=savedVersion>localVersion||!bundle.clients.length&&!localVersion;
+ if(JSON.stringify(profile)!==JSON.stringify(current)||useSavedGeneral){
+  const clients=[...bundle.clients.filter(item=>item.id!==clientId),profile];
+  const general=useSavedGeneral?checked.general:bundle.general;
+  const generalVersion=useSavedGeneral?savedVersion:localVersion;
+  localStorage.setItem(ruleProfileStorage(),JSON.stringify({clients,general,generalVersion}));
+ }
+ loadPrivateRuleProfiles();
+ config=await (await DemoAPI.fetch('/api/config')).json();
+ const option=[...$('client').options].find(option=>option.value===clientId);
+ if(option)option.textContent=profile.name;
+ $('ruleProfileStatus').textContent=profile.name+' · Kontierungsprofil im privaten Online-Archiv geladen.';
+ return online;
 }
 $('privateRulesFile').onchange=async()=>{
  pendingRuleProfiles=null;
@@ -2870,11 +2932,20 @@ $('privateRulesApply').onclick=()=>handle(async()=>{
  const key=ruleProfileStorage(),old=JSON.parse(localStorage.getItem(key)||'{"clients":[]}');
  const clients=[...old.clients.filter(item=>item.id!==id),{...profile,id}];
  const general=pendingRuleProfiles.general.length?pendingRuleProfiles.general:(old.general||config.general);
- localStorage.setItem(key,JSON.stringify({clients,general}));
+ const generalVersion=pendingRuleProfiles.general.length&&JSON.stringify(general)!==JSON.stringify(old.general)?
+  Date.now():old.generalVersion||0;
+ const bundle={clients,general,generalVersion};
+ const remote=archiveReady()&&await archiveRun(async()=>{
+  const online=await archiveLoad(id);
+  if(!online.version)return false;
+  await storeArchivedRuleProfile(id,online,bundle);
+  return true;
+ });
+ localStorage.setItem(key,JSON.stringify(bundle));
  loadPrivateRuleProfiles();config=await(await api('/api/config')).json();
  $('client').replaceChildren(...config.clients.map(customer=>new Option(customer.name,customer.id)));
  $('client').value=id;applyExportProfile();render();
- $('ruleProfileStatus').textContent=profile.name+' ist in diesem Browser dem gewählten Mandanten zugeordnet.';
+ $('ruleProfileStatus').textContent=profile.name+(remote?' ist im privaten Online-Archiv gespeichert.':' ist in diesem Browser gespeichert.');
 });
 
 function paintReceiptQuota(){if(mgsAccount&&activePlan>1){const a=mgsAccount;for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).textContent=`Azure-Monatskontingent ${a.month}: Kasse ${a.cash}/200 · Bank ${a.bank}/200. Verbrauch wird serverseitig gezählt; Löschen erstattet ihn nicht.`;return;}if(!work?.receiptQuota)return;const q=work.receiptQuota;const html='<strong>Monatskontingent · '+esc(monthLabel(q.month))+'</strong><div class="quota-grid">'+[['1000','Kasse'],['1200','Bank']].map(([scope,label])=>{const free=quotaRemaining(q,scope),used=MONTHLY_RECEIPT_LIMIT-free;return `<div class="quota-item ${scope===mode?'active':''}"><b>${label} · ${used} / 200</b><progress value="${used}" max="200" aria-label="${label} verbraucht"></progress><small>${free} Belege frei</small></div>`;}).join('')+'</div><small>Je 200 Belege · neues Kontingent am 1. des Monats (Upload-Monat). Gelöschte Archivbelege geben ihren Platz im ursprünglichen Upload-Monat frei.'+(q.unknown?' '+q.unknown+' ältere Uploads ohne eindeutige Bereichszuordnung sind vorsorglich in beiden Limits berücksichtigt.':'')+'</small>';for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).innerHTML=html;}
