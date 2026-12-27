@@ -476,7 +476,7 @@ function matchRecognizedBooking(row,doc,proposal,scope){
   catch{return false;}
  }
  if(samePage&&row.fields[10]===proposal.comment&&!proposal.markedSplit)return true;
- if(samePage&&proposal.meteoraSplit&&row.fields[5]===proposal.date&&
+ if(samePage&&proposal.adjacentInvoiceSplit&&row.fields[5]===proposal.date&&
     kassSignedAmount(row.fields[1])===kassSignedAmount(proposal.invoiceTotal))return true;
  const ref=x=>String(x||'').replace(/^0+(?=\d)/,'');
  if(verifiedZ1Proposal(proposal)&&ref(row.fields[4])===ref(proposal.beleg)){
@@ -2307,7 +2307,7 @@ function readInvoicePage(page) {
  const labelledIssuer=lines.find(line=>/^(?:Firma|Belegaussteller|Lieferant)\s*:\s*[\p{L}\d]/iu.test(line));
  const merchant=labelledIssuer?.replace(/^[^:]+:\s*/,'')||invoiceIssuer(page,lines)||(isReceipt?mgsCompanyCandidate(readablePdfText(page)||page.text)?.name||mgsCompanyCandidate(page.classicReceiptText)?.name||'':'');
  const explicitParts=documentedSplits(page,text);
- const meteoraMarks=meteoraAllocationMarks(page,merchant,explicitParts);
+ const allocationMarks=isReceipt?[]:invoiceAllocationMarks(page,explicitParts,lines);
  const allocationText=page.classicAllocationText;
  const native=readablePdfText(page);
  const primaryTotals=registerValues(native?native.split(/\r?\n/).map(line=>line.trim()):[],receiptTotalLabel);
@@ -2315,7 +2315,7 @@ function readInvoicePage(page) {
   ...(primaryTotals.length?primaryTotals:registerValues(lines,receiptTotalLabel)).map(item=>item.value),
   ...invoiceTableTotal([native,page.text,page.alternativeText,page.classicText,page.classicReceiptText]),
   ...crossCheckedInvoiceSums(lines),
-  ...(meteoraMarks?meteoraPrintedTotals(allocationText):[])
+  ...(allocationMarks.length?markedInvoiceTotals(allocationText):[])
  ])];
  const printed=printedTotals.length===1?{value:printedTotals[0]}:null;
  const amountConflict=printedTotals.length>1;
@@ -2343,20 +2343,22 @@ function readInvoicePage(page) {
  const paymentConflict=nonCashReceipt.test(text)||cashAmountConflict;
  const date=invoiceHeaderDate(page)||(isReceipt?scanPageDate(page,'Einkauf / Rechnung').date:'');
  const suppliedReference=invoiceNumberFrom(page,lines);
- const splits=meteoraAllocationParts(meteoraMarks,explicitParts,printed?.value??structuredCents,[
-  allocationText,page.classicText,page.text,page.alternativeText
- ])||explicitParts;
- const number=suppliedReference||(meteoraMarks&&splits!==explicitParts?meteoraReference(allocationText||page.classicText||page.text):'');
+ const invoiceReadings=[allocationText,page.classicText,page.text,page.alternativeText,page.recoveredText];
+ const adjacentParts=amountConflict?null:adjacentInvoiceParts(allocationMarks,explicitParts,printed?.value??structuredCents,invoiceReadings);
+ const splits=adjacentParts?orderAllocationFromOverlay(adjacentParts,pdfTextLayer(page)):explicitParts;
+ const tableReference=adjacentParts?markedInvoiceReference(allocationText||page.classicText||page.text):'';
+ const number=tableReference&&(!suppliedReference||splits.some(part=>part.account===suppliedReference))?
+  tableReference:suppliedReference;
  const currencyEvidence=text+'\n'+(page.classicInvoiceText||'');
  const printedCurrency=/\b(?:TRY|TL)\b|₺/i.test(currencyEvidence)?'TRY':
   text.match(/\b(?:USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b/i)?.[0].toUpperCase()||
   (/€|\bEUR\b/i.test(currencyEvidence)?'EUR':/£/.test(text)?'GBP':foreignTotal!==null?'TRY':'');
  const currency=printedCurrency||String(raw?.currencyCode||'').toUpperCase()||
-  (meteoraMarks&&meteoraPrintedTotals(allocationText).length?'EUR':'');
+  (allocationMarks.length&&markedInvoiceTotals(allocationText).length&&/€|\bEUR(?:O)?\b/i.test(allocationText)?'EUR':'');
  const isInvoice=!!(number||invoiceWords||isReceipt||page.azureFields?.total?.confidence>=.85);
  return {page:page.page,number,part,pageCount,merchant,currency,printed:printed?.value??(currency==='TRY'&&Number.isSafeInteger(foreignTotal)?foreignTotal:null),
   structuredCents,date,paymentDates,hasCash,paidNote,isInvoice,isReceipt,invoiceWords,amountConflict,paymentConflict,layout,
-  splits,meteoraMarks,...mgsAccountMarks(page,text)};
+  splits,allocationMarks,adjacentInvoiceSplit:!!adjacentParts,...mgsAccountMarks(page,text)};
 }
 function parseInvoiceAllocation(line){
  const match=String(line).trim().match(/^(?:Kontierung\s*:\s*)?([^=]+?)\s*=\s*([^=]+?)\s*$/i);
@@ -2392,15 +2394,32 @@ function documentedSplits(page,text){
  }
  return [...new Map(parts.map(part=>[part.account+':'+part.value,part])).values()];
 }
-function meteoraAllocationMarks(page,merchant,parts){
- if(!/^Meteora\b/i.test(merchant)||parts.length!==2)return null;
- const marks=[...new Set(pdfTextLayer(page).split(/\r?\n/).map(line=>line.trim())
-  .filter(line=>/^[1-9]\d{3,5}$/.test(line)&&line!=='1000'&&line!=='1200'&&
-   parts.every(part=>part.account!==line)))];
- return marks.length===2?marks:null;
+function invoiceAllocationMarks(page,parts,lines){
+ const overlay=readablePdfText(page)?[]:pdfTextLayer(page).split(/\r?\n/);
+ const notes=(page.handwriting||[]).filter(note=>note?.confidence>=.90).map(note=>String(note.text||''));
+ const labelled=lines.flatMap(line=>{
+  const label=line.match(/^(?:Gegenkonto|GGKTO|Kontierung|Sachkonto)\s*[:=]?\s*([1-9]\d{2,9})(?=\s+\d[\d.]*,\d{2}|\s*[:=]|\s*$)/i);
+  return label?[label[1]]:[];
+ });
+ const separate=[...overlay,...notes].flatMap(line=>{
+  const account=String(line).trim().match(/^(?:(?:Gegenkonto|GGKTO|Kontierung|Sachkonto)\s*[:=]?\s*)?([1-9]\d{2,9})$/i);
+  return account?[account[1]]:[];
+ });
+ return [...new Set([...labelled,...separate])]
+  .filter(account=>account!=='1000'&&account!=='1200'&&parts.every(part=>part.account!==account));
 }
-function meteoraReference(text){
+function orderAllocationFromOverlay(parts,text){
+ const order=text.split(/\r?\n/).map(line=>parseInvoiceAllocation(line)?.account||line.trim());
+ const indices=new Map(order.map((account,index)=>[account,index]));
+ return parts.slice().sort((a,b)=>(indices.get(a.account)??Infinity)-(indices.get(b.account)??Infinity));
+}
+function markedInvoiceReference(text){
  const lines=String(text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,40);
+ const pageReferences=[...new Set(lines.flatMap(line=>{
+  const label=line.match(/^(\d{6,14})\s+Seite\s+\d{1,3}$/i);
+  return label?[label[1]]:[];
+ }))];
+ if(pageReferences.length===1)return pageReferences[0];
  if(!lines.some(line=>/^Rechnung\s*\/\s*Lieferschein$/i.test(line)))return '';
  const index=lines.findIndex(line=>/^Bel[ea]g[.\s-]*Nr[.,]?$/i.test(line));
  if(index<0)return '';
@@ -2410,41 +2429,50 @@ function meteoraReference(text){
  const references=[...new Set(candidates.filter(line=>/^\d{7}$/.test(line||'')))];
  return references.length===1?references[0]:'';
 }
-function meteoraPrintedTotals(text){
+function markedInvoiceTotals(text){
  const lines=String(text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
- const value=/^\d+(?:\.\d{3})*,\d{2}$/;
+ const value=/^\d+(?:\.\d{3})*,\d{2}\s*(?:€|EUR)?$/i;
  return lines.flatMap((line,index)=>{
-  const match=line.match(/^Zahlbetrag\s+Euro\s*:?\s*(.*)$/i);
+  const match=line.match(/^(Zahlbetrag\s+Euro|Gesamtbetrag|Rechnungsbetrag|Zahlart\s*:\s*Bar)\s*:?\s*(.*)$/i);
   if(!match)return [];
-  const written=match[1].trim()||lines[index+1]||'';
+  const written=match[2].trim()||lines[index+1]||'';
   return value.test(written)?[kassSignedAmount(written)]:[];
  });
 }
-function meteoraAllocationParts(marks,parts,total,readings){
- if(!marks||!Number.isSafeInteger(total)||total<=0||parts.some(part=>part.value<=0))return null;
- const [first,second]=marks;
+function adjacentInvoiceParts(marks,parts,total,readings){
+ if(!marks.length||!Number.isSafeInteger(total)||total<=0||parts.some(part=>part.value<=0)||
+    invoiceAllocationMatches(parts,total))return null;
  const net=parts.reduce((sum,part)=>sum+part.value,0);
  const money='(\\d+(?:\\.\\d{3})*,\\d{2})';
- for(const text of readings.filter(Boolean)){
-  if(!/Brutto\s*-?\s*1\s*\/\s*2/i.test(text)||!/\bMwSt\b/i.test(text))continue;
-  const lines=String(text).split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(line=>line.trim());
-  for(const [grossCode,taxCode] of [[first,second],[second,first]]){
-   const grossPattern=new RegExp('^'+grossCode+'\\s+'+money+'(?:\\s*(?:€|EUR))?$','i');
-   const taxPattern=new RegExp('^'+money+'\\s+'+taxCode+'\\s+'+money+'(?:\\s*(?:€|EUR))?$','i');
-   const gross=[...new Set(lines.flatMap(line=>{
-    const match=line.match(grossPattern);
-    return match?[kassSignedAmount(match[1])]:[];
-   }))];
-   const tax=[...new Set(lines.flatMap(line=>{
-    const match=line.match(taxPattern);
-    return match&&kassSignedAmount(match[1])===net?[kassSignedAmount(match[2])]:[];
-   }))];
-   if(gross.length===1&&tax.length===1&&gross[0]>0&&tax[0]>0&&gross[0]+net+tax[0]===total){
-    return [{account:grossCode,value:gross[0]},...parts,{account:taxCode,value:tax[0]}];
+ const currency='(?:\\s*(?:€|EUR))?';
+ const separator='(?:\\s*[:=→–]\\s*|\\s+)';
+ const candidates=new Map(marks.map(account=>[account,new Set()]));
+ for(const reading of readings.filter(Boolean)){
+  const text=String(reading).split('\n\n--- PDF-Textschicht')[0];
+  const lines=text.split(/\r?\n/).map(line=>line.trim().replace(/^[|¦/]+\s*/,'')).filter(Boolean);
+  const taxTable=/\b(?:MwSt|USt|Vorsteuer)\b/i.test(text)&&/\b(?:Brutto|Netto)\b/i.test(text);
+  for(const [account,values] of candidates){
+   const code='(?:(?:Gegenkonto|GGKTO|Kontierung|Sachkonto|Konto)\\s*[:=]?\\s*)?'+account;
+   const accountFirst=new RegExp('^'+code+separator+money+currency+'$','i');
+   const amountFirst=new RegExp('^'+money+currency+separator+code+'$','i');
+   const insideTaxRow=new RegExp('^'+money+currency+'\\s+'+account+'\\s+'+money+currency+'$','i');
+   const accountOnly=new RegExp('^'+code+'$','i');
+   const amountOnly=new RegExp('^'+money+currency+'$','i');
+   for(const [index,line] of lines.entries()){
+    const direct=line.match(accountFirst)||line.match(amountFirst);
+    if(direct){values.add(kassSignedAmount(direct[1]));continue;}
+    if(!taxTable)continue;
+    const wrapped=accountOnly.test(line)?(lines[index+1]||'').match(amountOnly):null;
+    if(wrapped){values.add(kassSignedAmount(wrapped[1]));continue;}
+    const tax=net>0?line.match(insideTaxRow):null;
+    if(tax&&kassSignedAmount(tax[1])===net)values.add(kassSignedAmount(tax[2]));
    }
   }
  }
- return null;
+ if([...candidates.values()].some(values=>values.size!==1))return null;
+ const matched=[...candidates].map(([account,values])=>({account,value:values.values().next().value}));
+ const complete=parts.concat(matched);
+ return matched.every(part=>part.value>0)&&invoiceAllocationMatches(complete,total)?complete:null;
 }
 function invoiceAllocationMatches(parts,amount){
  return parts.length>0&&parts.reduce((sum,part)=>sum+part.value,0)===amount;
@@ -2507,7 +2535,7 @@ function recognizedInvoices(doc) {
   const splits=manual||scanned;
   return [{number,pages:group.map(p=>p.page),headPage:head.page,page:amountPage,
    merchant:head.merchant||group.find(p=>p.merchant)?.merchant||'',
-   date,amount,splits,meteoraSplit:!manual&&group.some(page=>page.meteoraMarks)&&invoiceAllocationMatches(splits,amount),currency:currencies.length===1?currencies[0]:'',
+   date,amount,splits,adjacentInvoiceSplit:!manual&&group.some(page=>page.adjacentInvoiceSplit)&&invoiceAllocationMatches(splits,amount),currency:currencies.length===1?currencies[0]:'',
    markedAccounts:unique(group.flatMap(p=>p.markedAccounts)), handwrittenAccounts:unique(group.flatMap(p=>p.handwrittenAccounts)),
    isolatedAccounts:unique(group.flatMap(p=>p.isolatedAccounts)),
    cash:group.some(p=>p.hasCash),paidNote:group.some(p=>p.paidNote),
@@ -2536,7 +2564,7 @@ function invoiceBookingProposals(invoices,client,general) {
     line:'Bestätigter Kontierungsvermerk mit Teilbetrag',amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),
     invoiceTotal:amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
     account:part.account,note:paymentNote+basis+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
-    autoDraft:true,invoiceRecognition:true,markedSplit:true,meteoraSplit:invoice.meteoraSplit}));
+    autoDraft:true,invoiceRecognition:true,markedSplit:true,adjacentInvoiceSplit:invoice.adjacentInvoiceSplit}));
   }
   const unresolvedAllocation=needsInvoiceAllocation(invoice);
   return [{key:invoice.page+':azure-cash',page:invoice.page,line:invoice.cash?'Rechnungsbetrag und Barzahlungsvermerk gelesen':'Rechnungsbetrag gelesen · Bereich Kasse',
@@ -2790,8 +2818,11 @@ function classicPlan(page){
   return !registerComplete(reg)||!reg.strongReference?{z1:true,currency}:currency?{currency:true}:null;
  }
  const invoice=type==='Einkauf / Rechnung'?readInvoicePage(page):null;
- if(invoice?.meteoraMarks&&!page.classicAllocationText&&
-    (!invoiceAllocationMatches(invoice.splits,invoice.printed)||!invoice.number))return {meteoraAllocation:true};
+ if(invoice?.isInvoice&&!page.classicAllocationText&&invoice.allocationMarks.length&&
+    (invoice.splits.length||invoice.allocationMarks.length>1)&&
+    (!invoiceAllocationMatches(invoice.splits,invoice.printed??invoice.structuredCents)||!invoice.number)){
+  return {adjacentInvoiceAllocation:true};
+ }
  const accountCrop=invoice?.isInvoice&&!invoice.isReceipt&&!page.classicAccountVersion&&
   !invoice.markedAccounts.length&&!invoice.isolatedAccounts.length&&!invoice.splits.length;
  if(accountCrop)return {accountCrop:true,full:!readablePdfText(page)&&!page.classicText};
@@ -2950,7 +2981,7 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
  }
  async function read(source,page,plan){
   const result={page:page.page,classicReadingVersion:CLASSIC_READING_VERSION};
-  if(plan.meteoraAllocation){
+  if(plan.adjacentInvoiceAllocation){
    result.classicAllocationText=await recognize(source,imageCrop,'11',{scaleUp:false,enhance:false});
    output.push(result);
    return;
