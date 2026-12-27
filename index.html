@@ -2237,6 +2237,15 @@ function invoiceNumberFrom(page, lines) {
  }
  return '';
 }
+function invoiceReferenceNearTitle(lines){
+ const title=lines.slice(0,30).findIndex(line=>invoiceHeaderTitle.test(line));
+ if(title<0)return '';
+ const references=[...new Set(lines.slice(title+1,title+5).flatMap(line=>{
+  const reference=line.match(/^Nr\.?\s*[:#]\s*([A-Z][A-Z0-9]*(?:[-/.][A-Z0-9]+)+)\s*$/i)?.[1];
+  return reference&&/\d/.test(reference)?[reference.toUpperCase()]:[];
+ }))];
+ return references.length===1?references[0]:'';
+}
 const invoiceDateLabel=/^[\s|¦]*(?:Rechnung(?:s)?\s*[-.]?\s*(?:\/\s*Liefer\s*[-.]?\s*)?Datum|Rg[.\s-]*(?:\/\s*Liefer[.\s-]*)?Datum|Rech[.\s-]*Datum|Beleg[\s-]*Datum|Ausstellungsdatum|Rechnung\s+vom|Invoice date|Fatura tarihi)\b/i;
 function invoiceHeaderDate(page) {
  const tableDate=page.mode==='OCR-Text manuell korrigiert'?'':page.classicInvoiceTable?.date;
@@ -2422,13 +2431,22 @@ function readInvoicePage(page) {
  const hasCash=cashLines.length>0;
  const paymentConflict=nonCashReceipt.test(isReceipt?text:invoicePaymentEvidence(text))||cashAmountConflict;
  const date=invoiceHeaderDate(page)||(isReceipt?scanPageDate(page,'Einkauf / Rechnung').date:'');
- const suppliedReference=invoiceNumberFrom(page,lines);
+ const savedReference=invoiceNumberFrom(page,lines);
  const invoiceReadings=[allocationText,page.classicText,page.text,page.alternativeText,page.recoveredText];
- const adjacentParts=amountConflict?null:adjacentInvoiceParts(allocationMarks,explicitParts,printed?.value??structuredCents,invoiceReadings);
+ const invoiceTotal=printed?.value??structuredCents;
+ const positioned=page.mode==='OCR-Text manuell korrigiert'?[]:validatedPositionedAllocation(page.classicPositionedAllocation);
+ const positionedParts=explicitParts.concat(positioned);
+ const positionMatches=positioned.length===allocationMarks.length&&positioned.length&&
+  positioned.every(part=>allocationMarks.includes(part.account))&&invoiceAllocationMatches(positionedParts,invoiceTotal);
+ const adjacentParts=amountConflict?null:positionMatches?positionedParts:
+  adjacentInvoiceParts(allocationMarks,explicitParts,invoiceTotal,invoiceReadings);
  const splits=adjacentParts?orderAllocationFromOverlay(adjacentParts,pdfTextLayer(page)):explicitParts;
  const tableReference=adjacentParts?markedInvoiceReference(allocationText||page.classicText||page.text):'';
- const number=tableReference&&(!suppliedReference||splits.some(part=>part.account===suppliedReference))?
-  tableReference:suppliedReference;
+ const referenceIsPostcode=/^\d{5}$/.test(savedReference)&&lines.slice(0,30).some(line=>
+  line.startsWith(savedReference+' ')&&/^\d{5}\s+\p{L}/u.test(line));
+ const nearbyReference=positionMatches&&(!savedReference||referenceIsPostcode)?invoiceReferenceNearTitle(lines):'';
+ const number=nearbyReference||(tableReference&&(!savedReference||splits.some(part=>part.account===savedReference))?
+  tableReference:savedReference);
  const currencyEvidence=text+'\n'+(page.classicInvoiceText||'');
  const printedCurrency=/\b(?:TRY|TL)\b|₺/i.test(currencyEvidence)?'TRY':
   text.match(/\b(?:USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b/i)?.[0].toUpperCase()||
@@ -2554,6 +2572,31 @@ function adjacentInvoiceParts(marks,parts,total,readings){
  const matched=[...candidates].map(([account,values])=>({account,value:values.values().next().value}));
  const complete=parts.concat(matched);
  return matched.every(part=>part.value>0)&&invoiceAllocationMatches(complete,total)?complete:null;
+}
+function validatedPositionedAllocation(parts){
+ if(!Array.isArray(parts)||!parts.length||parts.length>12)return [];
+ if(parts.some(part=>!part||typeof part.account!=='string'||!/^[1-9]\d{2,9}$/.test(part.account)||
+  ['1000','1200'].includes(part.account)||!Number.isSafeInteger(part.value)||part.value<=0))return [];
+ if(new Set(parts.map(part=>part.account)).size!==parts.length)return [];
+ return parts.map(({account,value})=>({account,value}));
+}
+function invoiceAmountCrops(mark,marks){
+ const center=mark.baseline-.44*mark.height;
+ const nearby=marks.filter(other=>other!==mark&&Math.abs(other.left-mark.left)<.024);
+ const gap=Math.min(...nearby.map(other=>Math.abs(mark.baseline-other.baseline)));
+ const halfHeight=Math.min(.49*mark.height,.49*gap);
+ if(halfHeight<.28*mark.height)return [];
+ const rightMark=Math.min(...marks.filter(other=>other.left>=mark.right&&
+  Math.abs(other.baseline-mark.baseline)<mark.height*.6).map(other=>other.left));
+ const left=mark.right+.001;
+ // A slightly lower crop can clear the table rule above a small decimal amount.
+ const layouts=[[.058,0],[.074,0],[.040,.12],[.058,.12]];
+ const crops=layouts.map(([width,shift])=>({
+  left,right:Math.min(1,mark.right+width,rightMark-.003),
+  top:Math.max(0,center-halfHeight+shift*mark.height),
+  bottom:Math.min(1,center+halfHeight+shift*mark.height)
+ })).filter(rect=>rect.right-rect.left>=.019&&rect.bottom>rect.top);
+ return [...new Map(crops.map(rect=>[JSON.stringify(rect),rect])).values()];
 }
 function invoiceAllocationMatches(parts,amount){
  return parts.length>0&&parts.reduce((sum,part)=>sum+part.value,0)===amount;
@@ -2888,6 +2931,10 @@ function classicFields(reading){
   fields.classicAccountVersion=1;
   fields.classicAccountAtTotal=/^[1-9]\d{3,5}$/.test(reading.classicAccountAtTotal||'')?reading.classicAccountAtTotal:'';
  }
+ if(reading?.classicPositionedAllocationVersion===1){
+  fields.classicPositionedAllocationVersion=1;
+  fields.classicPositionedAllocation=validatedPositionedAllocation(reading.classicPositionedAllocation);
+ }
  const table=reading?.classicInvoiceTable;
  if(reading?.classicInvoiceTableVersion===1&&table&&typeof table==='object'){
   fields.classicInvoiceTableVersion=1;
@@ -2917,10 +2964,13 @@ function classicPlan(page){
     /\b(?:Rg[\s.-]*(?:Betrag|Nr|Datum)|Rg[.\s-]*\/\s*Liefer|Rechnung[s]?[\s.-]*(?:nummer|nr|betrag|datum))\b/i.test(invoiceLines(page).join('\n'))){
   return {invoiceTable:true};
  }
- if(invoice?.isInvoice&&!page.classicAllocationText&&invoice.allocationMarks.length&&
+ if(invoice?.isInvoice&&!invoice.isReceipt&&invoice.allocationMarks.length&&
     (invoice.splits.length||invoice.allocationMarks.length>1)&&
     (!invoiceAllocationMatches(invoice.splits,invoice.printed??invoice.structuredCents)||!invoice.number)){
-  return {adjacentInvoiceAllocation:true};
+  const positionedInvoiceAllocation=!page.classicPositionedAllocationVersion&&
+   !invoice.amountConflict&&Number.isSafeInteger(invoice.printed??invoice.structuredCents);
+  const adjacentInvoiceAllocation=!page.classicAllocationText;
+  if(positionedInvoiceAllocation||adjacentInvoiceAllocation)return {positionedInvoiceAllocation,adjacentInvoiceAllocation};
  }
  const accountCrop=invoice?.isInvoice&&!invoice.isReceipt&&!page.classicAccountVersion&&
   !invoice.markedAccounts.length&&!invoice.isolatedAccounts.length&&!invoice.splits.length;
@@ -3134,6 +3184,59 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
    currency:box&&/\bEUR(?:O)?\b|€/i.test(box.heading)?'EUR':'',account
   };
  }
+ async function readPositionedInvoiceAllocation(source,page,pdfPage,viewport){
+  const invoice=readInvoicePage(page),accounts=invoice.allocationMarks;
+  if(!accounts.length||accounts.length>12||imageCrop)return [];
+  let marks=[];
+  if(pdfPage&&viewport&&!readablePdfText(page)&&pdfTextLayer(page)){
+   const {items}=await pdfPage.getTextContent();
+   marks=items.flatMap(item=>{
+    const account=String(item.str||'').trim();
+    if(!accounts.includes(account)||!item.width||!item.height||
+       Math.abs(item.transform[1])>.1*Math.abs(item.transform[0]))return [];
+    const [x,y]=viewport.convertToViewportPoint(item.transform[4],item.transform[5]);
+    return [{account,left:x/viewport.width,right:(x+item.width)/viewport.width,
+     baseline:y/viewport.height,height:item.height/viewport.height}];
+   });
+  }
+  const missing=accounts.filter(account=>!marks.some(mark=>mark.account===account));
+  if(missing.length&&missing.every(account=>(page.handwriting||[]).some(note=>
+     note?.confidence>=.90&&String(note.text||'').trim()===account))){
+   const {words}=await recognize(source,null,'11',{enhance:false,scaleUp:false,positions:'invoice'});
+   marks.push(...words.filter(word=>missing.includes(word.text)).map(word=>({
+    account:word.text,left:word.left,right:word.left+word.width,
+    baseline:word.top+1.16*word.height,height:1.5*word.height
+   })));
+  }
+  if(marks.length!==accounts.length||new Set(marks.map(mark=>mark.account)).size!==accounts.length)return [];
+  const parts=[];
+  for(const mark of marks){
+   if(isPaused())throw Error('Lokale Erkennung pausiert.');
+   const crops=invoiceAmountCrops(mark,marks);
+   const amounts=[];
+   for(const rect of crops){
+    const amountCell=makeOCRCanvas(source,rect,false,true);
+    const padded=document.createElement('canvas');
+    const margin=12;
+    padded.width=amountCell.width+2*margin;
+    padded.height=amountCell.height+2*margin;
+    const context=padded.getContext('2d');
+    context.fillStyle='#fff';
+    context.fillRect(0,0,padded.width,padded.height);
+    context.drawImage(amountCell,margin,margin);
+    amountCell.width=amountCell.height=0;
+    let text;
+    try{text=await recognize(padded,null,'7',{enhance:false,scaleUp:false,whitelist:'0123456789,.'});}
+    finally{padded.width=padded.height=0;}
+    const amount=text.trim().match(/^(\d+(?:\.\d{3})*,\d{2}|\d+\.\d{2})[.,]{0,2}$/);
+    if(amount)amounts.push(registerMoney(amount[1])[0]);
+    if(amounts.length===2)break;
+   }
+   if(amounts.length!==2||!amounts[0]||amounts[0]!==amounts[1])return [];
+   parts.push({account:mark.account,value:amounts[0]});
+  }
+  return parts;
+ }
  async function readAccountByTotal(source,words,invoice){
   const amount=invoice.printed??invoice.structuredCents;
   if(amount===null||invoice.amountConflict)return '';
@@ -3184,8 +3287,17 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
    plan=classicPlan(page);
    if(!plan){output.push(result);return;}
   }
-  if(plan.adjacentInvoiceAllocation){
-   result.classicAllocationText=await recognize(source,imageCrop,'11',{scaleUp:false,enhance:false});
+  if(plan.positionedInvoiceAllocation||plan.adjacentInvoiceAllocation){
+   if(plan.positionedInvoiceAllocation){
+    result.classicPositionedAllocation=await readPositionedInvoiceAllocation(source,page,pdfPage,viewport);
+    result.classicPositionedAllocationVersion=1;
+   }
+   if(plan.adjacentInvoiceAllocation){
+    const extracted=plan.positionedInvoiceAllocation?readInvoicePage({...page,...result}):null;
+    if(!extracted?.adjacentInvoiceSplit||!extracted.number){
+     result.classicAllocationText=await recognize(source,imageCrop,'11',{scaleUp:false,enhance:false});
+    }
+   }
    output.push(result);
    return;
   }
@@ -3689,6 +3801,7 @@ const json=(body,method='POST')=>({method,headers:{'Content-Type':'application/j
 const connectedArchives = new Map();
 let archiveOperations = Promise.resolve();
 let archiveBusy = false;
+let archiveRefreshInProgress = false;
 const archiveReady = () => mgsAccount?.active && mgsAccount.archive === true && activePlan >= 2;
 
 function archiveQuery(clientId, args = {}) {
@@ -3809,7 +3922,7 @@ function paintOnlineArchive() {
  if(!enabled)return;
  const remote=connectedArchives.get(selected);
  $('onlineArchiveState').textContent=remote?.version?
-  'Online-Archiv aktiv. Belege und Buchungen sind auf weiteren Geräten verfügbar.':
+  'Online-Archiv aktiv. Belege und Buchungen werden zwischen deinen Geräten automatisch abgeglichen.':
   'Lokales Archiv. Aktivieren, um Belege und Buchungen geräteübergreifend zu nutzen.';
  $('enableOnlineArchive').hidden=!!remote?.version;
  $('enableOnlineArchive').disabled=archiveBusy;
@@ -3847,6 +3960,48 @@ $('enableOnlineArchive').onclick=()=>handle(async()=>{
   msg('Online-Archiv für '+title+' ist aktiv.');
  }finally{controls.forEach((element,i)=>element.disabled=disabled[i]);archiveBusy=false;paintOnlineArchive();}
 });
+function canRefreshOnlineArchive() {
+ return archiveReady()&&work&&connectedArchives.get(selected)?.version&&
+  !document.hidden&&!document.body.classList.contains('demo-public')&&
+  !processing&&!archiveBusy&&!archiveRecheck&&!reviewBusy&&!batchPdfBusy&&!excelBusy&&
+  !document.querySelector('dialog[open]')&&
+  !document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')&&
+  !Array.from($('docText').querySelectorAll('textarea')).some(field=>field.value!==field.defaultValue)&&
+  !Array.from($('balanceForm').querySelectorAll('input')).some(field=>{
+   const [account,key]=field.name.split('-');
+   return field.value!==(work.balances[account]?.[key]||'');
+  });
+}
+async function refreshOnlineArchiveQuietly() {
+ if(archiveRefreshInProgress||!canRefreshOnlineArchive())return;
+ archiveRefreshInProgress=true;
+ const owner=mgsAccount.oid, url=base(), scope=mode, clientId=selected, current=work;
+ const stillActive=()=>mgsAccount?.oid===owner&&base()===url&&mode===scope&&work===current&&canRefreshOnlineArchive();
+ try{
+  const changed=await archiveRun(async()=>{
+   if(!stillActive())return false;
+   const previous=connectedArchives.get(clientId);
+   const remote=await archiveRequest('archive',clientId,{}, {signal:AbortSignal.timeout(12000)});
+   if(!stillActive()||!remote.version||remote.version===previous.version)return false;
+   const response=await DemoAPI.withOnlineArchive(clientId,structuredClone(remote.buckets),{},()=>DemoAPI.fetch(url));
+   if(!response.ok)return false;
+   const updated=await response.json();
+   if(!stillActive())return false;
+   const openedId=activeDoc?.id;
+   connectedArchives.set(clientId,remote);
+   work=updated;
+   render();
+   if(openedId)showDoc(openedId);
+   return true;
+  });
+  if(changed)await getReport();
+ }catch{
+  // Keep the displayed workspace during a temporary connection failure and retry on the next check.
+ }finally{archiveRefreshInProgress=false;}
+}
+setInterval(refreshOnlineArchiveQuietly,15000);
+window.addEventListener('focus',refreshOnlineArchiveQuietly);
+document.addEventListener('visibilitychange',refreshOnlineArchiveQuietly);
 $('refreshOnlineArchive').onclick=()=>handle(async()=>{
  if(!archiveReady()||processing||archiveBusy)return;
  await load();
@@ -5703,7 +5858,23 @@ async function enter(){if(document.body.classList.contains('demo-public'))header
  document.getElementById('demoCompanyDisplay').textContent=MGS_PRODUCTION?(mgsUser?.name||'Kundenkonto'):'Testkonto';accountActions.append(out);document.body.classList.remove('demo-public','demo-auth-locked');paintPlan();await load();show('dashboard');await restoreJob();if(a.plan==='datev'){const base=status.textContent;try{const rules=await mgsRequest('rules-status',{signal:AbortSignal.timeout(25000)});if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: '+(rules.connected===true?'verbunden (Lesetest)':'nicht bestätigt');}catch{if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: Lesetest fehlgeschlagen';}}}
 async function sign(){if(processing||reviewBusy)return;try{await ready;if(mgsUser){await enter();return;}await mgsAuth.loginRedirect({scopes:[mgsScope]});}catch(e){status.textContent='Anmeldung: '+e.message;}}
 window.mgsOpenRegistration=(n,intent)=>{if(intent==='purchase'){window.mgsOpenPurchase?.(n);return;}sign();};login.onclick=sign;window.mgsSignInForTransfer=sign;
-async function logout(){if(processing||reviewBusy)return;headerActions.append(out);document.body.classList.add('demo-public');jobPanel.hidden=true;show('plans');if(mgsAuth&&mgsUser)await mgsAuth.logoutRedirect({account:mgsUser,postLogoutRedirectUri:MGS_LOGIN_URL});else location.reload();}
+async function logout(){
+ if(processing||reviewBusy||archiveBusy||out.disabled)return;
+ const account=mgsUser;
+ if(!mgsAuth||!account){location.replace(MGS_LOGIN_URL);return;}
+ out.disabled=true;
+ const options={account,postLogoutRedirectUri:MGS_LOGIN_URL};
+ try{
+  await mgsAuth.logoutPopup({...options,mainWindowRedirectUri:MGS_LOGIN_URL});
+  location.replace(MGS_LOGIN_URL);
+ }catch(error){
+  if(['popup_window_error','empty_window_error','block_nested_popups'].includes(error?.errorCode)){
+   try{await mgsAuth.logoutRedirect(options);return;}
+   catch(redirectError){error=redirectError;}
+  }
+  status.textContent='Abmeldung konnte nicht abgeschlossen werden. '+error.message;
+ }finally{out.disabled=false;}
+}
 out.onclick=logout;document.getElementById('demoAboCancel').hidden=true;document.getElementById('mgsAdminOpen').hidden=true;
 ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=false;});
 })();
