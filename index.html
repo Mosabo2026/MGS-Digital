@@ -476,6 +476,8 @@ function matchRecognizedBooking(row,doc,proposal,scope){
   catch{return false;}
  }
  if(samePage&&row.fields[10]===proposal.comment&&!proposal.markedSplit)return true;
+ if(samePage&&proposal.meteoraSplit&&row.fields[5]===proposal.date&&
+    kassSignedAmount(row.fields[1])===kassSignedAmount(proposal.invoiceTotal))return true;
  const ref=x=>String(x||'').replace(/^0+(?=\d)/,'');
  if(verifiedZ1Proposal(proposal)&&ref(row.fields[4])===ref(proposal.beleg)){
   const amount=kassSignedAmount(row.fields[1]);
@@ -2297,15 +2299,23 @@ function crossCheckedInvoiceSums(lines){
 const receiptCashLine=/\b(?:bar\s+(?:erhalten|bezahlt|gezahlt|empfangen)|bezahlt\s*[:=]?\s*bar|zahlungsart\s*[:=]?\s*bar)\b|^(?:barzahlung|bar\s*gesamt|bar(?:\s+(?:EUR|€))?(?=\s*[:=]?\s*\d))\b/i;
 const nonCashReceipt=/\b(?:Kartenzahlung|Kreditkarte|EC[- ]?Karte|Visa|Mastercard|Maestro|Girocard|unbar|per\s+(?:Bank|Überweisung)|Zahlungsart\s*[:=]?\s*(?:Karte|Überweisung)|Lastschrift|Storno|Gutschrift|Erstattung|nicht\s+bezahlt|unbezahlt)\b/i;
 function readInvoicePage(page) {
- const lines=invoiceLines(page), text=lines.join('\n'), number=invoiceNumberFrom(page,lines);
+ const lines=invoiceLines(page), text=lines.join('\n');
  const index=text.match(/\b(?:Se[il]te|Se[li][lt]e|Page)\s+([1-9]\d?)\s*(?:von|of|\/)\s*([1-9]\d?)\b/i);
  const part=index?Number(index[1]):0, pageCount=index?Number(index[2]):0;
+ const isReceipt=/\b(?:Quittung|Kassenbon|Kaufbeleg|receipt|fi[şs])\b/i.test(text)||
+  mgsTurHints(text)>=3&&mgsTurFields(text).total!==null;
+ const labelledIssuer=lines.find(line=>/^(?:Firma|Belegaussteller|Lieferant)\s*:\s*[\p{L}\d]/iu.test(line));
+ const merchant=labelledIssuer?.replace(/^[^:]+:\s*/,'')||invoiceIssuer(page,lines)||(isReceipt?mgsCompanyCandidate(readablePdfText(page)||page.text)?.name||mgsCompanyCandidate(page.classicReceiptText)?.name||'':'');
+ const explicitParts=documentedSplits(page,text);
+ const meteoraMarks=meteoraAllocationMarks(page,merchant,explicitParts);
+ const allocationText=page.classicAllocationText;
  const native=readablePdfText(page);
  const primaryTotals=registerValues(native?native.split(/\r?\n/).map(line=>line.trim()):[],receiptTotalLabel);
  const printedTotals=[...new Set([
   ...(primaryTotals.length?primaryTotals:registerValues(lines,receiptTotalLabel)).map(item=>item.value),
   ...invoiceTableTotal([native,page.text,page.alternativeText,page.classicText,page.classicReceiptText]),
-  ...crossCheckedInvoiceSums(lines)
+  ...crossCheckedInvoiceSums(lines),
+  ...(meteoraMarks?meteoraPrintedTotals(allocationText):[])
  ])];
  const printed=printedTotals.length===1?{value:printedTotals[0]}:null;
  const amountConflict=printedTotals.length>1;
@@ -2316,10 +2326,7 @@ function readInvoicePage(page) {
   !!tender&&tender.value-(change?.value||0)!==printed.value);
  const layout=!!printed&&/(Rechnungsbetrag|Betrag\s+Netto|Betrag\s+MwSt|St[- .]?Code|Steuerbetrag|Zwischensumme|Nettobetrag)/i.test(text);
  const invoiceWords=/\b(?:Rechnung(?:sdatum|snummer|snr)?|Fatura|Invoice)\b/i.test(text);
- const isReceipt=/\b(?:Quittung|Kassenbon|Kaufbeleg|receipt|fi[şs])\b/i.test(text)||
-  mgsTurHints(text)>=3&&mgsTurFields(text).total!==null;
  const foreignTotal=page.turkishFields?.total??(mgsTurHints(text)>=3?mgsTurFields(text).total:null);
- const isInvoice=!!(number||invoiceWords||isReceipt||page.azureFields?.total?.confidence>=.85);
  const structured=page.azureFields?.total;
  const raw=structured?.value;
  const structuredCents=structured?.confidence>=.85&&typeof (raw?.amount??raw)==='number'?Math.round((raw?.amount??raw)*100):null;
@@ -2334,17 +2341,22 @@ function readInvoicePage(page) {
  const paidNote=lines.some(line=>/^\s*(?:bereits\s+)?bezahlt\s*[.!✓]?\s*$/i.test(line));
  const hasCash=cashLines.length>0;
  const paymentConflict=nonCashReceipt.test(text)||cashAmountConflict;
- const labelledIssuer=lines.find(line=>/^(?:Firma|Belegaussteller|Lieferant)\s*:\s*[\p{L}\d]/iu.test(line));
- const merchant=labelledIssuer?.replace(/^[^:]+:\s*/,'')||invoiceIssuer(page,lines)||(isReceipt?mgsCompanyCandidate(readablePdfText(page)||page.text)?.name||mgsCompanyCandidate(page.classicReceiptText)?.name||'':'');
  const date=invoiceHeaderDate(page)||(isReceipt?scanPageDate(page,'Einkauf / Rechnung').date:'');
+ const suppliedReference=invoiceNumberFrom(page,lines);
+ const splits=meteoraAllocationParts(meteoraMarks,explicitParts,printed?.value??structuredCents,[
+  allocationText,page.classicText,page.text,page.alternativeText
+ ])||explicitParts;
+ const number=suppliedReference||(meteoraMarks&&splits!==explicitParts?meteoraReference(allocationText||page.classicText||page.text):'');
  const currencyEvidence=text+'\n'+(page.classicInvoiceText||'');
  const printedCurrency=/\b(?:TRY|TL)\b|₺/i.test(currencyEvidence)?'TRY':
   text.match(/\b(?:USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b/i)?.[0].toUpperCase()||
   (/€|\bEUR\b/i.test(currencyEvidence)?'EUR':/£/.test(text)?'GBP':foreignTotal!==null?'TRY':'');
- const currency=printedCurrency||String(raw?.currencyCode||'').toUpperCase();
+ const currency=printedCurrency||String(raw?.currencyCode||'').toUpperCase()||
+  (meteoraMarks&&meteoraPrintedTotals(allocationText).length?'EUR':'');
+ const isInvoice=!!(number||invoiceWords||isReceipt||page.azureFields?.total?.confidence>=.85);
  return {page:page.page,number,part,pageCount,merchant,currency,printed:printed?.value??(currency==='TRY'&&Number.isSafeInteger(foreignTotal)?foreignTotal:null),
   structuredCents,date,paymentDates,hasCash,paidNote,isInvoice,isReceipt,invoiceWords,amountConflict,paymentConflict,layout,
-  splits:documentedSplits(page,text),...mgsAccountMarks(page,text)};
+  splits,meteoraMarks,...mgsAccountMarks(page,text)};
 }
 function parseInvoiceAllocation(line){
  const match=String(line).trim().match(/^(?:Kontierung\s*:\s*)?([^=]+?)\s*=\s*([^=]+?)\s*$/i);
@@ -2379,6 +2391,60 @@ function documentedSplits(page,text){
   }
  }
  return [...new Map(parts.map(part=>[part.account+':'+part.value,part])).values()];
+}
+function meteoraAllocationMarks(page,merchant,parts){
+ if(!/^Meteora\b/i.test(merchant)||parts.length!==2)return null;
+ const marks=[...new Set(pdfTextLayer(page).split(/\r?\n/).map(line=>line.trim())
+  .filter(line=>/^[1-9]\d{3,5}$/.test(line)&&line!=='1000'&&line!=='1200'&&
+   parts.every(part=>part.account!==line)))];
+ return marks.length===2?marks:null;
+}
+function meteoraReference(text){
+ const lines=String(text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,40);
+ if(!lines.some(line=>/^Rechnung\s*\/\s*Lieferschein$/i.test(line)))return '';
+ const index=lines.findIndex(line=>/^Bel[ea]g[.\s-]*Nr[.,]?$/i.test(line));
+ if(index<0)return '';
+ const following=lines.slice(index+1,index+4);
+ const customerLabel=following.findIndex(line=>/^Kunden\s*-?\s*Nr/i.test(line));
+ const candidates=[lines[index-1],...following.slice(0,customerLabel<0?following.length:customerLabel)];
+ const references=[...new Set(candidates.filter(line=>/^\d{7}$/.test(line||'')))];
+ return references.length===1?references[0]:'';
+}
+function meteoraPrintedTotals(text){
+ const lines=String(text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const value=/^\d+(?:\.\d{3})*,\d{2}$/;
+ return lines.flatMap((line,index)=>{
+  const match=line.match(/^Zahlbetrag\s+Euro\s*:?\s*(.*)$/i);
+  if(!match)return [];
+  const written=match[1].trim()||lines[index+1]||'';
+  return value.test(written)?[kassSignedAmount(written)]:[];
+ });
+}
+function meteoraAllocationParts(marks,parts,total,readings){
+ if(!marks||!Number.isSafeInteger(total)||total<=0||parts.some(part=>part.value<=0))return null;
+ const [first,second]=marks;
+ const net=parts.reduce((sum,part)=>sum+part.value,0);
+ const money='(\\d+(?:\\.\\d{3})*,\\d{2})';
+ for(const text of readings.filter(Boolean)){
+  if(!/Brutto\s*-?\s*1\s*\/\s*2/i.test(text)||!/\bMwSt\b/i.test(text))continue;
+  const lines=String(text).split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(line=>line.trim());
+  for(const [grossCode,taxCode] of [[first,second],[second,first]]){
+   const grossPattern=new RegExp('^'+grossCode+'\\s+'+money+'(?:\\s*(?:€|EUR))?$','i');
+   const taxPattern=new RegExp('^'+money+'\\s+'+taxCode+'\\s+'+money+'(?:\\s*(?:€|EUR))?$','i');
+   const gross=[...new Set(lines.flatMap(line=>{
+    const match=line.match(grossPattern);
+    return match?[kassSignedAmount(match[1])]:[];
+   }))];
+   const tax=[...new Set(lines.flatMap(line=>{
+    const match=line.match(taxPattern);
+    return match&&kassSignedAmount(match[1])===net?[kassSignedAmount(match[2])]:[];
+   }))];
+   if(gross.length===1&&tax.length===1&&gross[0]>0&&tax[0]>0&&gross[0]+net+tax[0]===total){
+    return [{account:grossCode,value:gross[0]},...parts,{account:taxCode,value:tax[0]}];
+   }
+  }
+ }
+ return null;
 }
 function invoiceAllocationMatches(parts,amount){
  return parts.length>0&&parts.reduce((sum,part)=>sum+part.value,0)===amount;
@@ -2441,7 +2507,7 @@ function recognizedInvoices(doc) {
   const splits=manual||scanned;
   return [{number,pages:group.map(p=>p.page),headPage:head.page,page:amountPage,
    merchant:head.merchant||group.find(p=>p.merchant)?.merchant||'',
-   date,amount,splits,currency:currencies.length===1?currencies[0]:'',
+   date,amount,splits,meteoraSplit:!manual&&group.some(page=>page.meteoraMarks)&&invoiceAllocationMatches(splits,amount),currency:currencies.length===1?currencies[0]:'',
    markedAccounts:unique(group.flatMap(p=>p.markedAccounts)), handwrittenAccounts:unique(group.flatMap(p=>p.handwrittenAccounts)),
    isolatedAccounts:unique(group.flatMap(p=>p.isolatedAccounts)),
    cash:group.some(p=>p.hasCash),paidNote:group.some(p=>p.paidNote),
@@ -2470,7 +2536,7 @@ function invoiceBookingProposals(invoices,client,general) {
     line:'Bestätigter Kontierungsvermerk mit Teilbetrag',amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),
     invoiceTotal:amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
     account:part.account,note:paymentNote+basis+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
-    autoDraft:true,invoiceRecognition:true,markedSplit:true}));
+    autoDraft:true,invoiceRecognition:true,markedSplit:true,meteoraSplit:invoice.meteoraSplit}));
   }
   const unresolvedAllocation=needsInvoiceAllocation(invoice);
   return [{key:invoice.page+':azure-cash',page:invoice.page,line:invoice.cash?'Rechnungsbetrag und Barzahlungsvermerk gelesen':'Rechnungsbetrag gelesen · Bereich Kasse',
@@ -2700,7 +2766,7 @@ function getClassicOCR(){
 }
 const CLASSIC_READING_VERSION=12;
 function classicFields(reading){
- const fields=Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText','classicRegisterText','classicCashText','classicBankText','classicReceiptText','classicRegisterVariants','classicCurrencyText']
+ const fields=Object.fromEntries(['classicText','classicHeaderText','classicInvoiceText','classicRegisterText','classicCashText','classicBankText','classicReceiptText','classicRegisterVariants','classicCurrencyText','classicAllocationText']
   .filter(key=>typeof reading?.[key]==='string'&&reading[key].trim())
   .map(key=>[key,reading[key].slice(0,key==='classicBankText'?45000:50000)]));
  if([2,3,4,5,6,7,8,9,10,11,CLASSIC_READING_VERSION].includes(reading?.classicReadingVersion))fields.classicReadingVersion=reading.classicReadingVersion;
@@ -2724,6 +2790,8 @@ function classicPlan(page){
   return !registerComplete(reg)||!reg.strongReference?{z1:true,currency}:currency?{currency:true}:null;
  }
  const invoice=type==='Einkauf / Rechnung'?readInvoicePage(page):null;
+ if(invoice?.meteoraMarks&&!page.classicAllocationText&&
+    (!invoiceAllocationMatches(invoice.splits,invoice.printed)||!invoice.number))return {meteoraAllocation:true};
  const accountCrop=invoice?.isInvoice&&!invoice.isReceipt&&!page.classicAccountVersion&&
   !invoice.markedAccounts.length&&!invoice.isolatedAccounts.length&&!invoice.splits.length;
  if(accountCrop)return {accountCrop:true,full:!readablePdfText(page)&&!page.classicText};
@@ -2882,6 +2950,11 @@ async function readClassicPages(file,pages,onProgress,isPaused=()=>false,imageCr
  }
  async function read(source,page,plan){
   const result={page:page.page,classicReadingVersion:CLASSIC_READING_VERSION};
+  if(plan.meteoraAllocation){
+   result.classicAllocationText=await recognize(source,imageCrop,'11',{scaleUp:false,enhance:false});
+   output.push(result);
+   return;
+  }
   if(plan.targo){
    result.classicBankText=await recognize(source,imageCrop,'6',{scaleUp:false,enhance:false});
    output.push(result);
