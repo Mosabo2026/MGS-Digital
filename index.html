@@ -2182,6 +2182,18 @@ function invoiceLines(page) {
 function normalizeReInvoiceNumber(match){
  return 'RE'+match[1].replace(/\s+/g,'')+'-'+match[2];
 }
+const invoiceHeaderTitle=/^(?:Rechnung|Invoice)\s*(?:$|\/\s*Lieferschein\b)/i;
+const invoiceDocumentLabel=/^Beleg[.\s-]*(?:Nr|Nummer)\b[.,]?\s*[:#]?\s*(.*)$/i;
+function invoiceDocumentReference(lines){
+ const numbers=[...new Set(lines.flatMap((line,index)=>{
+  const label=line.match(invoiceDocumentLabel);
+  if(!label)return [];
+  const reference=label[1].trim()||lines[index+1]||'';
+  return /^[A-Z0-9][A-Z0-9/.-]{1,39}$/i.test(reference)&&/\d/.test(reference)&&!scanDateTokens(reference).length
+   ?[reference.toUpperCase()]:[];
+ }))];
+ return numbers.length===1?numbers[0]:'';
+}
 function invoiceNumberFrom(page, lines) {
  const tableReference=page.mode==='OCR-Text manuell korrigiert'?'':page.classicInvoiceTable?.reference;
  if(tableReference)return tableReference;
@@ -2209,6 +2221,11 @@ function invoiceNumberFrom(page, lines) {
   return match&&/\d/.test(match[1])?[match[1].toUpperCase()]:[];
  }))];
  if(receiptNumbers.length===1)return receiptNumbers[0];
+ const header=lines.slice(0,30);
+ if(header.some(line=>invoiceHeaderTitle.test(line))){
+  const reference=invoiceDocumentReference(header);
+  if(reference)return reference;
+ }
  const repeated = [...new Set(lines.flatMap(line =>
   [...line.toUpperCase().matchAll(/\bRE\s*((?:\d\s*){4,8})[-/]\s*(\d{2,8})\b/g)]
    .map(normalizeReInvoiceNumber)))];
@@ -2249,7 +2266,20 @@ function invoiceHeaderDate(page) {
   }
  }
  const date=page.azureFields?.date;
- return date?.confidence>=.85 ? scanDateTokens(String(date.value||''))[0]||'' : '';
+ const structuredDate=date?.confidence>=.85?scanDateTokens(String(date.value||''))[0]:'';
+ if(structuredDate)return structuredDate;
+ const headerDates=readings.flatMap(reading=>{
+  const header=String(reading||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,30);
+  const title=header.findIndex(line=>invoiceHeaderTitle.test(line));
+  const reference=header.findIndex((line,index)=>index>title&&invoiceDocumentLabel.test(line));
+  const customer=header.findIndex((line,index)=>index>reference&&/^Kund[\p{L}]{1,5}[.\s-]*(?:Nr[.,]?|Nummer)\b/iu.test(line));
+  if(title<0||reference<0||customer<0||customer-reference>6)return [];
+  const fields=header.slice(reference,customer);
+  if(fields.some(line=>/\b(?:Liefer|Zahlungs|Leistungs)[\s-]*datum|\bfällig/i.test(line))||!invoiceDocumentReference(fields))return [];
+  return fields.flatMap(line=>/^\d{1,2}[./-]\d{1,2}[./-]20\d{2}$/.test(line)?scanDateTokens(line):[]);
+ });
+ const unique=[...new Set(headerDates)];
+ return unique.length===1?unique[0]:'';
 }
 function invoiceIssuer(page,lines){
  const legalName=/(?:^|[,;|]|[ \t]{3,})\s*([\p{L}][\p{L}\d&.'’-]*(?:[ \t]{1,2}[\p{L}\d&.'’-]+){0,8}[ \t]+(?:GmbH|UG|OHG|AG|KG))\b/gu;
@@ -2267,7 +2297,28 @@ function invoiceIssuer(page,lines){
  return brand||'';
 }
 const receiptTotalLabel=/^(?:Gesamtbetrag|Rechnungssumme|Rechnungsbetrag|Rg\s*[.-]*\s*Betrag|Endbetrag|Endsumme|Zahlbetrag|Zahlungsbetrag|Bruttobetrag|Brutto\s*[- ]\s*Gesamt|Gesamt\s*[- ]\s*Brutto|Gesamtsumme|Gesamt\s+Brutto|Summe\s+Brutto|(?:Summe|Gesamt|Total)(?=\s*[:=]?\s*(?:EUR\b|€|\d|$))|Zu\s+(?:zahlen|bezahlen)|Grand\s+total|Toplam)\b\s*[:=]?/i;
-function invoicePrintedTotals(lines){
+function invoicePayableTotals(readings){
+ const label=/^(?:Zahlbetrag|Zahlungsbetrag|zu zahlen|zu bezahlen)\b\s*(EUR(?:O)?|€)?\s*(:)?\s*(.*)$/i;
+ const amount=/^(\d+(?:\.\d{3})*,\d{2})\s*(EUR(?:O)?|€)?\s*[|!\]]*$/i;
+ return readings.filter(Boolean).flatMap(reading=>{
+  const lines=reading.split('\n\n--- PDF-Textschicht')[0].split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  return lines.flatMap((line,index)=>{
+   const match=line.match(label);
+   if(!match)return [];
+   const [,currency,separator,tail]=match;
+   const field=(tail||lines[index+1]||'').match(amount);
+   if(!field||!tail&&!currency&&!separator&&!field[2])return [];
+   return [{value:kassSignedAmount(field[1]),currency:currency||field[2]?'EUR':''}];
+  });
+ });
+}
+function invoicePrintedTotals(lines,hasExplicitPayable=false){
+ // A bare column heading can be followed by the value of a different column in OCR reading order.
+ if(hasExplicitPayable)lines=lines.map((line,index)=>{
+  if(!/^Endbetrag\s+(?:Euro|EUR|€)$/i.test(line))return line;
+  const headings=lines.slice(Math.max(0,index-7),index).join(' ');
+  return /\b(?:Brutto|Gesamtnetto)\b/i.test(headings)&&/\b(?:USt|MwSt)\b/i.test(headings)?'':line;
+ });
  const printed=registerValues(lines,receiptTotalLabel).map(item=>item.value);
  for(const [index,line] of lines.entries()){
   const label=line.match(receiptTotalLabel);
@@ -2334,9 +2385,13 @@ function readInvoicePage(page) {
  const allocationMarks=isReceipt?[]:invoiceAllocationMarks(page,explicitParts,lines);
  const allocationText=page.classicAllocationText;
  const native=readablePdfText(page);
- const primaryTotals=invoicePrintedTotals(native?native.split(/\r?\n/).map(line=>line.trim()):[]);
+ const payableReadings=page.mode==='OCR-Text manuell korrigiert'?[page.text]:
+  [native,page.text,page.recoveredText,page.alternativeText,page.classicText,page.classicInvoiceText,page.classicReceiptText,allocationText];
+ const payable=invoicePayableTotals(payableReadings);
+ const primaryTotals=invoicePrintedTotals(native?native.split(/\r?\n/).map(line=>line.trim()):[],payable.length>0);
  const printedTotals=[...new Set([
-  ...(primaryTotals.length?primaryTotals:invoicePrintedTotals(lines)),
+  ...(primaryTotals.length?primaryTotals:invoicePrintedTotals(lines,payable.length>0)),
+  ...payable.map(total=>total.value),
   ...invoiceTableTotal([native,page.text,page.alternativeText,page.classicText,page.classicReceiptText]),
   ...crossCheckedInvoiceSums(lines),
   ...(allocationMarks.length?markedInvoiceTotals(allocationText):[]),
@@ -2379,6 +2434,7 @@ function readInvoicePage(page) {
   text.match(/\b(?:USD|GBP|CHF|PLN|DKK|SEK|NOK|JPY|CAD|AUD|CZK|HUF|RON)\b/i)?.[0].toUpperCase()||
   (/€|\bEUR\b/i.test(currencyEvidence)?'EUR':/£/.test(text)?'GBP':foreignTotal!==null?'TRY':'');
  const currency=printedCurrency||String(raw?.currencyCode||'').toUpperCase()||table?.currency||
+  (payable.some(total=>total.currency==='EUR')?'EUR':'')||
   (allocationMarks.length&&markedInvoiceTotals(allocationText).length&&/€|\bEUR(?:O)?\b/i.test(allocationText)?'EUR':'');
  const isInvoice=!!(number||invoiceWords||isReceipt||page.azureFields?.total?.confidence>=.85);
  return {page:page.page,number,part,pageCount,merchant,currency,printed:printed?.value??(currency==='TRY'&&Number.isSafeInteger(foreignTotal)?foreignTotal:null),
