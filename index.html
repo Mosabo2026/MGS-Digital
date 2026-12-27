@@ -423,7 +423,7 @@ const fmt=c=>((c<0?'-':'')+Math.floor(Math.abs(c)/100)+','+String(Math.abs(c)%10
 function cents(v){let s=String(v).trim().replace(/\s/g,'');if(s.includes(',')){if(!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(s))throw Error('Ungültiger Betrag');s=s.replace(/\./g,'').replace(',','.')}else if(!/^-?\d+(?:\.\d{1,2})?$/.test(s))throw Error('Ungültiger Betrag');let n=Math.round(Number(s)*100);if(!Number.isSafeInteger(n))throw Error('Ungültiger Betrag');return n}
 const date=(period,d)=>String(d).padStart(2,'0')+'.'+period.slice(5)+'.'+period.slice(0,4);
 function row(n,amount,gg,account,beleg,d,text,period,confirmed=true){return {id:uid(),fields:[String(n),fmt(amount),gg,'0',beleg,date(period,d),account,'0','0',abrFromDate(date(period,d)),text,'','','',''],source:'Fiktiver Musterbeleg '+beleg,confirmed}}
-function sample(period){return [row(1,125000,'8400','1000','M-01',1,'Umsatz Erlöse 19%',period),row(2,-4500,'904250','1000','M-01',1,'Muster-Reinigung',period),row(3,-60000,'1360','1000','M-01',1,'Bankeinzahlung',period),row(4,60000,'1360','1200','B-01',2,'Bankeinzahlung',period),row(5,-12500,'4360','1200','B-02',3,'Versicherung',period,false),row(6,-1990,'1792','1000','M-02',4,'Muster-Ausgabe ungeklärt',period,false)]}
+function sample(period){return [row(1,125000,'8400','1000','M-01',1,'Umsatz Erlöse 19%',period),row(2,-4500,'904250','1000','M-01',1,'Muster-Reinigung',period),row(3,-60000,'1360','1000','M-01',1,'Bankeinzahlung',period),row(4,60000,'1360','1200','B-01',2,'Bankeinzahlung',period),row(5,-12500,'4360','1200','B-02',3,'Versicherung',period,false),row(6,-1990,'1792','1000','M-02',4,'Muster-Ausgabe',period,false)]}
 function doc(period){return {id:uid(),name:'MUSTER-Kassenbeleg.pdf',pages:[{page:1,mode:'OCR (Simulation)',text:'FIKTIVER TESTBELEG — keine echte Rechnung\nGeschäftstag: '+date(period,4)+'\nBeleg: M-02\nMuster-Reinigung\nBar bezahlt: 24,50 EUR\nGegenkonto nach Regel prüfen.'}]}}
 const state=new Map();
 let onlineSession=null;
@@ -817,7 +817,12 @@ const EXTF_COLS=["Umsatz (ohne Soll/Haben-Kz)", "Soll/Haben-Kennzeichen", "WKZ U
 const EXTF_META=["EXTF", "300", "21", "Buchungsstapel", "4", "20261126200256348", "", "SV", "", "", "", "", "20260101", "4", "20261101", "20261124", "", "", "0", "0", "0", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
 function csv(w,client,period,order='date',format='mms'){
  const quote=x=>/[;"\r\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':String(x);
- const book=orderedBookingRows(w.rows,order);
+ const book=orderedBookingRows(w.rows,order).map(r=>{
+  if(r.source!=='Fiktiver Musterbeleg M-02'||r.fields[4]!=='M-02'||r.fields[10]!=='Muster-Ausgabe ungeklärt')return r;
+  const fields=r.fields.slice();
+  fields[10]='Muster-Ausgabe';
+  return {...r,fields};
+ });
  let rows;
  if(format==='mms'){
   if(book.some(r=>Object.keys(r.extfExtras||{}).some(i=>i!=='2')))throw Error('Dieser Stapel enthält DATEV-Zusatzfelder. Bitte ein EXTF-Format wählen.');
