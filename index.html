@@ -3840,9 +3840,9 @@ async function archiveGetRemote(clientId,doc) {
  const kind=archiveKind(doc.name,'');
  return new File([await result.blob()],doc.name,{type:archiveMime[kind]||'application/octet-stream'});
 }
-async function archiveUploadOriginal(clientId,file,fileId,onPart=()=>{}) {
- const kind=archiveKind(doc.name,file.type);
- if(!kind||file.size<1||file.size>OCR_LIMIT.bytes)throw Error('Ungültige Originaldatei: '+file.name);
+async function archiveUploadOriginal(clientId,file,fileId,{onPart=()=>{},name=file.name}={}) {
+ const kind=archiveKind(name,file.type);
+ if(!kind||file.size<1||file.size>OCR_LIMIT.bytes)throw Error('Ungültige Originaldatei: '+name);
  const args={file:fileId,kind,size:file.size};
  const chunk=4*1024*1024;
  for(let offset=0;offset<file.size;offset+=chunk){
@@ -3854,7 +3854,7 @@ async function archiveUploadOriginal(clientId,file,fileId,onPart=()=>{}) {
 }
 async function archiveStoreRemote(clientId,doc,file) {
  const fileId=crypto.randomUUID();
- await archiveUploadOriginal(clientId,file,fileId);
+ await archiveUploadOriginal(clientId,file,fileId,{name:doc.name});
  doc.cloudFile=fileId;
 }
 function archiveRun(task) {
@@ -4861,10 +4861,10 @@ async function uploadServerOriginals(job,files,state){
  const server=job.server;
  for(let index=server.uploaded;index<files.length;index++){
   const file=files[index];
-  await archiveUploadOriginal(job.client,file,state.fileIds[index],offset=>{
+  await archiveUploadOriginal(job.client,file,state.fileIds[index],{onPart:offset=>{
    if(jobPause)throw Error('Upload pausiert.');
    paintJob(job,'Original-Upload: Datei '+(index+1)+'/'+files.length+' · '+Math.floor(100*offset/file.size)+' %');
-  });
+  }});
   server.uploaded=index+1;
   await jobSave(job);
  }
