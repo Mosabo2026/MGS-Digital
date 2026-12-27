@@ -3840,17 +3840,21 @@ async function archiveGetRemote(clientId,doc) {
  const kind=archiveKind(doc.name,'');
  return new File([await result.blob()],doc.name,{type:archiveMime[kind]||'application/octet-stream'});
 }
-async function archiveStoreRemote(clientId,doc,file) {
+async function archiveUploadOriginal(clientId,file,fileId,onPart=()=>{}) {
  const kind=archiveKind(doc.name,file.type);
- if(!kind||file.size<1||file.size>OCR_LIMIT.bytes)throw Error('Ungültige Originaldatei: '+doc.name);
- const fileId=crypto.randomUUID();
+ if(!kind||file.size<1||file.size>OCR_LIMIT.bytes)throw Error('Ungültige Originaldatei: '+file.name);
  const args={file:fileId,kind,size:file.size};
  const chunk=4*1024*1024;
  for(let offset=0;offset<file.size;offset+=chunk){
+  onPart(offset);
   await archiveRequest('archive-part',clientId,{...args,part:offset/chunk},
    {method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file.slice(offset,offset+chunk)});
  }
  await archiveRequest('archive-complete',clientId,args,{method:'POST'});
+}
+async function archiveStoreRemote(clientId,doc,file) {
+ const fileId=crypto.randomUUID();
+ await archiveUploadOriginal(clientId,file,fileId);
  doc.cloudFile=fileId;
 }
 function archiveRun(task) {
@@ -4729,7 +4733,7 @@ $('cropStage').addEventListener('pointerdown',e=>{cropAnchor=cropPoint(e);$('cro
 // Persistent OCR job, isolated by signed-in customer. No private rules or tokens in this store.
 let currentJob=null,jobPause=false,jobRunning=false;
 const jobPanel=document.createElement('section');jobPanel.id='mgsJobPanel';jobPanel.className='log';jobPanel.hidden=true;
-jobPanel.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>Belegverarbeitung · Arbeitsstand</b><span id="mgsJobState" role="status" aria-live="polite"></span></div><p id="mgsJobInfo"></p><progress id="mgsJobProgress" value="0" max="1" style="width:100%;height:14px"></progress><p id="mgsJobDetail" style="overflow-wrap:anywhere"></p><div class="row"><button type="button" class="primary" id="mgsJobResume">Verarbeitung fortsetzen</button><button type="button" id="mgsJobPause">Pausieren</button><button type="button" id="mgsJobDiscard">Auftrag verwerfen</button></div><small>Nach vollständigem Seiten-Upload arbeitet Azure auch bei geschlossenem Browser weiter. Das Belegarchiv zeigt den Speicherort nach der Übernahme.</small>';
+jobPanel.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>Belegverarbeitung · Arbeitsstand</b><span id="mgsJobState" role="status" aria-live="polite"></span></div><p id="mgsJobInfo"></p><progress id="mgsJobProgress" value="0" max="1" style="width:100%;height:14px"></progress><p id="mgsJobDetail" style="overflow-wrap:anywhere"></p><div class="row"><button type="button" class="primary" id="mgsJobResume">Verarbeitung fortsetzen</button><button type="button" id="mgsJobPause">Pausieren</button><button type="button" id="mgsJobDiscard">Auftrag verwerfen</button></div><small>Bei aktivem Online-Archiv verarbeitet Azure unterstützte Originale nach dem Upload auch bei geschlossenem Browser. Der Arbeitsstand zeigt, wann der Upload abgeschlossen ist.</small>';
 $('status').after(jobPanel);
 function jobOwner(){const oid=mgsAccount?.oid;if(!oid||!mgsAccount.active)throw Error('Bitte mit aktivem Abo anmelden.');return oid;}
 function jobDB(owner){return new Promise((resolve,reject)=>{const r=indexedDB.open('mgs-ocr-jobs-v1:'+owner,1);r.onupgradeneeded=()=>r.result.createObjectStore('job');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error('Auftragsspeicher nicht verfügbar.'));r.onblocked=()=>reject(Error('Auftragsspeicher blockiert.'));});}
@@ -4772,20 +4776,20 @@ function jobCounts(j){const done=j.entries.reduce((n,e)=>n+e.pages.length,0),fai
 function paintJob(j,detail=''){
  if(j?.status==='done')j=null;
  currentJob=j;updateScanControls();jobPanel.hidden=!j||document.body.classList.contains('demo-public');if(!j)return;
- const needsOriginals=j.tabFilesOnly&&!tabUploadFiles.has(j.id)&&!j.server?.imported;
+ const needsOriginals=j.tabFilesOnly&&!tabUploadFiles.has(j.id)&&!j.server?.imported&&(!j.server?.originals||!j.server.state||j.server.state.status==='uploading');
  const c=jobCounts(j),remote=j.server?.state,base=j.server?.baseDone||0;
  const done=Math.max(c.done,base+(remote?.next||0)),total=c.total;
  const running=remote&&['queued','running'].includes(remote.status),stale=running&&Date.now()-Date.parse(remote.updated)>300000;
- $('mgsJobState').textContent=jobRunning?(jobPause?'Pause angefordert':'Upload / Übernahme läuft'):j.server?.imported?'Archiviert · Azure-Aufräumen':remote?.status==='done'?'Azure fertig · Übernahme bereit':running?'Azure arbeitet im Hintergrund':remote?.status==='uploading'?'Upload fortsetzen':'Fortsetzung erforderlich';
+ $('mgsJobState').textContent=jobRunning?(jobPause?'Pause angefordert':'Upload / Übernahme läuft'):j.server?.imported?'Archiviert · Azure-Aufräumen':remote?.archived?'Im Online-Archiv gespeichert':remote?.status==='done'?'Azure fertig · Übernahme bereit':running?'Azure arbeitet im Hintergrund':remote?.status==='uploading'?'Upload fortsetzen':'Fortsetzung erforderlich';
  if(needsOriginals)$('mgsJobState').textContent='Originaldatei erneut auswählen';
  $('mgsJobInfo').textContent=done+' von '+total+' Seiten ausgelesen · '+(config?.clients.find(c=>c.id===j.client)?.name||j.client)+' · '+monthLabel(j.period)+' · '+(j.scope==='1000'?'Kasse':'Bank');
  $('mgsJobProgress').max=Math.max(1,total);$('mgsJobProgress').value=done;
  $('mgsJobDetail').textContent=detail||remote?.detail||j.detail||'Zwischenstand gespeichert.';
  $('mgsJobResume').textContent=remote?.status==='done'||j.server?.imported?'Ergebnisse übernehmen / abschließen':stale?'Azure-Auftrag erneut anstoßen':'Verarbeitung fortsetzen';
  if(needsOriginals)$('mgsJobDetail').textContent='Für diesen Auftrag muss dieselbe Originaldatei im ursprünglichen Mandanten, Monat und Bereich erneut ausgewählt werden.';
- $('mgsJobResume').hidden=needsOriginals||jobRunning||(running&&!stale);$('mgsJobResume').disabled=processing||activePlan<2;
+ $('mgsJobResume').hidden=needsOriginals||jobRunning||(running&&!stale)||(j.remoteOnly&&remote?.status==='uploading');$('mgsJobResume').disabled=processing||activePlan<2;
  $('mgsJobPause').hidden=!jobRunning;$('mgsJobPause').disabled=jobPause;
- $('mgsJobDiscard').hidden=jobRunning||running||j.server?.imported;$('mgsJobDiscard').disabled=processing;
+ $('mgsJobDiscard').hidden=jobRunning||running||j.server?.imported||j.remoteOnly;$('mgsJobDiscard').disabled=processing;
 }
 let jobPolling=false;
 async function restoreJob(){
@@ -4793,16 +4797,46 @@ async function restoreJob(){
  jobPolling=true;
  try{
   const owner=jobOwner(),job=await jobRead(owner);
+  if(!job&&mgsAccount.cloudUpload){
+   const {job:remote}=await mgsRequest('job-status',{signal:AbortSignal.timeout(20000)});
+   if(mgsAccount?.oid!==owner||jobRunning||processing)return;
+   if(remote?.originals&&!remote.archived){
+    paintJob({id:remote.id,owner,client:remote.client,period:remote.period,scope:remote.scope,remoteOnly:true,
+     entries:[{pages:[],count:remote.total}],server:{state:remote,originals:true}});
+   }else paintJob(null);
+   return;
+  }
   if(job?.server&&!job.server.imported){
    try{
     const result=await mgsRequest('job-status?id='+encodeURIComponent(job.id),{signal:AbortSignal.timeout(20000)});
     if(result.job)job.server.state=result.job;
-   }catch{
+   }catch(error){
+    if(job.server.originals&&error.httpStatus===404){
+     const archive=await archiveRequest('archive',job.client);
+     const receipts=archive.buckets[job.period]?.uploadReceipts||[];
+     if(job.entries.every((_,index)=>receipts.includes(job.id+'/'+index)))job.server.state={archived:true};
+    }
+    if(!job.server.state?.archived){
     if(mgsAccount?.oid===owner&&!jobRunning)paintJob(job,'Azure-Status derzeit nicht verfügbar. Lokaler Stand bleibt erhalten.');
     return;
+    }
    }
   }
   if(mgsAccount?.oid!==owner||jobRunning)return;
+  if(job?.server?.originals&&job.server.state?.archived&&!processing&&!reviewBusy){
+   await jobLock(owner,async()=>{
+    if((await jobRead(owner))?.id!==job.id)return;
+    await jobClear(owner);
+    tabUploadFiles.delete(job.id);
+    paintJob(null);
+    if(selected===job.client&&currentPeriod===job.period&&mode===job.scope){
+     $('uploadForm').reset();cropSelection=null;invalidateScan();setScanStep(3);
+     await refreshOnlineArchiveQuietly();
+    }
+    msg(job.server.state.detail||'Belege im Online-Archiv gespeichert.');
+   });
+   return;
+  }
   if(!job){paintJob(null);return;}
   paintJob(job,job.server?'':'Lokaler Auftrag gefunden. Verarbeitung fortsetzen, um offene Seiten an Azure zu übertragen.');
   const ready=job.server?.imported||job.server?.state?.status==='done';
@@ -4823,15 +4857,40 @@ async function uploadServerPages(j,files){let index=0;const srv=j.server;
  for(let f=0;f<files.length;f++){const file=files[f],entry=srv.entries[f];if(entry.done===entry.count)continue;if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const lib=await getPDF(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;try{if(pdf.numPages!==entry.count)throw Error('Seitenzahl hat sich geändert.');for(let i=entry.done+1;i<=entry.count;i++){if(index<srv.uploaded){index++;continue;}if(jobPause)throw Error('Upload pausiert.');const page=await pdf.getPage(i),canvas=document.createElement('canvas');try{const base=page.getViewport({scale:1}),scale=Math.min(3.5,Math.sqrt(OCR_LIMIT.pixels/(base.width*base.height))),vp=page.getViewport({scale});canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;await send(canvas,null,readPDFLines(await page.getTextContent()));}finally{canvas.width=canvas.height=0;page.cleanup();}}}finally{await pdf.destroy();}}else{if(index<srv.uploaded){index++;continue;}const bitmap=await createImageBitmap(file);try{await send(bitmap,j.entries[f].crop||null,'');}finally{bitmap.close();}}}
  if(index!==srv.remaining||srv.uploaded!==srv.remaining)throw Error('Upload nicht vollständig.');
 }
+async function uploadServerOriginals(job,files,state){
+ const server=job.server;
+ for(let index=server.uploaded;index<files.length;index++){
+  const file=files[index];
+  await archiveUploadOriginal(job.client,file,state.fileIds[index],offset=>{
+   if(jobPause)throw Error('Upload pausiert.');
+   paintJob(job,'Original-Upload: Datei '+(index+1)+'/'+files.length+' · '+Math.floor(100*offset/file.size)+' %');
+  });
+  server.uploaded=index+1;
+  await jobSave(job);
+ }
+}
 async function serverDocuments(j,files){
  if(j.server?.imported)return j.entries.map(e=>({name:e.name,pages:e.pages}));
+ if(!j.server){
+  const kinds=files.map(file=>archiveKind(file.name,file.type));
+  const originals=mgsAccount?.cloudUpload===true&&!!connectedArchives.get(j.client)?.version&&
+   kinds.every(kind=>['pdf','jpeg','png'].includes(kind))&&j.entries.every(entry=>!entry.crop&&!entry.pages.length&&entry.name.length<=240);
+  if(originals){
+   const total=j.entries.reduce((sum,entry)=>sum+entry.count,0);
+   if(total>500)throw Error('Maximal 500 Seiten je Azure-Auftrag.');
+   const entries=j.entries.map((entry,index)=>({name:entry.name,kind:kinds[index],size:files[index].size,count:entry.count,done:0}));
+   j.server={originals:true,entries,baseDone:0,remaining:total,uploaded:0,state:null};
+   await jobSave(j);
+  }
+ }
  if(!j.server){const c=jobCounts(j);if(c.done===c.total)return j.entries.map(e=>({name:e.name,pages:e.pages}));if(c.total>500)throw Error('Maximal 500 Seiten je Azure-Auftrag.');j.server={entries:j.entries.map(e=>({count:e.count,done:e.pages.length})),baseDone:c.done,baseFailed:c.failed,remaining:c.total-c.done,uploaded:0,state:null};await jobSave(j);}
  const srv=j.server;let state;
  try{state=(await mgsRequest(serverPath('status',j),{signal:AbortSignal.timeout(20000)})).job;}catch(e){if(e.httpStatus!==404)throw e;}
- if(!state){srv.uploaded=0;await jobSave(j);state=await mgsRequest('job-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id,client:j.client,period:j.period,scope:j.scope,entries:srv.entries}),signal:AbortSignal.timeout(30000)});}
+ if(!state){srv.uploaded=0;await jobSave(j);state=await mgsRequest('job-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:j.id,client:j.client,period:j.period,scope:j.scope,entries:srv.entries,originals:srv.originals===true}),signal:AbortSignal.timeout(30000)});}
  srv.state=state;await jobSave(j);
- if(state.status==='uploading'){await uploadServerPages(j,files);if(jobPause)throw Error('Upload pausiert.');srv.state=await serverPost('start',j);await jobSave(j);paintJob(j,'Upload vollständig. Azure arbeitet jetzt unabhängig vom Rechner.');return null;}
+ if(state.status==='uploading'){if(srv.originals)await uploadServerOriginals(j,files,state);else await uploadServerPages(j,files);if(jobPause)throw Error('Upload pausiert.');srv.state=await serverPost('start',j);await jobSave(j);paintJob(j,srv.originals?'Upload vollständig. Azure verarbeitet und archiviert die Dateien. Du kannst die App jetzt schließen.':'Seiten-Upload vollständig. Azure liest die Texte im Hintergrund. Die Übernahme erfolgt in der App.');return null;}
  if(['blocked','queued','running'].includes(state.status)){if(state.status==='blocked'||Date.now()-Date.parse(state.updated)>300000){srv.state=await serverPost('start',j);await jobSave(j);}return null;}
+ if(srv.originals)return null;
  if(state.status!=='done')throw Error('Azure-Auftrag ist noch nicht zur Übernahme bereit.');
  let index=0;for(let f=0;f<srv.entries.length;f++){const e=srv.entries[f],entry=j.entries[f];for(let p=e.done+1;p<=e.count;p++,index++){if(p<=entry.pages.length)continue;if(jobPause)throw Error('Übernahme pausiert.');paintJob(j,'Azure-Ergebnisse übernehmen: '+(index+1)+'/'+srv.remaining);const result=await mgsRequest(serverPath('result',j,index),{signal:AbortSignal.timeout(30000)});if(result.page!==p||typeof result.text!=='string')throw Error('Azure-Ergebnis passt nicht zur Seite.');entry.pages.push(result);try{await jobSave(j);}catch(err){entry.pages.pop();throw err;}}}
  return j.entries.map(e=>({name:e.name,pages:e.pages}));
@@ -4844,7 +4903,7 @@ async function resumeStoredJob(owner,id,openWorkspace){
   const job=await jobRead(owner);
   if(!job||(id&&job.id!==id)||mgsAccount?.oid!==owner||processing)return;
   const files=job.tabFilesOnly?tabUploadFiles.get(job.id):await jobFiles(owner);
-  if((!files||files.length!==job.entries.length)&&!job.server?.imported)throw Error('Originaldateien im Zwischenstand fehlen. Bitte dieselben Dateien erneut auswählen.');
+  if((!files||files.length!==job.entries.length)&&!job.server?.imported&&(!job.server?.originals||!job.server.state||job.server.state.status==='uploading'))throw Error('Originaldateien im Zwischenstand fehlen. Bitte dieselben Dateien erneut auswählen.');
   if(!config.clients.some(c=>c.id===job.client))throw Error('Mandant ist nicht mehr verfügbar.');
   if(openWorkspace){
    $('client').value=job.client;$('period').value=job.period;switchMode(job.scope);
@@ -4855,7 +4914,16 @@ async function resumeStoredJob(owner,id,openWorkspace){
   await runJob(job,files||[]);
  });
 }
-$('mgsJobResume').onclick=()=>handle(async()=>{if(!processing&&activePlan>=2)await resumeStoredJob(jobOwner(),null,true);});
+$('mgsJobResume').onclick=()=>handle(async()=>{
+ if(processing||activePlan<2)return;
+ if(currentJob?.remoteOnly){
+  const job=currentJob;
+  job.server.state=await serverPost('start',job);
+  paintJob(job);
+  return;
+ }
+ await resumeStoredJob(jobOwner(),null,true);
+});
 let savingUpload=false;
 async function readUploads(){if(activePlan<2||processing||savingUpload||!work)return;const files=[...$('receiptFiles').files];if(!files.length)return;if(!scanReady||scanContext!==base()+'|'+mode){msg('Bitte Dateien erneut auswählen.',true);return;}
  savingUpload=true;
@@ -5849,7 +5917,29 @@ const accountActions=out.parentElement;
 const headerActions=login.parentElement;
 let ready;
 async function init(){if(!MGS_AZURE_TEST)throw Error('Bitte die veröffentlichte GitHub-App öffnen.');if(!window.msal)throw Error('Anmeldebibliothek konnte nicht geladen werden.');mgsAuth=new msal.PublicClientApplication({auth:{clientId:'1c1a9e05-87fe-451e-9c34-cf0b1c859793',authority:'https://mgsdigitalkunden.ciamlogin.com/',knownAuthorities:['mgsdigitalkunden.ciamlogin.com'],redirectUri:MGS_LOGIN_URL},cache:{cacheLocation:'sessionStorage'}});await mgsAuth.initialize();const result=await mgsAuth.handleRedirectPromise();mgsUser=result?.account||mgsAuth.getActiveAccount()||mgsAuth.getAllAccounts()[0];if(mgsUser){mgsAuth.setActiveAccount(mgsUser);await enter();window.mgsRestorePendingTransfer?.();}}
-async function enter(){if(document.body.classList.contains('demo-public'))headerActions.append(out);const a=await mgsRefresh();window.mgsPaintTransfer?.();login.hidden=false;login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active){headerActions.append(out);document.body.classList.add('demo-public');document.body.classList.remove('demo-auth-locked');jobPanel.hidden=true;show('plans');return;}activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');connectedArchives.clear();DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();}catch{status.textContent+=' · Azure-Kontierungsregeln derzeit nicht verfügbar';}
+const adminOpen=$('mgsAdminOpen');
+adminOpen.onclick=async()=>{
+ if(!mgsUser||mgsAccount?.admin!==true)return;
+ const dialog=$('mgsAdminDialog'), notice=$('mgsAdminStatus'), rows=$('adRows');
+ $('mgsAdminClose').onclick=()=>dialog.close();
+ dialog.onclose=()=>{rows.replaceChildren();notice.textContent='';};
+ rows.replaceChildren();
+ notice.textContent='Kundenübersicht wird geladen …';
+ dialog.showModal();
+ const owner=mgsAccount.oid;
+ try{
+  const data=await mgsRequest('admin-overview',{signal:AbortSignal.timeout(30000)});
+  if(!dialog.open||mgsAccount?.oid!==owner)return;
+  notice.textContent=data.registrations+' erfasste Anmeldungen · '+data.activeSubscriptions+' aktive Abos. Ältere Konten erscheinen mit vorhandenem Abo-Eintrag oder nach ihrer nächsten Anmeldung.';
+  const plans={basis:'MGS Basis',sortieren:'MGS Sortieren',datev:'MGS DATEV'};
+  const date=value=>value?new Date(value).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'}):'–';
+  for(const customer of data.customers){
+   const row=rows.insertRow();
+   for(const value of [customer.id,date(customer.firstSeen),plans[customer.plan]||'–',customer.active?'Aktiv':'Inaktiv',date(customer.validUntil)])row.insertCell().textContent=value;
+  }
+ }catch(error){if(dialog.open)notice.textContent=error.message;}
+};
+async function enter(){if(document.body.classList.contains('demo-public'))headerActions.append(out);const a=await mgsRefresh();adminOpen.hidden=a.admin!==true;if(a.admin)headerActions.append(adminOpen);window.mgsPaintTransfer?.();login.hidden=false;login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active){headerActions.append(out);document.body.classList.add('demo-public');document.body.classList.remove('demo-auth-locked');jobPanel.hidden=true;show('plans');return;}activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');connectedArchives.clear();DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();}catch{status.textContent+=' · Azure-Kontierungsregeln derzeit nicht verfügbar';}
  try{loadPrivateRuleProfiles();config=await(await api('/api/config')).json();}catch(e){status.textContent+=' · '+e.message;}
  }else config=await(await api('/api/config')).json();
  const keep=$('client').value;$('client').replaceChildren(...config.clients.map(customer=>new Option(customer.name,customer.id)));
@@ -6114,43 +6204,11 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=false
  dlg.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();});
 })();
 </script>
-<dialog id="mgsAdminDialog" aria-labelledby="mgsAdminTitle"><div class="ad-shell">
-<div class="ad-head"><div><div class="ad-kicker">MOSABO / MGS-DIGITAL · ADMIN-DEMO</div><h2 id="mgsAdminTitle">Kundenverwaltung</h2><p>Abos, Laufzeiten und Zahlungen auf einen Blick.</p></div><button type="button" id="mgsAdminClose" aria-label="Admin-Vorschau schließen">Schließen ×</button></div>
-<div class="ad-notice"><strong>Nur Testbetrieb.</strong> Ausschließlich fiktive Firmen. Keine echte Anmeldung, keine Zahlungen, kein E-Mail-Versand. Änderungen gelten nur in dieser geöffneten Seite. Die Zahlungsverwaltung dieser Vorschau verwendet fiktive Testdaten.</div>
-<div class="ad-stats" id="adStats"></div>
-<div class="ad-tools"><label>Suche <input id="adSearch" type="search" placeholder="Firma, Kundennummer, Tarif"></label><label>Status <select id="adFilter"><option value="all">Alle</option><option value="green">Aktiv</option><option value="yellow">Läuft bald ab</option><option value="blue">Zahlung ausstehend</option><option value="red">Abgelaufen</option><option value="gray">Gekündigt</option></select></label><button type="button" id="adAdd">+ Testkunde</button></div>
-<div class="ad-table"><table><thead><tr><th>Kunde</th><th>Tarif / Laufzeit</th><th>Status</th><th>Bezahlt bis (exkl.)</th><th>Kasse / Bank pro Monat</th><th></th></tr></thead><tbody id="adRows"></tbody></table></div>
-<section class="ad-preview" aria-label="Ausgewählter Kunde"><div class="ad-kicker">KUNDENANSICHT · VORSCHAU</div><div id="adDetail"></div><div class="ad-actions"><button type="button" class="ad-gold" id="adPaid">Testzahlung bestätigen</button><button type="button" id="adPending">Zahlung ausstehend</button><button type="button" id="adCancel">Verlängerung stoppen</button><button type="button" id="adExpire">Ablauf simulieren</button></div><p class="ad-message" id="adMessage" role="status" aria-live="polite"></p></section>
-<div class="ad-bottom"><button type="button" id="adReset">Admin-Testdaten zurücksetzen</button><p>Die Freischaltung im Echtbetrieb erfolgt serverseitig nach bestätigtem Eingang der Banküberweisung. Bei abgelaufenem Abo nur Belege ansehen und löschen (Aufbewahrungspflichten beachten); keine neuen Belege oder Bearbeitung. Die Kundenansicht oben simuliert diese Rechte, sie ändert die bestehende Beleg-Demo nicht.</p></div>
-</div></dialog>
-<script>
-(()=>{'use strict';
- const el=id=>document.getElementById(id),dlg=el('mgsAdminDialog'),names={1:'MGS Basis',2:'MGS Sortieren',3:'MGS DATEV'},prices={1:[2990,23880],2:[5990,59880],3:[17990,179880]};
- const DAY=86400000, today=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return Date.UTC(+p.find(x=>x.type==='year').value,+p.find(x=>x.type==='month').value-1,+p.find(x=>x.type==='day').value)};
- const fmt=v=>v==null?'–':new Intl.DateTimeFormat('de-DE',{timeZone:'UTC'}).format(v), money=v=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(v/100);
- function extend(t,n){const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth()+n,day=d.getUTCDate();return Date.UTC(y,m,Math.min(day,new Date(Date.UTC(y,m+1,0)).getUTCDate()));}
- const left=c=>c.until==null?0:Math.ceil((c.until-today())/DAY), access=c=>left(c)>0;
- function status(c){if(!access(c)){if(c.cancel)return ['gray','Gekündigt'];if(c.until==null&&c.pending)return ['blue','Zahlung ausstehend'];return ['red','Abgelaufen'];}if(c.cancel)return ['gray','Gekündigt · noch aktiv'];if(left(c)<=7)return ['yellow','Läuft bald ab'];if(c.pending)return ['blue','Zahlung ausstehend'];return ['green','Aktiv'];}
- function seed(){const t=today();return [{id:'MGS-DEMO-001',name:'Testfirma Nord',plan:3,cycle:'year',until:t+90*DAY,usedCash:72,usedBank:48},{id:'MGS-DEMO-002',name:'Testfirma Mitte',plan:2,cycle:'month',until:t+7*DAY,usedCash:146,usedBank:87},{id:'MGS-DEMO-003',name:'Testfirma Süd',plan:1,cycle:'month',until:null,pending:true,usedCash:0,usedBank:0},{id:'MGS-DEMO-004',name:'Testfirma West',plan:3,cycle:'month',until:t-2*DAY,usedCash:91,usedBank:36},{id:'MGS-DEMO-005',name:'Testfirma Ost',plan:2,cycle:'year',until:t-5*DAY,cancel:true,usedCash:23,usedBank:12}];}
- let customers=seed(),selected=customers[1].id;
- const badge=c=>{const [key,label]=status(c);return `<span class="ad-badge ad-${key}"><span class="ad-dot" aria-hidden="true"></span>${label}</span>`};
- const current=()=>customers.find(c=>c.id===selected), note=t=>el('adMessage').textContent=t;
- function render(){const q=el('adSearch').value.toLowerCase().trim(),f=el('adFilter').value;const counts=[['Testkunden',customers.length],['Zugang aktiv',customers.filter(access).length],['Ablauf ≤ 7 Tage',customers.filter(c=>access(c)&&left(c)<=7).length],['Zahlung offen',customers.filter(c=>c.pending).length],['Zugang gesperrt',customers.filter(c=>!access(c)).length]];
- el('adStats').innerHTML=counts.map(([k,v])=>`<div class="ad-stat"><small>${k}</small><strong>${v}</strong></div>`).join('');
- const shown=customers.filter(c=>(f==='all'||status(c)[0]===f)&&`${c.id} ${c.name} ${names[c.plan]}`.toLowerCase().includes(q));
- el('adRows').innerHTML=shown.map(c=>`<tr aria-selected="${c.id===selected}"><td><strong>${c.name}</strong><br><small>${c.id}</small></td><td>${names[c.plan]}<br><small>${c.cycle==='year'?'Jahresabo':'Monatsabo'} · ${money(prices[c.plan][c.cycle==='year'?1:0])} netto</small></td><td>${badge(c)}${c.pending&&status(c)[0]!=='blue'?'<br><small>Zahlung offen</small>':''}</td><td>${fmt(c.until)}${access(c)?`<br><small>${left(c)} Tage</small>`:''}</td><td>Kasse: ${c.usedCash} / 200<br>Bank: ${c.usedBank} / 200</td><td><button type="button" data-ad-customer="${c.id}">Öffnen</button></td></tr>`).join('')||'<tr><td colspan="6">Keine passenden Testkunden.</td></tr>';
- const c=current();if(!c)return;const active=access(c),days=left(c);let text=active?(days<=7?`Dein ${names[c.plan]}-Abo läuft in ${days} ${days===1?'Tag':'Tagen'} ab. Bitte rechtzeitig verlängern.`:`Dein ${names[c.plan]}-Abo ist aktiv. Noch ${days} Tage.`):c.until==null?'Deine Zahlung ist noch nicht bestätigt.':'Dein Abo ist abgelaufen. Vorhandene Belege kannst du weiterhin ansehen und löschen.';if(c.cancel)text+=' Eine weitere Verlängerung ist nicht vorgesehen.';
- el('adDetail').innerHTML=`<div class="ad-head"><h3>${c.name} · ${names[c.plan]}</h3>${badge(c)}</div><p>${text}</p><p><strong>Kasse:</strong> ${c.usedCash} / 200 · <strong>Bank:</strong> ${c.usedBank} / 200</p><p><small>${active&&days<=7&&!c.cancel?'E-Mail-Vorschau: Erinnerung zur Verlängerung (kein Versand).':c.pending?'Zahlung noch nicht bestätigt.':'Keine Verlängerungserinnerung fällig.'}</small></p><div class="ad-perms"><span>✓ Belege ansehen</span><span>✓ Belege löschen*</span><span>${active?'✓':'🔒'} Belege hinzufügen</span><span>${active?'✓':'🔒'} Belege bearbeiten</span><span>${active?'✓':'🔒'} Gebuchte Funktionen</span></div><small>* Vorbehaltlich gesetzlicher Aufbewahrungspflichten. Funktionen abhängig vom Tarif.</small>`;
- el('adPending').disabled=!!c.pending;el('adCancel').disabled=!!c.cancel;el('adExpire').disabled=!active;
- }
- el('mgsAdminOpen').addEventListener('click',()=>{if(dlg.open)return;render();note('');dlg.showModal()});el('mgsAdminClose').addEventListener('click',()=>dlg.close());el('adSearch').addEventListener('input',render);el('adFilter').addEventListener('change',render);
- el('adRows').addEventListener('click',e=>{const b=e.target.closest('[data-ad-customer]');if(!b)return;selected=b.dataset.adCustomer;note('');render()});
- el('adAdd').addEventListener('click',()=>{const n=customers.length+1,id='MGS-DEMO-'+String(n).padStart(3,'0');customers.push({id,name:'Testfirma '+n,plan:1,cycle:'month',until:null,pending:true,usedCash:0,usedBank:0});selected=id;el('adSearch').value='';el('adFilter').value='all';render();note('Fiktiver Testkunde angelegt.')});
- el('adPaid').addEventListener('click',()=>{const c=current();if(!c)return;const base=Math.max(today(),c.until??0);c.until=extend(base,c.cycle==='year'?12:1);c.pending=false;c.cancel=false;render();note('Testzahlung bestätigt. Zugang bis '+fmt(c.until)+' (exklusive). Keine echte Zahlung.')});
- el('adPending').addEventListener('click',()=>{const c=current();if(!c)return;c.pending=true;render();note('Zahlung als ausstehend markiert. Bezahlte Restlaufzeit bleibt erhalten.')});
- el('adCancel').addEventListener('click',()=>{const c=current();if(!c)return;c.cancel=true;c.pending=false;render();note('Verlängerung gestoppt. Bezahlte Restlaufzeit bleibt erhalten.')});
- el('adExpire').addEventListener('click',()=>{const c=current();if(!c)return;c.until=today();render();note('Ablauf simuliert. Kundenansicht zeigt die eingeschränkten Rechte.')});
- el('adReset').addEventListener('click',()=>{customers=seed();selected=customers[1].id;el('adSearch').value='';el('adFilter').value='all';render();note('Testdaten zurückgesetzt.')});
-})();
-</script>
+<dialog id="mgsAdminDialog" aria-labelledby="mgsAdminTitle">
+ <div class="ad-shell">
+  <div class="ad-head"><h2 id="mgsAdminTitle">Kundenverwaltung</h2><button type="button" id="mgsAdminClose">Schließen</button></div>
+  <p id="mgsAdminStatus" role="status"></p>
+  <div class="ad-table"><table><thead><tr><th>Konto</th><th>Erste erfasste Anmeldung</th><th>Abo</th><th>Status</th><th>Gültig bis</th></tr></thead><tbody id="adRows"></tbody></table></div>
+ </div>
+</dialog>
 </body></html>
