@@ -319,6 +319,11 @@ function pageDateInfo(d,p){
  const targoPage=statement&&p.page>=statement.first&&p.page<=statement.last;
  let type=targoPage?'Bankauszug':classifyScanPage(p);
  const manual=d.sortDates?.[p.page];
+ const receiptDates=receiptDateChoices(p);
+ if((type==='Einkauf / Rechnung'||p.receipts?.length)&&receiptDates.length>1){
+  return {type:'Einkauf / Rechnung',date:abrFromDate(manual)?manual:'',source:manual?'Manuell bestätigt':'Widersprüchliches Belegdatum · Ablagemonat wählen'};
+ }
+ if(p.receipts?.length&&!manual)return {type:'Einkauf / Rechnung',date:receiptDates[0]||'',source:receiptDates.length?'Belegdatum erkannt':'Belegdatum prüfen'};
  const group=d.pages.length>1&&(type==='Einkauf / Rechnung'||type==='Unklar')?groupedInvoicePages(d).get(p.page):null;
  const invoice=group?.invoice;
  if(invoice){
@@ -467,6 +472,7 @@ function saveMonth(ctx,id,period,w,removedRowIds=new Set(),removedDocIds=new Set
 function matchRecognizedBooking(row,doc,proposal,scope){
  if(row.fields[6]!==scope)return false;
  if(row.sourceKey===doc.id+':'+proposal.key)return true;
+ if(proposal.separateReceipt)return false;
  const samePage=row.sourceKey?.startsWith(doc.id+':'+proposal.page+':')||
   String(row.source||'').startsWith(doc.name+', Seite '+proposal.page+' ·');
  if(proposal.sparkasseRecognition||proposal.targoRecognition){
@@ -966,7 +972,7 @@ if(action==='add-documents'){if(body.revision!==w.revision)return fail('Arbeitss
   }
  }
 }if(added)incrementReceiptQuota(w,w.receiptQuota.month,body.scope,added);let autoDraftCount=0;
- if(body.autoDrafts===true)autoDraftCount=createRecognizedDrafts(w,w.documents.filter(d=>imported.some(item=>item.id===d.id)),body.scope,c,config.general,period,[...ctx.buckets.values()].flatMap(b=>b.rows));
+ if(body.autoDrafts===true||body.autoReceiptDrafts===true)autoDraftCount=createRecognizedDrafts(w,w.documents.filter(d=>imported.some(item=>item.id===d.id)),body.scope,c,config.general,period,[...ctx.buckets.values()].flatMap(b=>b.rows),q=>body.autoDrafts===true||q.separateReceipt);
  log('Belege lokal gelesen',{count:added,scope:body.scope,autoDraftCount});return response({...saveMonth(ctx,id,period,w),importSummary:imported,autoDraftCount})}
 if(action==='read-bookings'){
  if(body.revision!==w.revision||!['1000','1200'].includes(body.scope))return fail('Arbeitsstand geändert. Bitte erneut versuchen.');
@@ -1043,8 +1049,35 @@ if(action==='delete-document'){
  log('Testbeleg mit zugehörigen Buchungen gelöscht',{docId:d.id,scope:body.scope,pages:d.pages.length,deletedRows,deletedConfirmed,months,quotaRefund});
  return response({...saveMonth(ctx,id,period,w,removedRowIds,removedDocIds),quotaRefund,deletedRows,deletedConfirmed,deletedPages:d.pages.length});
 }
-if(action==='sort-date'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d||!d.pages.some(p=>p.page===body.page))return fail('Belegseite nicht gefunden.');if(typeof body.date!=='string'||(body.date&&!abrFromDate(body.date)))return fail('Ungültiges Belegdatum.');const dates=d.sortDates??={};const before=dates[body.page]||'';if(body.date)dates[body.page]=body.date;else delete dates[body.page];log('Belegdatum für Sortierung korrigiert',{docId:d.id,page:body.page,before,after:body.date});return save()}
-if(action==='correct-ocr'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite '))))return fail('Für diesen Beleg wurden bereits Buchungen erfasst. Korrektur bitte in der Buchungsliste durchführen.');const page=d.pages.find(p=>p.page===body.page);if(!page||typeof body.text!=='string'||!body.text.trim()||body.text.length>200000)return fail('Ungültiger OCR-Text.');if(page.originalText===undefined)page.originalText=page.text;page.text=body.text;delete page.recoveredText;delete page.recoveryNote;delete page.alternativeText;for(const key of Object.keys(classicFields(page)))delete page[key];delete page.turkishDate;delete page.turkishFields;delete page.merchantName;delete page.azureFields;delete page.azureError;invoicePageGroupCache.delete(d);page.mode='OCR-Text manuell korrigiert';log('OCR-Text manuell korrigiert',{docId:d.id,page:page.page});return save()}
+if(action==='sort-date'){
+ if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');
+ const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);
+ const page=d?.pages.find(p=>p.page===body.page);
+ if(!page)return fail('Belegseite nicht gefunden.');
+ if(typeof body.date!=='string'||(body.date&&!abrFromDate(body.date)))return fail('Ungültiges Belegdatum.');
+ const dates=d.sortDates??={};
+ const before=dates[body.page]||'';
+ const choices=receiptDateChoices(page);
+ const resolution=body.resolveReceiptDate===true;
+ if(resolution&&!choices.includes(body.date))return fail('Bitte eines der erkannten Belegdaten auswählen.');
+ if(body.date)dates[body.page]=body.date;else delete dates[body.page];
+ log('Belegdatum für Sortierung korrigiert',{docId:d.id,page:body.page,before,after:body.date});
+ if(resolution&&body.autoDrafts===true&&body.scope==='1000'){
+  const destination=monthOfDate(body.date);
+  const all=[...ctx.buckets.values()].flatMap(bucket=>bucket.rows);
+  const hasRows=all.some(row=>row.sourceKey?.startsWith(d.id+':'+body.page+':'));
+  if(!hasRows&&destination===period)createRecognizedDrafts(w,[d],body.scope,c,config.general,period,all,q=>q.page===body.page);
+  if(!hasRows&&destination!==period){
+   saveMonth(ctx,id,period,w);
+   const target=monthWorkspace(id,destination);
+   const count=createRecognizedDrafts(target.w,[d],body.scope,c,config.general,destination,all,q=>q.page===body.page);
+   if(count)saveMonth(target,id,destination,target.w);
+   return response(monthWorkspace(id,period).w);
+  }
+ }
+ return save();
+}
+if(action==='correct-ocr'){if(body.revision!==w.revision)return fail('Arbeitsstand geändert.');const d=w.documents.find(x=>x.id===body.docId&&(x.scope||'1000')===body.scope);if(!d)return fail('Beleg nicht gefunden.');if([...ctx.buckets.values()].some(b=>b.rows.some(r=>r.sourceKey?.startsWith(d.id+':')||r.source?.startsWith(d.name+', Seite '))))return fail('Für diesen Beleg wurden bereits Buchungen erfasst. Korrektur bitte in der Buchungsliste durchführen.');const page=d.pages.find(p=>p.page===body.page);if(!page||typeof body.text!=='string'||!body.text.trim()||body.text.length>200000)return fail('Ungültiger OCR-Text.');if(page.originalText===undefined)page.originalText=page.text;page.text=body.text;delete page.recoveredText;delete page.recoveryNote;delete page.alternativeText;for(const key of Object.keys(classicFields(page)))delete page[key];delete page.turkishDate;delete page.turkishFields;delete page.merchantName;delete page.azureFields;delete page.receipts;delete page.azureError;invoicePageGroupCache.delete(d);page.mode='OCR-Text manuell korrigiert';log('OCR-Text manuell korrigiert',{docId:d.id,page:page.page});return save()}
 if(action==='invoice-allocation'){
  if(body.revision!==w.revision||body.scope!=='1000')return fail('Arbeitsstand geändert. Bitte erneut laden.');
  const doc=w.documents.find(d=>d.id===body.docId&&(d.scope||'1000')==='1000');
@@ -2605,10 +2638,40 @@ function needsInvoiceAllocation(invoice){
  return invoice.splits.length?!invoiceAllocationMatches(invoice.splits,invoice.amount):
   new Set([...invoice.markedAccounts,...invoice.handwrittenAccounts]).size>1;
 }
+function receiptDateChoices(page){
+ if(page.mode==='OCR-Text manuell korrigiert')return [];
+ const printed=[...new Set([...String(page.text||'').split('\n\n--- PDF-Textschicht')[0]
+  .matchAll(/\b(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(20\d{2})\b/g)].map(([,day,month,year])=>
+   day.padStart(2,'0')+'.'+month.padStart(2,'0')+'.'+year).filter(abrFromDate))];
+ const azure=String(page.azureFields?.date?.value||'').match(/^(20\d{2})-(\d{2})-(\d{2})$/);
+ const structured=azure?azure[3]+'.'+azure[2]+'.'+azure[1]:'';
+ // Keep the printed German date first when Azure swaps the day and month.
+ if(printed.length===1&&structured&&structured!==printed[0]){
+  const [day,month,year]=printed[0].split('.');
+  if(structured===month+'.'+day+'.'+year)return [printed[0],structured];
+ }
+ if(page.receipts?.length)return printed.length?printed:(abrFromDate(structured)?[structured]:[]);
+ return [];
+}
+function separateInvoices(doc){
+ return doc.pages.flatMap(page=>{
+  if(!Array.isArray(page.receipts)||page.receipts.length!==2)return [];
+  const dates=receiptDateChoices(page);
+  const verified=doc.sortDates?.[page.page];
+  const date=abrFromDate(verified)?verified:dates.length===1?dates[0]:'';
+  return page.receipts.map((receipt,index)=>({
+   separateReceipt:index+1,merchant:receipt.label,number:'',date,currency:'EUR',
+   amount:Number.isSafeInteger(receipt.amount)&&receipt.amount>0?receipt.amount:null,
+   page:page.page,headPage:page.page,pages:[page.page],splits:validatedPositionedAllocation(receipt.parts),
+   markedAccounts:receipt.accounts||[],handwrittenAccounts:[],receipt:true,cash:true,
+   corrected:receipt.corrected===true,paymentConflict:dates.length>1&&!date
+  }));
+ });
+}
 function recognizedInvoices(doc) {
  const statement=targoStatement(doc);
  const pages=doc.pages.filter(page=>!page.azureError||scanReading(page).trim()).flatMap(page=>{
-  if(statement&&page.page<=statement.last)return [];
+  if(page.receipts?.length||statement&&page.page<=statement.last)return [];
   if(['Z-Abschluss','Monatsübersicht','Bankauszug','EC-Abrechnung'].includes(classifyScanPage(page)))return [];
   const candidate=readInvoicePage(page);
   return candidate.isInvoice||candidate.layout?[candidate]:[];
@@ -2638,7 +2701,7 @@ function recognizedInvoices(doc) {
   heads[0].sort((a,b)=>a.page-b.page);
   groups.splice(i,1);
  }
- return groups.flatMap(group=>{
+ return separateInvoices(doc).concat(groups.flatMap(group=>{
   if(!group.some(p=>p.isInvoice))return [];
   const unique=items=>[...new Set(items.filter(value=>value!==''&&value!==null))];
   const number=unique(group.map(p=>p.number))[0]||'';
@@ -2649,7 +2712,10 @@ function recognizedInvoices(doc) {
   const totals=printed.length?printed:group.length===1?unique(group.map(p=>p.structuredCents)):[];
   const amount=totals.length===1&&!group.some(p=>p.amountConflict)?totals[0]:null;
   const amountPage=group.find(p=>p.printed===amount&&amount!==null)?.page||head.page;
-  const date=head.date||unique(group.map(p=>p.date))[0]||'';
+  const sourcePage=doc.pages.find(page=>page.page===head.page);
+  const dateChoices=sourcePage?receiptDateChoices(sourcePage):[];
+  const confirmed=dateChoices.length>1?doc.sortDates?.[head.page]:'';
+  const date=confirmed||head.date||unique(group.map(p=>p.date))[0]||'';
   const paymentDates=unique(group.flatMap(p=>p.paymentDates));
   const currencies=unique(group.map(p=>p.currency));
   const stored=doc.invoiceAllocations?.[head.page];
@@ -2666,10 +2732,10 @@ function recognizedInvoices(doc) {
    cash:group.some(p=>p.hasCash),paidNote:group.some(p=>p.paidNote),
    receipt:group.length===1&&head.isReceipt&&!head.invoiceWords,
    amountConflict:group.some(p=>p.amountConflict)||totals.length>1,
-   paymentConflict:group.some(p=>p.paymentConflict)||paymentDates.length>1,
-   paymentDate:paymentDates.length===1?paymentDates[0]:
-    !paymentDates.length&&group.length===1&&head.isReceipt&&!head.invoiceWords&&head.hasCash?date:''}];
- });
+   paymentConflict:group.some(p=>p.paymentConflict)||paymentDates.length>1||dateChoices.length>1&&!confirmed,
+   paymentDate:confirmed|| (paymentDates.length===1?paymentDates[0]:
+    !paymentDates.length&&group.length===1&&head.isReceipt&&!head.invoiceWords&&head.hasCash?date:'')}];
+ }));
 }
 function cashInvoiceBookingDate(invoice){
  return invoice.paymentConflict?'':invoice.paymentDate||invoice.date;
@@ -2680,15 +2746,17 @@ function invoiceBookingProposals(invoices,client,general) {
   if(!date||invoice.currency!=='EUR'||invoice.amount===null||
     invoice.amount<=0||(!invoice.merchant&&invoice.tableAccounts?.length!==1)||!invoice.number&&!invoice.receipt)return [];
   const amount='-'+formatRegisterMoney(invoice.amount),comment=[invoice.merchant||'Rechnung',invoice.number].filter(Boolean).join(' ');
+  if(invoice.separateReceipt&&!invoiceAllocationMatches(invoice.splits,invoice.amount))return [];
   const ruleAccount=ruleFor(invoice.merchant,'Kasse',client,general,amount);
   const {account,note,fromBeleg}=receiptAccount(invoice,ruleAccount,[...client.rules,...general]);
   const basis=invoice.paymentDate?'':'Kassenerfassung · Rechnungsdatum als Buchungsdatum. ';
   const paymentNote=invoice.cash?'':'Barzahlung aus Auswahl Kasse übernommen. ';
   if(invoiceAllocationMatches(invoice.splits,invoice.amount)){
-   return invoice.splits.map((part,index)=>({key:invoice.page+':invoice-split-'+index,page:invoice.page,
+   return invoice.splits.map((part,index)=>({key:invoice.page+(invoice.separateReceipt?':bon-'+invoice.separateReceipt:'')+':invoice-split-'+index,page:invoice.page,
     line:'Bestätigter Kontierungsvermerk mit Teilbetrag',amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),
     invoiceTotal:amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
-    account:part.account,note:paymentNote+basis+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
+    account:part.account,note:paymentNote+basis+(invoice.corrected?'Teilbeträge mit Steuerzeilen und Bonsumme abgeglichen. ':'')+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
+    separateReceipt:invoice.separateReceipt,
     autoDraft:true,invoiceRecognition:true,markedSplit:true,adjacentInvoiceSplit:invoice.adjacentInvoiceSplit}));
   }
   const unresolvedAllocation=needsInvoiceAllocation(invoice);
@@ -2750,7 +2818,7 @@ function mgsPaymentDates(text){return [...new Set(String(text).split(/\r?\n/).fi
 function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  const invoices=recognizedInvoices(doc);
  const disputedPages=new Set(invoices.filter(i=>i.amountConflict||i.paymentConflict).flatMap(i=>i.pages));
- const invoicePages=new Set([...disputedPages,...invoices.filter(i=>i.number||i.pages.length>1).flatMap(i=>i.pages)]);
+ const invoicePages=new Set([...disputedPages,...invoices.filter(i=>i.separateReceipt||i.number||i.pages.length>1).flatMap(i=>i.pages)]);
  const result=scope==='1000'?invoiceBookingProposals(invoices,client,general):[];
  const targo=scope==='1200'?targoStatement(doc):null;
  if(targo)for(const row of targoTransactions(doc,targo).rows){
@@ -4306,7 +4374,10 @@ function invoiceSummary(doc){
   const amount=i.amount===null?'Offen':formatRegisterMoney(i.amount)+(i.currency==='EUR'?' €':i.currency?' '+i.currency:' · Währung offen');
   const date=i.date||'Offen';
   const payment=i.paymentConflict?'Zahlungsart oder Betrag prüfen':i.paymentDate?'Bar am '+i.paymentDate:mode==='1000'&&cashInvoiceBookingDate(i)?'Kasse · Buchung am '+cashInvoiceBookingDate(i):i.paidNote?'Bezahlt · Zahlungsweg offen':'Zahlungsweg offen';
-  const allocation=mode==='1000'&&activePlan===3?`<td><details><summary>${needsInvoiceAllocation(i)?'Aufteilung prüfen':'Aufteilung öffnen'}</summary>
+  const allocation=i.separateReceipt&&mode==='1000'&&activePlan===3?
+   '<td>'+ (i.splits.length?i.splits.map(part=>esc(part.account)+' = '+esc(formatRegisterMoney(part.value))+' €').join('<br>'):
+    'Aufteilung prüfen'+(i.markedAccounts.length?' · '+esc(i.markedAccounts.join(', ')):''))+'</td>':
+   mode==='1000'&&activePlan===3?`<td><details><summary>${needsInvoiceAllocation(i)?'Aufteilung prüfen':'Aufteilung öffnen'}</summary>
    <label>Konto = Betrag je Zeile<textarea aria-label="Kontierung Rechnung ${esc(i.number)}" data-allocation-input="${i.headPage}">${esc(i.splits.map(part=>part.account+' = '+(part.value<0?'-':'')+formatRegisterMoney(Math.abs(part.value))).join('\n'))}</textarea></label>
    <small>Bei einer Abweichung wird der gesamte Rechnungsbetrag vorläufig auf 1792 gebucht.</small><br><button type="button" data-invoice-allocation="${i.headPage}">Aufteilung übernehmen</button></details></td>`:'';
   return `<tr><td>${esc(i.merchant||'Aussteller offen')}${i.number?' · '+esc(i.number):''}</td><td>${esc(i.pages.join(', '))}</td><td>${esc(date)}</td><td>${esc(amount)}</td><td>${esc(payment)}</td>${allocation}</tr>`;
@@ -5168,8 +5239,13 @@ function registerSortStatus(d,p,byDocument,proposalsByDocument){
  if(!counts.missing)return 'Buchungen übernommen ('+counts.total+')';
  return counts.missing+' von '+counts.total+' Buchungsvorschlägen noch zu übernehmen';
 }
-function renderSort(proposalsByDocument){if(!work)return;const pages=sortedScanPages(work.documents,mode);$('sortFilters').innerHTML=sortTypes.map(t=>`<button type="button" data-sort-filter="${esc(t)}" aria-pressed="${sortFilter===t}">${esc(t)} (${t==='Alle'?pages.length:pages.filter(x=>x.type===t).length})</button>`).join('');const shown=pages.filter(x=>sortFilter==='Alle'||x.type===sortFilter);$('sortDateSummary').textContent=shown.filter(x=>x.date).length+' von '+shown.length+' Seiten mit Belegdatum · '+shown.filter(x=>!x.date).length+' ohne eindeutiges Datum'+(pages.some(x=>unresolvedArchiveOcr(x.p))?' · ACHTUNG: '+pages.filter(x=>unresolvedArchiveOcr(x.p)).length+' OCR-Prüfseite(n) – unter Unklar ansehen, vor Export klären.':'');let previous=null;const registers=new Map();$('sortPages').innerHTML=shown.map(({d,p,type,date,source})=>{const register=type==='Z-Abschluss'&&mode==='1000'&&activePlan===3;const heading=date!==previous?`<h3 class="sort-date-heading">${date?esc(date):'Ohne eindeutiges Belegdatum'}</h3>`:'';previous=date;return heading+`<div class="sort-page"><span><b>${esc(type)}</b> · ${esc(d.name)} · Seite ${p.page}<br><small>${esc(source==='Manuell bestätigt'?'Belegdatum manuell bestätigt':source)}${type==='Unklar'?' · Belegart prüfen':''}${register?' · '+esc(registerSortStatus(d,p,registers,proposalsByDocument)):''}</small></span><div class="sort-actions"><button type="button" data-date-doc="${esc(d.id)}" data-date-page="${p.page}">${date?'Datum ändern':'Datum ergänzen'}</button><button type="button" data-sort-doc="${esc(d.id)}" data-sort-page="${p.page}">Ansehen</button>${register?`<button type="button" data-sort-review="${esc(d.id)}">Belegtext</button>`:''}</div></div>`;}).join('')||'<p>Keine Seiten in dieser Kategorie.</p>';}
-$('sortPanel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sortFilter){sortFilter=b.dataset.sortFilter;renderSort();}if(b.dataset.sortDoc){openArchive(b.dataset.sortDoc,Number(b.dataset.sortPage));}if(b.dataset.sortReview){showDoc(b.dataset.sortReview);$('docText').scrollIntoView({block:'start'});}if(b.dataset.dateDoc&&!processing){const d=work.documents.find(x=>x.id===b.dataset.dateDoc),page=Number(b.dataset.datePage),p=d?.pages.find(x=>x.page===page);if(!p)return;const info=pageDateInfo(d,p),date=info.date;const value=prompt((info.type==='Z-Abschluss'&&(d.scope||'1000')==='1000'?'Geschäftstag des Z-Abschlusses':'Belegdatum laut Original')+' (TT.MM.JJJJ). Leer lassen, um die automatische Erkennung wieder zu verwenden.',date);if(value===null)return;const v=value.trim();if(v&&!abrFromDate(v)){msg('Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.',true);return;}handle(async()=>{await applyWork(await api(base()+'/sort-date',json({docId:d.id,page,date:v,scope:mode,revision:work.revision})));if(activeDoc)showDoc(activeDoc.id);msg('Belegdatum gespeichert. Seite erscheint im entsprechenden Belegmonat. Buchungen unverändert.');});}};
+function receiptDateButtons(d,p){
+ const dates=receiptDateChoices(p);
+ if(dates.length<2||d.sortDates?.[p.page])return '';
+ return dates.map(date=>`<button type="button" data-date-doc="${esc(d.id)}" data-date-page="${p.page}" data-receipt-date="${esc(date)}">${esc(monthLabel(monthOfDate(date)))} · ${esc(date)}</button>`).join('');
+}
+function renderSort(proposalsByDocument){if(!work)return;const pages=sortedScanPages(work.documents,mode);$('sortFilters').innerHTML=sortTypes.map(t=>`<button type="button" data-sort-filter="${esc(t)}" aria-pressed="${sortFilter===t}">${esc(t)} (${t==='Alle'?pages.length:pages.filter(x=>x.type===t).length})</button>`).join('');const shown=pages.filter(x=>sortFilter==='Alle'||x.type===sortFilter);$('sortDateSummary').textContent=shown.filter(x=>x.date).length+' von '+shown.length+' Seiten mit Belegdatum · '+shown.filter(x=>!x.date).length+' ohne eindeutiges Datum'+(pages.some(x=>unresolvedArchiveOcr(x.p))?' · ACHTUNG: '+pages.filter(x=>unresolvedArchiveOcr(x.p)).length+' OCR-Prüfseite(n) – unter Unklar ansehen, vor Export klären.':'');let previous=null;const registers=new Map();$('sortPages').innerHTML=shown.map(({d,p,type,date,source})=>{const register=type==='Z-Abschluss'&&mode==='1000'&&activePlan===3;const heading=date!==previous?`<h3 class="sort-date-heading">${date?esc(date):'Ohne eindeutiges Belegdatum'}</h3>`:'';previous=date;return heading+`<div class="sort-page"><span><b>${esc(type)}</b> · ${esc(d.name)} · Seite ${p.page}<br><small>${esc(source==='Manuell bestätigt'?'Belegdatum manuell bestätigt':source)}${type==='Unklar'?' · Belegart prüfen':''}${register?' · '+esc(registerSortStatus(d,p,registers,proposalsByDocument)):''}</small></span><div class="sort-actions"><button type="button" data-date-doc="${esc(d.id)}" data-date-page="${p.page}">${date?'Datum ändern':'Datum ergänzen'}</button>${receiptDateButtons(d,p)}<button type="button" data-sort-doc="${esc(d.id)}" data-sort-page="${p.page}">Ansehen</button>${register?`<button type="button" data-sort-review="${esc(d.id)}">Belegtext</button>`:''}</div></div>`;}).join('')||'<p>Keine Seiten in dieser Kategorie.</p>';}
+$('sortPanel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sortFilter){sortFilter=b.dataset.sortFilter;renderSort();}if(b.dataset.sortDoc){openArchive(b.dataset.sortDoc,Number(b.dataset.sortPage));}if(b.dataset.sortReview){showDoc(b.dataset.sortReview);$('docText').scrollIntoView({block:'start'});}if(b.dataset.dateDoc&&!processing){const d=work.documents.find(x=>x.id===b.dataset.dateDoc),page=Number(b.dataset.datePage),p=d?.pages.find(x=>x.page===page);if(!p)return;const info=pageDateInfo(d,p),date=info.date;const value=b.dataset.receiptDate||prompt((info.type==='Z-Abschluss'&&(d.scope||'1000')==='1000'?'Geschäftstag des Z-Abschlusses':'Belegdatum laut Original')+' (TT.MM.JJJJ). Leer lassen, um die automatische Erkennung wieder zu verwenden.',date);if(value===null)return;const v=value.trim();if(v&&!abrFromDate(v)){msg('Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.',true);return;}handle(async()=>{await applyWork(await api(base()+'/sort-date',json({docId:d.id,page,date:v,scope:mode,revision:work.revision,resolveReceiptDate:receiptDateChoices(p).includes(v),autoDrafts:activePlan===3})));if(activeDoc)showDoc(activeDoc.id);msg('Ablage im '+monthLabel(monthOfDate(v)||currentPeriod)+' gespeichert.');});}};
 updateCropStatus();updateScanControls();
 </script>
 <script>
