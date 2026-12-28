@@ -3804,8 +3804,73 @@ const MGS_LOGIN_URL=location.origin+(MGS_PAGES?'/MGS-Digital/':'/');
 const MGS_API='https://mgs-digital-cggnhpbjexazemcg.northeurope-01.azurewebsites.net/api/mgs/';
 let mgsAuth, mgsUser, mgsAccount;
 const mgsScope='api://363ab231-92b5-486b-903f-eda243cd907e/user_impersonation';
-async function mgsToken(){if(!mgsUser||!mgsAuth)throw Error('Bitte anmelden.');return (await mgsAuth.acquireTokenSilent({account:mgsUser,scopes:[mgsScope]})).accessToken;}
-async function mgsRequest(path,opts={}){const token=await mgsToken();const r=await fetch(MGS_API+path,{...opts,headers:{...opts.headers,Authorization:'Bearer '+token},credentials:'omit',cache:'no-store'});let body;try{body=await r.json()}catch{}if(!r.ok||!body){const e=Error(body?.detail||'Azure HTTP '+r.status);e.azureAccess=[401,403,409,429,503].includes(r.status);e.httpStatus=r.status;throw e;}return body;}
+const MGS_IDLE_MS=30*60*1000;
+const MGS_LOGIN_INTENT_MS=15*60*1000;
+const MGS_SESSION_KEY='mgs-app-session-v1';
+const MGS_LOGIN_INTENT_KEY='mgs-app-login-intent-v1';
+const MGS_LOGOUT_NOTICE_KEY='mgs-app-logout-notice-v1';
+const mgsLogoutKey=accountId=>'mgs-app-logout-v1:'+accountId;
+let mgsSession, mgsIdleTimer, mgsSessionEnding;
+
+function mgsRememberedSession(){
+ try{return JSON.parse(sessionStorage.getItem(MGS_SESSION_KEY));}
+ catch{return null;}
+}
+
+function mgsSessionValid(session,now=Date.now()){
+ return !!session?.accountId&&Number.isFinite(session.started)&&Number.isFinite(session.lastActivity)&&
+  session.started<=session.lastActivity&&session.lastActivity<=now&&now-session.lastActivity<MGS_IDLE_MS&&
+  session.started>Number(localStorage.getItem(mgsLogoutKey(session.accountId))||0);
+}
+
+function mgsEndSession(notice){
+ mgsSessionEnding=true;
+ sessionStorage.removeItem(MGS_SESSION_KEY);
+ sessionStorage.removeItem(MGS_LOGIN_INTENT_KEY);
+ sessionStorage.setItem(MGS_LOGOUT_NOTICE_KEY,notice);
+ clearTimeout(mgsIdleTimer);
+ mgsSession=null;
+ mgsUser=null;
+ mgsAccount=null;
+ document.body.classList.add('demo-public','demo-auth-locked');
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+ mgsAuth?.setActiveAccount(null);
+}
+
+function mgsCheckSession(){
+ if(!mgsUser)return false;
+ const saved=mgsRememberedSession();
+ if(saved?.started===mgsSession?.started&&saved?.accountId===mgsSession?.accountId&&mgsSessionValid(mgsSession))return true;
+ const expired=Date.now()-mgsSession?.lastActivity>=MGS_IDLE_MS;
+ mgsEndSession(expired?'Sitzung abgelaufen. Bitte erneut anmelden.':'Bitte erneut anmelden.');
+ location.replace(MGS_LOGIN_URL);
+ return false;
+}
+
+function mgsScheduleExpiry(){
+ clearTimeout(mgsIdleTimer);
+ if(!mgsSession)return;
+ mgsIdleTimer=setTimeout(()=>{
+  if(mgsCheckSession())mgsScheduleExpiry();
+ },Math.max(1,mgsSession.lastActivity+MGS_IDLE_MS-Date.now()));
+}
+
+function mgsRecordActivity(event){
+ if(!event.isTrusted||document.hidden||!mgsCheckSession())return;
+ const now=Date.now();
+ if(now-mgsSession.lastActivity<1000)return;
+ mgsSession.lastActivity=now;
+ sessionStorage.setItem(MGS_SESSION_KEY,JSON.stringify(mgsSession));
+ mgsScheduleExpiry();
+}
+
+async function mgsToken(){
+ if(!mgsCheckSession())throw Error('Bitte erneut anmelden.');
+ const result=await mgsAuth.acquireTokenSilent({account:mgsUser,scopes:[mgsScope]});
+ if(!mgsCheckSession())throw Error('Bitte erneut anmelden.');
+ return result.accessToken;
+}
+async function mgsRequest(path,opts={}){const token=await mgsToken();if(!mgsCheckSession())throw Error('Bitte erneut anmelden.');const r=await fetch(MGS_API+path,{...opts,headers:{...opts.headers,Authorization:'Bearer '+token},credentials:'omit',cache:'no-store'});let body;try{body=await r.json()}catch{}if(!mgsCheckSession())throw Error('Bitte erneut anmelden.');if(!r.ok||!body){const e=Error(body?.detail||'Azure HTTP '+r.status);e.azureAccess=[401,403,409,429,503].includes(r.status);e.httpStatus=r.status;throw e;}return body;}
 async function mgsRefresh(){mgsAccount=await mgsRequest('account');return mgsAccount;}
 
 async function mgsAzureRead(source,rect,onProgress,batch){
@@ -6408,8 +6473,51 @@ const status=document.createElement('p');status.setAttribute('role','status');do
 const out=document.getElementById('demoCompanyLogout');
 const accountActions=out.parentElement;
 const headerActions=login.parentElement;
-let ready;
-async function init(){if(!MGS_AZURE_TEST)throw Error('Bitte die veröffentlichte GitHub-App öffnen.');if(!window.msal)throw Error('Anmeldebibliothek konnte nicht geladen werden.');mgsAuth=new msal.PublicClientApplication({auth:{clientId:'1c1a9e05-87fe-451e-9c34-cf0b1c859793',authority:'https://mgsdigitalkunden.ciamlogin.com/',knownAuthorities:['mgsdigitalkunden.ciamlogin.com'],redirectUri:MGS_LOGIN_URL},cache:{cacheLocation:'sessionStorage'}});await mgsAuth.initialize();const result=await mgsAuth.handleRedirectPromise();mgsUser=result?.account||mgsAuth.getActiveAccount()||mgsAuth.getAllAccounts()[0];if(mgsUser){mgsAuth.setActiveAccount(mgsUser);await enter();window.mgsRestorePendingTransfer?.();}}
+let ready, signingIn=false;
+async function init(){
+ if(!MGS_AZURE_TEST)throw Error('Bitte die veröffentlichte GitHub-App öffnen.');
+ if(!window.msal)throw Error('Anmeldebibliothek konnte nicht geladen werden.');
+ status.textContent=sessionStorage.getItem(MGS_LOGOUT_NOTICE_KEY)||'';
+ sessionStorage.removeItem(MGS_LOGOUT_NOTICE_KEY);
+ mgsAuth=new msal.PublicClientApplication({auth:{clientId:'1c1a9e05-87fe-451e-9c34-cf0b1c859793',authority:'https://mgsdigitalkunden.ciamlogin.com/',knownAuthorities:['mgsdigitalkunden.ciamlogin.com'],redirectUri:MGS_LOGIN_URL},cache:{cacheLocation:'sessionStorage'}});
+ await mgsAuth.initialize();
+ const result=await mgsAuth.handleRedirectPromise();
+ let saved=mgsRememberedSession();
+ if(result){
+  const intent=Number(sessionStorage.getItem(MGS_LOGIN_INTENT_KEY));
+  sessionStorage.removeItem(MGS_LOGIN_INTENT_KEY);
+  const accountId=result.account?.homeAccountId;
+  const now=Date.now();
+  if(accountId&&intent>0&&intent<=now&&now-intent<MGS_LOGIN_INTENT_MS&&
+    intent>Number(localStorage.getItem(mgsLogoutKey(accountId))||0)){
+   saved={accountId,started:now,lastActivity:now};
+   sessionStorage.setItem(MGS_SESSION_KEY,JSON.stringify(saved));
+  }
+ }
+ if(mgsSessionValid(saved)){
+  mgsUser=mgsAuth.getAllAccounts().find(account=>account.homeAccountId===saved.accountId);
+ }
+ if(!mgsUser){
+  sessionStorage.removeItem(MGS_SESSION_KEY);
+  mgsAuth.setActiveAccount(null);
+  if(saved)status.textContent='Bitte erneut anmelden.';
+  return;
+ }
+ mgsSession=saved;
+ mgsAuth.setActiveAccount(mgsUser);
+ mgsScheduleExpiry();
+ await enter();
+ if(mgsCheckSession())window.mgsRestorePendingTransfer?.();
+}
+for(const type of ['pointerdown','keydown','wheel','touchmove']){
+ document.addEventListener(type,mgsRecordActivity,{capture:true,passive:true});
+}
+document.addEventListener('visibilitychange',mgsCheckSession);
+window.addEventListener('focus',mgsCheckSession);
+window.addEventListener('pageshow',mgsCheckSession);
+window.addEventListener('storage',event=>{
+ if(mgsSession&&(event.key===null||event.key===mgsLogoutKey(mgsSession.accountId)))mgsCheckSession();
+});
 const companyOpen=$('mgsCompanyOpen'),companyDialog=$('mgsCompanyDialog'),companyForm=$('mgsCompanyForm');
 const companyFields=['name','contact','email','street','postalCode','city','country'];
 function openCompany(){
@@ -6539,26 +6647,36 @@ adminOpen.onclick=async()=>{
 async function enter(){if(document.body.classList.contains('demo-public'))headerActions.append(out);const a=await mgsRefresh();companyOpen.hidden=a.companyRegistration!==true;companyOpen.textContent=a.company?'Firmendaten':'Firma registrieren';adminOpen.hidden=a.admin!==true;if(a.admin)headerActions.append(adminOpen);window.mgsPaintTransfer?.();login.id='mgsAccountRefresh';login.hidden=view!=='plans';login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active){headerActions.append(out);document.body.classList.add('demo-public');document.body.classList.remove('demo-auth-locked');jobPanel.hidden=true;show('plans');if(a.companyRegistration&&!a.company&&!a.admin)openCompany();return;}activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');connectedArchives.clear();DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();}catch{status.textContent+=' · Azure-Kontierungsregeln derzeit nicht verfügbar';}
  try{loadPrivateRuleProfiles();config=await(await api('/api/config')).json();}catch(e){status.textContent+=' · '+e.message;}
  }else config=await(await api('/api/config')).json();
+ if(!mgsCheckSession())return;
  $('privateRulesFile').value='';$('privateRuleProfile').replaceChildren(new Option('Profil wählen',''));$('privateRuleProfile').disabled=true;$('privateRulesApply').disabled=true;pendingRuleProfiles=null;
  document.getElementById('demoCompanyDisplay').textContent=a.company?.name||(MGS_PRODUCTION?(mgsUser?.name||'Kundenkonto'):'Testkonto');accountActions.append(out);document.body.classList.remove('demo-public','demo-auth-locked');paintPlan();await load();show('dashboard');await restoreJob();if(a.plan==='datev'){const base=status.textContent;try{const rules=await mgsRequest('rules-status',{signal:AbortSignal.timeout(25000)});if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: '+(rules.connected===true?'verbunden (Lesetest)':'nicht bestätigt');}catch{if(status.textContent===base)status.textContent=base+' · Kontierungstabelle: Lesetest fehlgeschlagen';}}}
-async function sign(){if(processing||reviewBusy)return;try{await ready;if(mgsUser){await enter();return;}await mgsAuth.loginRedirect({scopes:[mgsScope]});}catch(e){status.textContent='Anmeldung: '+e.message;}}
+async function sign(){
+ if(processing||reviewBusy||mgsSessionEnding||signingIn)return;
+ signingIn=true;
+ try{
+  await ready;
+  if(mgsCheckSession()){await enter();return;}
+  if(mgsSessionEnding)return;
+  sessionStorage.setItem(MGS_LOGIN_INTENT_KEY,String(Date.now()));
+  await mgsAuth.loginRedirect({scopes:[mgsScope],prompt:'login'});
+ }catch(error){
+  sessionStorage.removeItem(MGS_LOGIN_INTENT_KEY);
+  status.textContent='Anmeldung fehlgeschlagen. '+error.message;
+ }finally{signingIn=false;}
+}
 window.mgsOpenRegistration=(n,intent)=>{if(intent==='purchase'){window.mgsOpenPurchase?.(n);return;}sign();};login.onclick=sign;window.mgsSignInForTransfer=sign;
 async function logout(){
- if(processing||reviewBusy||archiveBusy||out.disabled)return;
+ if(mgsSessionEnding)return;
  const account=mgsUser;
- if(!mgsAuth||!account){location.replace(MGS_LOGIN_URL);return;}
- out.disabled=true;
- const options={account,postLogoutRedirectUri:MGS_LOGIN_URL};
- try{
-  await mgsAuth.logoutPopup({...options,mainWindowRedirectUri:MGS_LOGIN_URL});
-  location.replace(MGS_LOGIN_URL);
- }catch(error){
-  if(['popup_window_error','empty_window_error','block_nested_popups'].includes(error?.errorCode)){
-   try{await mgsAuth.logoutRedirect(options);return;}
-   catch(redirectError){error=redirectError;}
-  }
-  status.textContent='Abmeldung konnte nicht abgeschlossen werden. '+error.message;
- }finally{out.disabled=false;}
+ if(account)localStorage.setItem(mgsLogoutKey(account.homeAccountId),String(Date.now()));
+ mgsEndSession('Abgemeldet. Bitte erneut anmelden.');
+ if(mgsAuth&&account){
+  try{
+   await mgsAuth.logoutRedirect({account,postLogoutRedirectUri:MGS_LOGIN_URL});
+   return;
+  }catch{}
+ }
+ location.replace(MGS_LOGIN_URL);
 }
 out.onclick=logout;document.getElementById('demoAboCancel').hidden=true;document.getElementById('mgsAdminOpen').hidden=true;
 ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login.id==='mgsAccountRefresh'&&view!=='plans';});
