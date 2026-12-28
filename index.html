@@ -219,7 +219,7 @@ body.demo-public #mgsJobPanel{display:none!important} #mgsJobPanel[hidden]{displ
 <template id="legal-terms">
 <p class="legal-alert"><strong>Abo-Regeln – Vorschlag zur Freigabe.</strong> Die Demo löst keine Bestellung, Zahlung, Vertragsbindung oder Verlängerung aus. Die Regeln sind noch keine gültigen AGB.</p>
 <h3>1. Nutzerkreis und Leistungen</h3><p>Vorschlag: ausschließlich Unternehmer und gewerbliche Kunden (B2B). Die Software unterstützt Belegdigitalisierung und Buchungsvorbereitung.</p><ul><li><strong>MGS Basis:</strong> Bildaufnahme, mehrseitiges PDF.</li><li><strong>MGS Sortieren:</strong> zusätzlich Azure-Belegerkennung und Sortierung nach Belegdatum.</li><li><strong>MGS DATEV:</strong> zusätzlich Buchungsvorschläge, Kasse/Bank, Prüfung und CSV-Export.</li></ul>
-<h3>2. Preise und Kontingent</h3><div class="tablewrap"><table><thead><tr><th>Tarif</th><th>Monatlich</th><th>Jährlich im Voraus</th></tr></thead><tbody><tr><td>MGS Basis</td><td>34,90 €</td><td>298,80 €</td></tr><tr><td>MGS Sortieren</td><td>69,90 €</td><td>718,80 €</td></tr><tr><td>MGS DATEV</td><td>189,90 €</td><td>1.918,80 €</td></tr></tbody></table></div><p>Alle Preise netto. Je Mandant und Kalendermonat stehen getrennt 200 Kassenbelege und 200 Bankbelege zur Verfügung (400 insgesamt, 4.800 pro Jahr bei zwölf Monaten). Eine Datei zählt als ein Beleg, auch bei mehrseitigen PDFs. Maßgeblich ist der tatsächliche Upload- bzw. Speicher-Monat in der Zeitzone Europe/Berlin, nicht der ausgewählte Abrechnungsmonat. Nicht genutztes Kontingent verfällt zum Monatswechsel. Das Löschen eines gezählten Archivbelegs gibt einen Platz im ursprünglichen Upload-Monat frei. Ältere Belege ohne eindeutig zuordenbaren Upload-Monat können nicht sicher gutgeschrieben werden. Bei MGS Basis werden erstellte Scan-PDFs gezählt; lokal heruntergeladene Dateien außerhalb des App-Archivs können nicht automatisch erfasst oder gutgeschrieben werden. In der Demo zählen bei MGS Basis erstellte Scan-PDFs, bei MGS Sortieren und MGS DATEV ins Archiv übernommene Dateien. Musterbelege und reine Vorschau-Downloads der höheren Tarife zählen nicht. Die serverseitige Durchsetzung folgt vor dem Echtbetrieb.</p>
+<h3>2. Preise und Kontingent</h3><div id="previewTermsPrices" class="tablewrap"><table><thead><tr><th>Tarif</th><th>Monatlich</th><th>Jährlich im Voraus</th></tr></thead><tbody><tr><td>MGS Basis</td><td>34,90 €</td><td>298,80 €</td></tr><tr><td>MGS Sortieren</td><td>69,90 €</td><td>718,80 €</td></tr><tr><td>MGS DATEV</td><td>189,90 €</td><td>1.918,80 €</td></tr></tbody></table></div><p id="previewTermsQuota">Alle Preise netto. Je Mandant und Kalendermonat stehen getrennt 200 Kassenbelege und 200 Bankbelege zur Verfügung (400 insgesamt, 4.800 pro Jahr bei zwölf Monaten). Eine Datei zählt als ein Beleg, auch bei mehrseitigen PDFs. Maßgeblich ist der tatsächliche Upload- bzw. Speicher-Monat in der Zeitzone Europe/Berlin, nicht der ausgewählte Abrechnungsmonat. Nicht genutztes Kontingent verfällt zum Monatswechsel. Das Löschen eines gezählten Archivbelegs gibt einen Platz im ursprünglichen Upload-Monat frei. Ältere Belege ohne eindeutig zuordenbaren Upload-Monat können nicht sicher gutgeschrieben werden. Bei MGS Basis werden erstellte Scan-PDFs gezählt; lokal heruntergeladene Dateien außerhalb des App-Archivs können nicht automatisch erfasst oder gutgeschrieben werden. In der Demo zählen bei MGS Basis erstellte Scan-PDFs, bei MGS Sortieren und MGS DATEV ins Archiv übernommene Dateien. Musterbelege und reine Vorschau-Downloads der höheren Tarife zählen nicht. Die serverseitige Durchsetzung folgt vor dem Echtbetrieb.</p>
 <h3>3. Vertragsbeginn und Zahlung (Vorschlag)</h3><p>Kostenlose Registrierung ohne Vertragsbindung; zahlungspflichtige Buchung getrennt bestätigt. Zahlung per Banküberweisung mit eindeutigem Verwendungszweck. Die Freischaltung erfolgt nach bestätigtem Zahlungseingang. Steuerbehandlung, Rechnungsstellung, Zahlungsfristen und Rückerstattungen sind zu klären. Der endgültige Zahlbetrag muss vor Bestellung angezeigt werden.</p>
 <h3>4. Laufzeit und Kündigung (Vorschlag)</h3><p>Monatsabo: Verlängerung um einen Monat, sofern nicht vor Ende des bezahlten Zeitraums gekündigt. Jahresabo: zwölf Monate, Vorauszahlung, anschließend Ende ohne automatische Verlängerung; Verlängerung aktiv wählen. Außerordentliche Kündigungsrechte bleiben unberührt. Keine rückwirkenden einseitigen Preisänderungen.</p>
 <h3>5. Sorgfalt und Haftung</h3><p>Erkannte Daten und Buchungsvorschläge anhand der Originalbelege kontrollieren. Keine individuelle Steuerberatung. Eine Freigabe dokumentiert die Prüfung, gesetzliche Ansprüche bleiben unberührt. Zulässiger Leistungsumfang und Haftungsregelungen sind rechtlich zu prüfen; kein pauschaler Haftungsausschluss.</p>
@@ -234,7 +234,16 @@ body.demo-public #mgsJobPanel{display:none!important} #mgsJobPanel[hidden]{displ
 <dialog id="purchaseDialog" aria-labelledby="purchaseTitle">
 <div class="purchase-heading"><div><div class="eyebrow">MOSABO · MGS-DIGITAL</div><h2 id="purchaseTitle" tabindex="-1">Kaufvorschau</h2><p id="purchaseStepLabel">Schritt 1 von 2 · Tarif &amp; Laufzeit</p></div><button type="button" id="purchaseClose" aria-label="Kaufvorschau schließen">×</button></div>
 <div class="purchase-scroll" id="purchaseScroll">
-<section id="purchaseStepOne"><p class="purchase-intro" id="purchasePlanName"></p><fieldset class="purchase-choices"><legend>Zahlungszeitraum wählen</legend><label class="purchase-option"><input type="radio" name="purchaseCycle" value="month" id="purchaseMonthly"><span><strong>Monatsabo</strong><span class="purchase-price" id="purchaseMonthlyPrice"></span><small>Monatliche Zahlung · zzgl. MwSt.</small></span></label><label class="purchase-option"><input type="radio" name="purchaseCycle" value="year" id="purchaseYearly"><span><strong id="purchaseYearSaving">Jahresabo</strong><span class="purchase-price" id="purchaseYearlyPrice"></span><small id="purchaseYearEquivalent"></small><small>12 Monate im Voraus · zzgl. MwSt.</small></span></label></fieldset><p class="purchase-intro" id="purchaseIntro">Unverbindliche Vorschau der Banküberweisung.</p></section>
+<section id="purchaseStepOne"><p class="purchase-intro" id="purchasePlanName"></p>
+<div id="previewQuotaOptions" hidden>
+ <div class="tablewrap"><table aria-label="Nettopreise nach Belegmenge">
+  <thead><tr><th scope="col">Belege</th><th scope="col">Pro Monat</th><th scope="col" id="previewAnnualHeading">Pro Jahr</th></tr></thead>
+  <tbody id="previewQuotaPrices"></tbody>
+ </table></div>
+ <label for="previewPurchaseQuota">Belege pro Monat</label>
+ <select id="previewPurchaseQuota"><option value="50">50 Belege</option><option value="200">200 Belege</option><option value="500">500 Belege</option></select>
+ <p class="purchase-intro">Kasse und Bank teilen sich die gebuchte Belegmenge.</p>
+</div><fieldset class="purchase-choices"><legend>Zahlungszeitraum wählen</legend><label class="purchase-option"><input type="radio" name="purchaseCycle" value="month" id="purchaseMonthly"><span><strong>Monatsabo</strong><span class="purchase-price" id="purchaseMonthlyPrice"></span><small>Monatliche Zahlung · zzgl. MwSt.</small></span></label><label class="purchase-option"><input type="radio" name="purchaseCycle" value="year" id="purchaseYearly"><span><strong id="purchaseYearSaving">Jahresabo</strong><span class="purchase-price" id="purchaseYearlyPrice"></span><small id="purchaseYearEquivalent"></small><small>12 Monate im Voraus · zzgl. MwSt.</small></span></label></fieldset><p class="purchase-intro" id="purchaseIntro">Unverbindliche Vorschau der Banküberweisung.</p></section>
 <section id="purchaseStepTwo" hidden><div class="purchase-summary"><span id="purchaseSummaryName"></span><strong id="purchaseSummaryPrice"></strong><small id="purchaseSummaryDetails"></small></div>
 <div class="purchase-bank"><strong>Banküberweisung</strong><span id="purchaseBankHelp">Die Zahlungsinformation enthält Tarif, Laufzeit, Betrag und Verwendungszweck. Die Freischaltung folgt nach bestätigtem Zahlungseingang.</span></div>
 <div id="purchaseDemoWarning" class="purchase-warning"><strong>Überweisungsvorschau · Muster</strong><br>Diese Vorschau enthält keinen fälligen Zahlbetrag. Für das Muster ist keine Überweisung erforderlich.</div><p class="legal-inline">Vorgesehene Vertragsregeln: <button type="button" data-legal="terms">Abo-Bedingungen (Entwurf)</button> · <button type="button" data-legal="privacy">Datenschutz</button></p><p id="purchaseStatus" role="status" aria-live="polite"></p><div id="purchasePdfReady" hidden class="purchase-pdf-ready"><strong id="purchasePaymentHeading">Überweisungsinformation · Vorschau</strong><div id="purchasePdfPreview"></div><button id="purchaseCopy" type="button" hidden>Überweisungsdaten kopieren</button><a id="purchasePdfLink" target="_blank" rel="noopener">PDF öffnen ↗</a><a id="purchasePdfDownload" download>PDF direkt herunterladen ↓</a><small>iPhone: Im Teilen-Menü „In Dateien sichern“ wählen. Falls die Dateivorschau das Speichern blockiert, MGS-Digital in Safari öffnen.</small></div></section></div>
@@ -6506,6 +6515,63 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
  const TARIFFS=Object.freeze({1:{name:'MGS Basis',month:3490,year:29880,yearMonth:2490},2:{name:'MGS Sortieren',month:6990,year:71880,yearMonth:5990},3:{name:'MGS DATEV',month:18990,year:191880,yearMonth:15990}});
  const byId=id=>document.getElementById(id),dlg=byId('purchaseDialog'),monthly=byId('purchaseMonthly'),yearly=byId('purchaseYearly'),pdfButton=byId('purchasePdf'),nextButton=byId('purchaseNext'),state={plan:null,pdfUrl:null,pdfFile:null,order:null};
  const euro=c=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(c/100);
+ const previewQuota=byId('previewPurchaseQuota');
+ const previewPrices=Object.freeze({
+  50:{1:800,2:1350,3:3250},
+  200:{1:1800,2:4000,3:10000},
+  500:{1:3500,2:7000,3:19000}
+ });
+ const previewDiscount={1:14,2:14,3:15};
+ function previewTariff(plan,quota){
+  const month=previewPrices[quota]?.[plan];
+  if(!month)return null;
+  const year=Math.round(month*12*(100-previewDiscount[plan])/100);
+  return {month,year,yearMonth:Math.round(year/12)};
+ }
+ const previewPlanName=(plan,quota)=>TARIFFS[plan].name+(quota?' · '+quota+' Belege':'');
+ if(!MGS_PRODUCTION){
+  document.querySelector('#plans .plan-notice').textContent='Tarifvorschau für Monats- und Jahresabos. Für die Testverarbeitung gelten die aktuell in Azure angezeigten Limits.';
+  document.querySelectorAll('#plans [data-plan-card]').forEach(card=>{
+   const limits=card.querySelector('[aria-label^="Tarifkontingent"]');
+   limits.setAttribute('aria-label','Ab 50 Belegen pro Monat für Kasse und Bank zusammen');
+   limits.querySelector('strong').textContent='Ab 50';
+   limits.querySelector('small').textContent='Kasse und Bank zusammen';
+   const plan=card.dataset.planCard;
+   card.querySelector('.tariff-option .tariff-price strong').textContent='ab '+euro(previewPrices[50][plan]);
+   const annual=card.querySelector('.tariff-year');
+   const tariff=previewTariff(plan,50);
+   annual.querySelector('.tariff-saving').textContent=previewDiscount[plan]+' % sparen';
+   annual.querySelector('.tariff-price strong').textContent='ab '+euro(tariff.yearMonth);
+   const notes=annual.querySelectorAll('small');
+   notes[0].textContent='Bei jährlicher Zahlung';
+   notes[1].textContent='ab '+euro(tariff.year)+' / Jahr · zzgl. MwSt.';
+  });
+  const termsPrices=byId('previewTermsPrices');
+  termsPrices.querySelector('thead tr').innerHTML='<th>Tarif</th><th>50 Belege</th><th>200 Belege</th><th>500 Belege</th>';
+  termsPrices.querySelector('tbody').innerHTML=Object.keys(TARIFFS).map(plan=>
+   '<tr><th scope="row">'+TARIFFS[plan].name+'</th>'+Object.keys(previewPrices).map(quota=>{
+    const tariff=previewTariff(plan,quota);
+    return '<td>'+euro(tariff.month)+' / Monat<br>'+euro(tariff.year)+' / Jahr</td>';
+   }).join('')+'</tr>'
+  ).join('');
+  byId('previewTermsQuota').textContent='Nettopreise. Im Jahresabo werden zwölf Monate im Voraus gezahlt. Basis und Sortieren erhalten 14 % Rabatt, DATEV 15 %. Vorgesehen ist ein gemeinsames monatliches Kontingent für Kasse und Bank pro Kundenkonto. Für die Testverarbeitung gelten die in Azure angezeigten Limits.';
+ }
+ function paintPreviewQuotaPrices(plan){
+  byId('previewAnnualHeading').textContent='Pro Jahr (−'+previewDiscount[plan]+' %)';
+  byId('previewQuotaPrices').innerHTML=Object.keys(previewPrices).map(quota=>{
+   const tariff=previewTariff(plan,quota);
+   return '<tr><th scope="row">'+quota+'</th><td>'+euro(tariff.month)+'</td><td>'+euro(tariff.year)+'</td></tr>';
+  }).join('');
+ }
+ function paintPreviewSelection(){
+  const {plan,quota}=state;
+  const tariff=previewTariff(plan,quota);
+  byId('purchasePlanName').textContent=previewPlanName(plan,quota);
+  byId('purchaseMonthlyPrice').textContent=euro(tariff.month)+' / Monat';
+  byId('purchaseYearSaving').textContent='Jahresabo · '+previewDiscount[plan]+' % sparen';
+  byId('purchaseYearlyPrice').textContent=euro(tariff.year)+' / Jahr';
+  byId('purchaseYearEquivalent').textContent='Entspricht '+euro(tariff.yearMonth)+' / Monat';
+ }
  const annualSaving=t=>t.month*12-t.year;
  const eurPdf=c=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(c/100)+' EUR';
  const slugs={1:'basis',2:'sortieren',3:'datev'};
@@ -6515,9 +6581,10 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
  const transferIntent='mgs-bank-transfer-intent-v1';
  const day=()=>new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
  const demoReference=()=> 'MGS-DEMO-'+(globalThis.crypto?.randomUUID?.().slice(0,8)??Math.random().toString(36).slice(2,10)).toUpperCase();
- function makeTransferPdf({plan,cycle,company='Demo-Firma',reference='MGS-DEMO-MUSTER',date=day(),order=null}){
-  const tariff=TARIFFS[plan];if(!tariff||!['month','year'].includes(cycle))throw Error('Tarif oder Zahlungszeitraum fehlt.');
-  const annual=cycle==='year',amount=order?.cents??(annual?tariff.year:tariff.month);
+ function makeTransferPdf({plan,cycle,company='Demo-Firma',reference='MGS-DEMO-MUSTER',date=day(),order=null,quota=null}){
+  const tariff=quota?previewTariff(plan,quota):TARIFFS[plan];
+  if(!tariff||!['month','year'].includes(cycle)||(quota&&order))throw Error('Tarif oder Zahlungszeitraum fehlt.');
+  const annual=cycle==='year',amount=order?.cents??tariff[cycle];
   const clean=v=>String(v??'').normalize('NFKC').replace(/[\r\n\t]/g,' ').replace(/[\u2013\u2014]/g,'-').replace(/€/g,'EUR').replace(/[^\x20-\xFF]/g,'?');
   const escape=v=>clean(v).replace(/[\\()]/g,m=>'\\'+m);
   const safeCompany=clean(company).trim().slice(0,70)||'Demo-Firma';
@@ -6528,7 +6595,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   rect(42,682,511,38,'0.96 0.90 0.78');text(55,699,13,order?'BANKÜBERWEISUNG':'DEMO - NICHT ÜBERWEISEN','F2');
   text(42,657,10,'Datum: '+date,'F1',faint);text(42,640,10,(order?'Verwendungszweck: ':'Testreferenz: ')+clean(reference).slice(0,32),'F1',faint);
   text(42,605,11,(order?'KUNDENKONTO':'TESTFIRMA'),'F2',faint);text(42,583,14,safeCompany.slice(0,35));if(safeCompany.length>35)text(42,567,14,safeCompany.slice(35));
-  text(42,549,11,'AUSGEWÄHLTER TARIF','F2',faint);text(42,529,16,tariff.name,'F2');text(42,509,11,annual?'Jahresabo | 12 Monate im Voraus':'Monatsabo | monatliche Zahlung');
+  text(42,549,11,'AUSGEWÄHLTER TARIF','F2',faint);text(42,529,16,previewPlanName(plan,quota),'F2');text(42,509,11,annual?'Jahresabo | 12 Monate im Voraus':'Monatsabo | monatliche Zahlung');
   rect(42,423,511,64,'0.93 0.93 0.90');text(55,467,11,order?'ZAHLBETRAG':'NETTOPREIS - VORSCHAU','F2',faint);text(55,442,23,eurPdf(amount)+(annual?' / Jahr':' / Monat'),'F2');
   if(annual&&!order)text(42,403,10,'Rechnerisch '+eurPdf(tariff.yearMonth)+' / Monat | '+eurPdf(annualSaving(tariff))+' Jahresersparnis','F1',faint);
   text(42,374,10,order?'Bitte den angezeigten Betrag in EUR überweisen.':'Kein Zahlbetrag fällig.','F2');
@@ -6552,22 +6619,34 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   byId('openCurrentTransfer').hidden=!enabled;
   byId('openTransferAdmin').hidden=!enabled||!mgsAccount?.transfer?.administrator;
   document.querySelectorAll('[data-buy-plan]').forEach(button=>{
-   button.textContent=TARIFFS[button.dataset.buyPlan].name+(enabled?' per Überweisung wählen':' · Überweisung ansehen');
+   const name=TARIFFS[button.dataset.buyPlan].name;
+   button.textContent=MGS_PRODUCTION?name+(enabled?' per Überweisung wählen':' · Überweisung ansehen'):'Ab 50 Belegen';
+   if(!MGS_PRODUCTION)button.setAttribute('aria-label',name+' · Ab 50 Belegen');
+
   });
  }
  window.mgsPaintTransfer=paint;
+ paint();
  function openPurchase(plan,cycle=''){
   const n=Number(plan),tariff=TARIFFS[n];
   if(!tariff||dlg.open)return;
   state.plan=n;
-  monthly.checked=cycle==='month';yearly.checked=cycle==='year';
+  state.quota=MGS_PRODUCTION?null:50;
+  byId('previewQuotaOptions').hidden=!state.quota;
+  previewQuota.value='50';
+  monthly.checked=cycle==='month'||(Boolean(state.quota)&&!cycle);
+  yearly.checked=cycle==='year';
   resetPdf();showPurchaseStep(1);syncCycle();
   const prices=live()?mgsAccount.transfer.prices[slugs[n]]:null;
-  byId('purchasePlanName').textContent=tariff.name;
+  byId('purchasePlanName').textContent=previewPlanName(n,state.quota);
   byId('purchaseMonthlyPrice').textContent=euro(prices?.month??tariff.month)+' / Monat';
   byId('purchaseYearSaving').textContent='Jahresabo';
   byId('purchaseYearlyPrice').textContent=euro(prices?.year??tariff.year)+' / Jahr';
   byId('purchaseYearEquivalent').textContent='';
+  if(state.quota){
+   paintPreviewQuotaPrices(n);
+   paintPreviewSelection();
+  }
   byId('purchaseIntro').textContent=live()?'Der gewählte Zeitraum wird im Voraus per Überweisung bezahlt.':'Unverbindliche Überweisungsvorschau.';
   byId('purchaseDemoWarning').hidden=live();
   byId('purchaseDemoEnter').hidden=MGS_PRODUCTION;
@@ -6585,6 +6664,13 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   openPurchase(plan,cycle);
  };
  document.querySelectorAll('[data-buy-plan]').forEach(button=>button.addEventListener('click',()=>openPurchase(button.dataset.buyPlan)));
+ previewQuota.addEventListener('change',()=>{
+  if(!state.quota||!previewTariff(state.plan,previewQuota.value))return;
+  state.quota=Number(previewQuota.value);
+  paintPreviewSelection();
+  resetPdf();
+  syncCycle();
+ });
  function resetPdf(){
   if(state.pdfUrl)URL.revokeObjectURL(state.pdfUrl);
   state.pdfUrl=null;state.pdfFile=null;state.order=null;
@@ -6601,7 +6687,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   const company=byId('demoCompanyDisplay').textContent||'Demo-Firma';
   const date=order?new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(order.createdAt)):day();
   const reference=order?.reference||demoReference();
-  const info=makeTransferPdf({plan,cycle,reference,date,order,company});
+  const info=makeTransferPdf({plan,cycle,reference,date,order,company,quota:state.quota});
   const name=reference+'-Ueberweisung'+(order?'':'-MUSTER')+'.pdf';
   state.pdfFile=new File([info],name,{type:'application/pdf'});state.pdfUrl=URL.createObjectURL(state.pdfFile);
   byId('purchasePdfLink').href=state.pdfUrl;byId('purchasePdfDownload').href=state.pdfUrl;byId('purchasePdfDownload').download=name;
@@ -6611,7 +6697,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
    'Empfänger: '+order.payee,'IBAN: '+order.iban,...(order.bic?['BIC: '+order.bic]:[]),
    'Betrag: '+euro(order.cents),'Verwendungszweck: '+order.reference
   ].join('\n'):[
-   'ÜBERWEISUNGSMUSTER',TARIFFS[plan].name,cycle==='year'?'Jahresabo':'Monatsabo',
+   'ÜBERWEISUNGSMUSTER',previewPlanName(plan,state.quota),cycle==='year'?'Jahresabo':'Monatsabo',
    'Test-Verwendungszweck: '+reference,'Für das Muster ist kein Betrag fällig.'
   ].join('\n');
   pdfButton.textContent='PDF speichern';
@@ -6621,6 +6707,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   state.plan=Number(Object.keys(slugs).find(n=>slugs[n]===order.plan));
   monthly.checked=order.cycle==='month';yearly.checked=order.cycle==='year';
   state.order=order;
+  state.quota=null;
   showSummary();showPurchaseStep(2);
   if(order.status==='paid'){
    byId('purchaseStatus').textContent='Zahlung bestätigt. Tarif aktiv bis '+new Date(order.validUntil).toLocaleDateString('de-DE')+'.';
@@ -6644,9 +6731,9 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   byId('purchaseScroll').scrollTop=0;if(dlg.open)byId('purchaseTitle').focus({preventScroll:true});
  }
  function showSummary(){
-  const tariff=TARIFFS[state.plan],annual=yearly.checked;
-  byId('purchaseSummaryName').textContent=tariff.name+' · '+(annual?'Jahresabo':'Monatsabo');
-  byId('purchaseSummaryPrice').textContent=euro(state.order?.cents??(live()?gross():annual?tariff.year:tariff.month));
+  const tariff=previewTariff(state.plan,state.quota)??TARIFFS[state.plan],annual=yearly.checked;
+  byId('purchaseSummaryName').textContent=previewPlanName(state.plan,state.quota)+' · '+(annual?'Jahresabo':'Monatsabo');
+  byId('purchaseSummaryPrice').textContent=euro(state.order?.cents??(live()?gross():tariff[currentCycle()]));
   byId('purchaseSummaryDetails').textContent=live()?'Zahlbetrag für '+(annual?'zwölf Monate':'einen Monat'):'Nettopreis in der Vorschau';
  }
  [monthly,yearly].forEach(input=>input.addEventListener('change',()=>{resetPdf();syncCycle();}));
