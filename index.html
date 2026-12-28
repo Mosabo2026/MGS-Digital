@@ -4145,6 +4145,8 @@ function show(v){
  view=v;
  const ready=!!work&&validMonth(currentPeriod);
  const isPlans=v==='plans',isScan=v==='documents';
+ const accountRefresh=$('mgsAccountRefresh');
+ if(accountRefresh)accountRefresh.hidden=!isPlans;
  $('headerSelectors').hidden=isPlans;
  $('monthGate').hidden=ready||isPlans||isScan;
  $('scanMonthWorkspace').hidden=!ready;
@@ -6470,7 +6472,7 @@ adminOpen.onclick=async()=>{
  }catch(error){if(isCurrent())notice.textContent=error.message;}
 };
 
-async function enter(){if(document.body.classList.contains('demo-public'))headerActions.append(out);const a=await mgsRefresh();adminOpen.hidden=a.admin!==true;if(a.admin)headerActions.append(adminOpen);window.mgsPaintTransfer?.();login.hidden=false;login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active){headerActions.append(out);document.body.classList.add('demo-public');document.body.classList.remove('demo-auth-locked');jobPanel.hidden=true;show('plans');return;}activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');connectedArchives.clear();DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();}catch{status.textContent+=' · Azure-Kontierungsregeln derzeit nicht verfügbar';}
+async function enter(){if(document.body.classList.contains('demo-public'))headerActions.append(out);const a=await mgsRefresh();adminOpen.hidden=a.admin!==true;if(a.admin)headerActions.append(adminOpen);window.mgsPaintTransfer?.();login.id='mgsAccountRefresh';login.hidden=view!=='plans';login.textContent='Abo-Status aktualisieren';status.textContent='Azure verbunden · '+(a.active?'Abo aktiv: '+a.plan:'Abo noch nicht freigeschaltet')+' · Kunden-ID: '+a.oid;if(!a.active){headerActions.append(out);document.body.classList.add('demo-public');document.body.classList.remove('demo-auth-locked');jobPanel.hidden=true;show('plans');return;}activePlan=({basis:1,sortieren:2,datev:3})[a.plan];if(!activePlan)throw Error('Unbekannter Tarif');connectedArchives.clear();DemoAPI.setCustomer(a.oid);if(a.plan==='datev'){try{const data=await mgsRequest('rules',{signal:AbortSignal.timeout(25000)});DemoAPI.setRules(data);config=await(await api('/api/config')).json();}catch{status.textContent+=' · Azure-Kontierungsregeln derzeit nicht verfügbar';}
  try{loadPrivateRuleProfiles();config=await(await api('/api/config')).json();}catch(e){status.textContent+=' · '+e.message;}
  }else config=await(await api('/api/config')).json();
  $('privateRulesFile').value='';$('privateRuleProfile').replaceChildren(new Option('Profil wählen',''));$('privateRuleProfile').disabled=true;$('privateRulesApply').disabled=true;pendingRuleProfiles=null;
@@ -6495,7 +6497,7 @@ async function logout(){
  }finally{out.disabled=false;}
 }
 out.onclick=logout;document.getElementById('demoAboCancel').hidden=true;document.getElementById('mgsAdminOpen').hidden=true;
-ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=false;});
+ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login.id==='mgsAccountRefresh'&&view!=='plans';});
 })();
 </script>
 
