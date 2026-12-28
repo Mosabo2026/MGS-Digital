@@ -6535,7 +6535,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
    const limits=card.querySelector('[aria-label^="Tarifkontingent"]');
    limits.setAttribute('aria-label','Ab 50 Belegen pro Monat für Kasse und Bank zusammen');
    limits.querySelector('strong').textContent='Ab 50';
-   limits.querySelector('small').textContent='Kasse und Bank zusammen';
+   limits.querySelector('small').textContent='50, 200 oder 500 · Kasse und Bank zusammen';
    const plan=card.dataset.planCard;
    card.querySelector('.tariff-option .tariff-price strong').textContent='ab '+euro(previewPrices[50][plan]);
    const annual=card.querySelector('.tariff-year');
@@ -6546,7 +6546,8 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
    notes[0].textContent='Bei jährlicher Zahlung';
    notes[1].textContent='ab '+euro(tariff.year)+' / Jahr · zzgl. MwSt.';
   });
-  const termsPrices=byId('previewTermsPrices');
+  const terms=byId('legal-terms').content;
+  const termsPrices=terms.querySelector('#previewTermsPrices');
   termsPrices.querySelector('thead tr').innerHTML='<th>Tarif</th><th>50 Belege</th><th>200 Belege</th><th>500 Belege</th>';
   termsPrices.querySelector('tbody').innerHTML=Object.keys(TARIFFS).map(plan=>
    '<tr><th scope="row">'+TARIFFS[plan].name+'</th>'+Object.keys(previewPrices).map(quota=>{
@@ -6554,7 +6555,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
     return '<td>'+euro(tariff.month)+' / Monat<br>'+euro(tariff.year)+' / Jahr</td>';
    }).join('')+'</tr>'
   ).join('');
-  byId('previewTermsQuota').textContent='Nettopreise. Im Jahresabo werden zwölf Monate im Voraus gezahlt. Basis und Sortieren erhalten 14 % Rabatt, DATEV 15 %. Vorgesehen ist ein gemeinsames monatliches Kontingent für Kasse und Bank pro Kundenkonto. Für die Testverarbeitung gelten die in Azure angezeigten Limits.';
+  terms.querySelector('#previewTermsQuota').textContent='Nettopreise. Im Jahresabo werden zwölf Monate im Voraus gezahlt. Basis und Sortieren erhalten 14 % Rabatt, DATEV 15 %. Vorgesehen ist ein gemeinsames monatliches Kontingent für Kasse und Bank pro Kundenkonto. Für die Testverarbeitung gelten die in Azure angezeigten Limits.';
  }
  function paintPreviewQuotaPrices(plan){
   byId('previewAnnualHeading').textContent='Pro Jahr (−'+previewDiscount[plan]+' %)';
@@ -6620,8 +6621,8 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   byId('openTransferAdmin').hidden=!enabled||!mgsAccount?.transfer?.administrator;
   document.querySelectorAll('[data-buy-plan]').forEach(button=>{
    const name=TARIFFS[button.dataset.buyPlan].name;
-   button.textContent=MGS_PRODUCTION?name+(enabled?' per Überweisung wählen':' · Überweisung ansehen'):'Ab 50 Belegen';
-   if(!MGS_PRODUCTION)button.setAttribute('aria-label',name+' · Ab 50 Belegen');
+   button.textContent=MGS_PRODUCTION?name+(enabled?' per Überweisung wählen':' · Überweisung ansehen'):'Ab 50 Belegen · Pakete ansehen';
+   if(!MGS_PRODUCTION)button.setAttribute('aria-label',name+' · 50, 200 oder 500 Belege ansehen');
 
   });
  }
