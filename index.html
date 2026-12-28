@@ -6517,9 +6517,9 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
  const euro=c=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(c/100);
  const previewQuota=byId('previewPurchaseQuota');
  const previewPrices=Object.freeze({
-  50:{1:800,2:1390,3:3250},
-  200:{1:1800,2:3990,3:10000},
-  500:{1:3500,2:6990,3:19000}
+  50:{1:790,2:1390,3:3290},
+  200:{1:1790,2:3990,3:9990},
+  500:{1:3490,2:6990,3:18990}
  });
  const previewDiscount={1:14,2:14,3:15};
  function previewTariff(plan,quota){
@@ -6527,7 +6527,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   if(!month)return null;
   const discountedYear=month*12*(100-previewDiscount[plan])/100;
   const year=Math.round((discountedYear-90)/100)*100+90;
-  return {month,year,yearMonth:Math.round(year/12)};
+  return {month,year};
  }
  const previewPlanName=(plan,quota)=>TARIFFS[plan].name+(quota?' · '+quota+' Belege':'');
  if(!MGS_PRODUCTION){
@@ -6542,10 +6542,11 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
    const annual=card.querySelector('.tariff-year');
    const tariff=previewTariff(plan,50);
    annual.querySelector('.tariff-saving').textContent=euro(tariff.month*12-tariff.year)+' pro Jahr sparen';
-   annual.querySelector('.tariff-price strong').textContent='ab '+euro(tariff.yearMonth);
+   annual.querySelector('.tariff-price strong').textContent='ab '+euro(tariff.year);
+   annual.querySelector('.tariff-price span').textContent=' / Jahr';
    const notes=annual.querySelectorAll('small');
-   notes[0].textContent='Bei jährlicher Zahlung';
-   notes[1].textContent='ab '+euro(tariff.year)+' / Jahr · zzgl. MwSt.';
+   notes[0].textContent='12 Monate im Voraus · zzgl. MwSt.';
+   notes[1].textContent='';
   });
   const terms=byId('legal-terms').content;
   const termsPrices=terms.querySelector('#previewTermsPrices');
@@ -6572,7 +6573,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   byId('purchaseMonthlyPrice').textContent=euro(tariff.month)+' / Monat';
   byId('purchaseYearSaving').textContent='Jahresabo · '+euro(tariff.month*12-tariff.year)+' sparen';
   byId('purchaseYearlyPrice').textContent=euro(tariff.year)+' / Jahr';
-  byId('purchaseYearEquivalent').textContent='Entspricht '+euro(tariff.yearMonth)+' / Monat';
+  byId('purchaseYearEquivalent').textContent='';
  }
  const annualSaving=t=>t.month*12-t.year;
  const eurPdf=c=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(c/100)+' EUR';
@@ -6599,7 +6600,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   text(42,605,11,(order?'KUNDENKONTO':'TESTFIRMA'),'F2',faint);text(42,583,14,safeCompany.slice(0,35));if(safeCompany.length>35)text(42,567,14,safeCompany.slice(35));
   text(42,549,11,'AUSGEWÄHLTER TARIF','F2',faint);text(42,529,16,previewPlanName(plan,quota),'F2');text(42,509,11,annual?'Jahresabo | 12 Monate im Voraus':'Monatsabo | monatliche Zahlung');
   rect(42,423,511,64,'0.93 0.93 0.90');text(55,467,11,order?'ZAHLBETRAG':'NETTOPREIS - VORSCHAU','F2',faint);text(55,442,23,eurPdf(amount)+(annual?' / Jahr':' / Monat'),'F2');
-  if(annual&&!order)text(42,403,10,'Rechnerisch '+eurPdf(tariff.yearMonth)+' / Monat | '+eurPdf(annualSaving(tariff))+' Jahresersparnis','F1',faint);
+  if(annual&&!order)text(42,403,10,eurPdf(annualSaving(tariff))+' Jahresersparnis','F1',faint);
   text(42,374,10,order?'Bitte den angezeigten Betrag in EUR überweisen.':'Kein Zahlbetrag fällig.','F2');
   text(42,338,13,order?'ZAHLUNGSART: BANKÜBERWEISUNG':'ZAHLUNGSART: BANKÜBERWEISUNG (MUSTER)','F2');
   text(42,309,11,'Zahlungsempfänger:','F2');text(198,309,11,order?.payee||'Noch nicht hinterlegt');
