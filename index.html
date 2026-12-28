@@ -6517,15 +6517,16 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
  const euro=c=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(c/100);
  const previewQuota=byId('previewPurchaseQuota');
  const previewPrices=Object.freeze({
-  50:{1:800,2:1350,3:3250},
-  200:{1:1800,2:4000,3:10000},
-  500:{1:3500,2:7000,3:19000}
+  50:{1:800,2:1390,3:3250},
+  200:{1:1800,2:3990,3:10000},
+  500:{1:3500,2:6990,3:19000}
  });
  const previewDiscount={1:14,2:14,3:15};
  function previewTariff(plan,quota){
   const month=previewPrices[quota]?.[plan];
   if(!month)return null;
-  const year=Math.round(month*12*(100-previewDiscount[plan])/100);
+  const discountedYear=month*12*(100-previewDiscount[plan])/100;
+  const year=Math.round((discountedYear-90)/100)*100+90;
   return {month,year,yearMonth:Math.round(year/12)};
  }
  const previewPlanName=(plan,quota)=>TARIFFS[plan].name+(quota?' · '+quota+' Belege':'');
@@ -6540,7 +6541,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
    card.querySelector('.tariff-option .tariff-price strong').textContent='ab '+euro(previewPrices[50][plan]);
    const annual=card.querySelector('.tariff-year');
    const tariff=previewTariff(plan,50);
-   annual.querySelector('.tariff-saving').textContent=previewDiscount[plan]+' % sparen';
+   annual.querySelector('.tariff-saving').textContent=euro(tariff.month*12-tariff.year)+' pro Jahr sparen';
    annual.querySelector('.tariff-price strong').textContent='ab '+euro(tariff.yearMonth);
    const notes=annual.querySelectorAll('small');
    notes[0].textContent='Bei jährlicher Zahlung';
@@ -6555,10 +6556,10 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
     return '<td>'+euro(tariff.month)+' / Monat<br>'+euro(tariff.year)+' / Jahr</td>';
    }).join('')+'</tr>'
   ).join('');
-  terms.querySelector('#previewTermsQuota').textContent='Nettopreise. Im Jahresabo werden zwölf Monate im Voraus gezahlt. Basis und Sortieren erhalten 14 % Rabatt, DATEV 15 %. Vorgesehen ist ein gemeinsames monatliches Kontingent für Kasse und Bank pro Kundenkonto. Für die Testverarbeitung gelten die in Azure angezeigten Limits.';
+  terms.querySelector('#previewTermsQuota').textContent='Nettopreise. Im Jahresabo werden zwölf Monate im Voraus gezahlt. Vorgesehen ist ein gemeinsames monatliches Kontingent für Kasse und Bank pro Kundenkonto. Für die Testverarbeitung gelten die in Azure angezeigten Limits.';
  }
  function paintPreviewQuotaPrices(plan){
-  byId('previewAnnualHeading').textContent='Pro Jahr (−'+previewDiscount[plan]+' %)';
+  byId('previewAnnualHeading').textContent='Pro Jahr';
   byId('previewQuotaPrices').innerHTML=Object.keys(previewPrices).map(quota=>{
    const tariff=previewTariff(plan,quota);
    return '<tr><th scope="row">'+quota+'</th><td>'+euro(tariff.month)+'</td><td>'+euro(tariff.year)+'</td></tr>';
@@ -6569,7 +6570,7 @@ ready=init().catch(e=>{status.textContent='Azure: '+e.message;login.hidden=login
   const tariff=previewTariff(plan,quota);
   byId('purchasePlanName').textContent=previewPlanName(plan,quota);
   byId('purchaseMonthlyPrice').textContent=euro(tariff.month)+' / Monat';
-  byId('purchaseYearSaving').textContent='Jahresabo · '+previewDiscount[plan]+' % sparen';
+  byId('purchaseYearSaving').textContent='Jahresabo · '+euro(tariff.month*12-tariff.year)+' sparen';
   byId('purchaseYearlyPrice').textContent=euro(tariff.year)+' / Jahr';
   byId('purchaseYearEquivalent').textContent='Entspricht '+euro(tariff.yearMonth)+' / Monat';
  }
