@@ -4117,7 +4117,16 @@ async function refreshOnlineArchiveQuietly() {
    if(openedId)showDoc(openedId);
    return true;
   });
-  if(changed)await getReport();
+  if(changed){
+   await getReport();
+   if(mgsAccount?.oid===owner&&mgsAccount.receiptLimit){
+    const fresh=await mgsRequest('account',{signal:AbortSignal.timeout(12000)});
+    if(mgsAccount?.oid===owner&&fresh.oid===owner){
+     Object.assign(mgsAccount,{receiptUsed:fresh.receiptUsed,receiptLimit:fresh.receiptLimit,month:fresh.month});
+     paintReceiptQuota();
+    }
+   }
+  }
  }catch{
   // Keep the displayed workspace during a temporary connection failure and retry on the next check.
  }finally{archiveRefreshInProgress=false;}
@@ -4320,7 +4329,7 @@ $('privateRulesApply').onclick=()=>handle(async()=>{
  $('ruleProfileStatus').textContent=profile.name+(remote?' ist im privaten Online-Archiv gespeichert.':' ist in diesem Browser gespeichert.');
 });
 
-function paintReceiptQuota(){if(mgsAccount&&activePlan>1){const a=mgsAccount;for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).textContent=`Azure-Monatskontingent ${a.month}: Kasse ${a.cash}/200 · Bank ${a.bank}/200. Verbrauch wird serverseitig gezählt; Löschen erstattet ihn nicht.`;return;}if(!work?.receiptQuota)return;const q=work.receiptQuota;const html='<strong>Monatskontingent · '+esc(monthLabel(q.month))+'</strong><div class="quota-grid">'+[['1000','Kasse'],['1200','Bank']].map(([scope,label])=>{const free=quotaRemaining(q,scope),used=MONTHLY_RECEIPT_LIMIT-free;return `<div class="quota-item ${scope===mode?'active':''}"><b>${label} · ${used} / 200</b><progress value="${used}" max="200" aria-label="${label} verbraucht"></progress><small>${free} Belege frei</small></div>`;}).join('')+'</div><small>Je 200 Belege · neues Kontingent am 1. des Monats (Upload-Monat). Gelöschte Archivbelege geben ihren Platz im ursprünglichen Upload-Monat frei.'+(q.unknown?' '+q.unknown+' ältere Uploads ohne eindeutige Bereichszuordnung sind vorsorglich in beiden Limits berücksichtigt.':'')+'</small>';for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).innerHTML=html;}
+function paintReceiptQuota(){if(mgsAccount&&activePlan>1){const a=mgsAccount;for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).textContent=a.receiptLimit?`Monatskontingent ${a.month}: ${a.receiptUsed}/${a.receiptLimit} Belege für Kasse und Bank zusammen · ${Math.max(0,a.receiptLimit-a.receiptUsed)} frei.`:`Azure-Monatskontingent ${a.month}: Kasse ${a.cash}/200 · Bank ${a.bank}/200. Verbrauch wird serverseitig gezählt; Löschen erstattet ihn nicht.`;return;}if(!work?.receiptQuota)return;const q=work.receiptQuota;const html='<strong>Monatskontingent · '+esc(monthLabel(q.month))+'</strong><div class="quota-grid">'+[['1000','Kasse'],['1200','Bank']].map(([scope,label])=>{const free=quotaRemaining(q,scope),used=MONTHLY_RECEIPT_LIMIT-free;return `<div class="quota-item ${scope===mode?'active':''}"><b>${label} · ${used} / 200</b><progress value="${used}" max="200" aria-label="${label} verbraucht"></progress><small>${free} Belege frei</small></div>`;}).join('')+'</div><small>Je 200 Belege · neues Kontingent am 1. des Monats (Upload-Monat). Gelöschte Archivbelege geben ihren Platz im ursprünglichen Upload-Monat frei.'+(q.unknown?' '+q.unknown+' ältere Uploads ohne eindeutige Bereichszuordnung sind vorsorglich in beiden Limits berücksichtigt.':'')+'</small>';for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).innerHTML=html;}
 function renderInvoicePaymentReview(){
  const items=mode==='1000'&&activePlan===3?work.documents.flatMap(doc=>{
   if((doc.scope||'1000')!==mode)return [];
@@ -5046,6 +5055,7 @@ async function serverDocuments(j,files){
   const kinds=files.map(file=>archiveKind(file.name,file.type));
   const originals=mgsAccount?.cloudUpload===true&&!!connectedArchives.get(j.client)?.version&&
    kinds.every(kind=>['pdf','jpeg','png'].includes(kind))&&j.entries.every(entry=>!entry.crop&&!entry.pages.length&&entry.name.length<=240);
+  if(mgsAccount?.receiptLimit&&!originals)throw Error('Für das gemeinsame Kontingent bitte das Online-Archiv aktivieren und das Original als PDF, JPG oder PNG ohne manuellen Zuschnitt hochladen.');
   if(j.replaceDocumentId&&(!originals||mgsAccount.scanReplacement!==true))throw Error('Für einen Korrekturscan muss das Online-Archiv verfügbar sein.');
   if(originals){
    const total=j.entries.reduce((sum,entry)=>sum+entry.count,0);
