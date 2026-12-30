@@ -2296,8 +2296,10 @@ function invoiceDocumentReference(lines){
  return numbers.length===1?numbers[0]:'';
 }
 function invoiceNumberFrom(page, lines) {
+ const isAddressNumber=value=>/^\d{5}$/.test(value||'')&&lines.some(line=>
+  new RegExp('^'+value+'\\s+\\p{L}','u').test(line.trim()));
  const tableReference=page.mode==='OCR-Text manuell korrigiert'?'':page.classicInvoiceTable?.reference;
- if(tableReference)return tableReference;
+ if(tableReference&&!isAddressNumber(tableReference))return tableReference;
  const labels = /(?:^|\b)(?:Rechnungs?[\s.-]*(?:nummer|nr\.?|n[rn]\.?)|Rg[\s.-]*(?:Nr\.?|Nummer)|Rechnung|Invoice\s*(?:number|no\.?)|Fatura\s*(?:No\.?|Numarası))\s*[:#\-]?\s*(.*)$/i;
  for (let i=0;i<lines.length;i++) {
   const match = lines[i].match(labels);
@@ -2306,7 +2308,7 @@ function invoiceNumberFrom(page, lines) {
   const reNumber=tail.match(/^RE\s*((?:\d\s*){4,8})[-/]\s*(\d{2,8})\b/i);
   if(reNumber)return normalizeReInvoiceNumber(reNumber);
   const ref = tail.match(/^(?:[A-Z]{1,10}[\s-]*)?\d[\w+. /-]{1,40}/i)?.[0].trim().split(/\s+/)[0];
-  if(ref&&/^(?:\d|[A-Z]+-?\d)/i.test(ref)&&!/^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/.test(ref)){
+  if(ref&&!isAddressNumber(ref)&&/^(?:\d|[A-Z]+-?\d)/i.test(ref)&&!/^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/.test(ref)){
    return ref.toUpperCase();
   }
  }
@@ -2325,7 +2327,7 @@ function invoiceNumberFrom(page, lines) {
  const header=lines.slice(0,30);
  if(header.some(line=>invoiceHeaderTitle.test(line))){
   const reference=invoiceDocumentReference(header);
-  if(reference)return reference;
+  if(reference&&!isAddressNumber(reference))return reference;
  }
  const repeated = [...new Set(lines.flatMap(line =>
   [...line.toUpperCase().matchAll(/\bRE\s*((?:\d\s*){4,8})[-/]\s*(\d{2,8})\b/g)]
@@ -2333,7 +2335,7 @@ function invoiceNumberFrom(page, lines) {
  if(repeated.length===1)return repeated[0];
  const structured=page.azureFields?.invoiceId;
  const value=typeof structured?.value==='string'?structured.value.trim():'';
- if(structured?.confidence>=.85&&/^[A-Z0-9][A-Z0-9/+. -]{1,45}$/i.test(value)&&/\d/.test(value)){
+ if(structured?.confidence>=.85&&!isAddressNumber(value)&&/^[A-Z0-9][A-Z0-9/+. -]{1,45}$/i.test(value)&&/\d/.test(value)){
   return value.toUpperCase().replace(/\s+/g,'');
  }
  return '';
@@ -2772,17 +2774,25 @@ function recognizedInvoices(doc) {
   return candidate.isInvoice||candidate.layout?[candidate]:[];
  });
  const groups=groupInvoicePages(pages);
- // A damaged continuation reference may be absent. Pair it only with a uniquely
- // adjacent first page explicitly marked as the start of a two-page invoice.
+ // A missing reference can be recovered only from an adjacent linked page.
  for(let i=groups.length-1;i>=0;i--){
   if(groups[i].length!==1)continue;
   const part=groups[i][0];
-  if(part.number||part.part===1)continue;
-  const sameIssuer=head=>part.merchant&&head.merchant&&part.merchant.toLowerCase()===head.merchant.toLowerCase();
-  const heads=groups.filter(group=>group.length===1&&group[0]!==part&&!!group[0].number&&(
-   part.layout&&group[0].part===1&&group[0].pageCount===2&&Math.abs(group[0].page-part.page)===1||
-   part.part===2&&part.pageCount===2&&group[0].page===part.page-1&&!!group[0].date&&sameIssuer(group[0])
-  ));
+  if(part.number)continue;
+  const sameIssuer=other=>part.merchant&&other.merchant&&part.merchant.toLowerCase()===other.merchant.toLowerCase();
+  const heads=groups.filter(group=>{
+   if(group.length!==1)return false;
+   const other=group[0];
+   if(other===part||!other.number||Math.abs(other.page-part.page)!==1)return false;
+   if(part.part===1){
+    // Some scans store page 2 before page 1. Only pair when pagination and issuer agree.
+    return part.pageCount===2&&other.part===2&&other.pageCount===2&&sameIssuer(other)&&
+     !!part.date&&part.printed===null&&other.printed>0&&!other.amountConflict&&
+     (!other.date||part.date===other.date);
+   }
+   return part.layout&&other.part===1&&other.pageCount===2||
+    part.part===2&&part.pageCount===2&&other.page===part.page-1&&!!other.date&&sameIssuer(other);
+  });
   if(heads.length!==1)continue;
   heads[0].push(part);
   heads[0].sort((a,b)=>a.page-b.page);
