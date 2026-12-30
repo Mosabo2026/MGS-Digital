@@ -5138,15 +5138,22 @@ function groupedExportWarnings(warnings){
 }
 function renderReport(){
  if(!report)return;
- const open=scopedRows().filter(row=>!row.confirmed).length;
+ const rows=scopedRows(),open=rows.filter(row=>!row.confirmed).length;
+ const pending=currentJob?.client===selected&&currentJob.period===currentPeriod&&
+  currentJob.scope===mode&&currentJob.server?.state;
+ const pendingNote=pending?.status==='blocked'?'Belegverarbeitung unterbrochen. '+(pending.detail||'Bitte den Auftrag unter Scannen & Sortieren prüfen.'):
+  ['uploading','queued','running'].includes(pending?.status)?'Belege werden noch verarbeitet.':'';
+
  const blocking=report.errors.filter(error=>!error.endsWith(': Noch nicht freigegeben.'));
  const warnings=groupedExportWarnings(report.warnings);
  const canReviewCorrections=report.z1Corrections?.length&&blocking.every(error=>error.includes('Bestandsdifferenz'));
- $('export').disabled=!scopedRows().length||!!blocking.length&&!canReviewCorrections||csvExportBusy;
+ $('export').disabled=!rows.length||!!blocking.length&&!canReviewCorrections||csvExportBusy;
  $('export').textContent=open?'Prüfen und DATEV-CSV herunterladen':'DATEV-CSV herunterladen';
  $('balanceResults').innerHTML=Object.entries(report.balances).map(([account,balance])=>
   `<p>Konto ${esc(account)} · Bewegung ${esc(balance.movement)} €${balance.actual===null?'':' · Rechnerischer Endbestand '+esc(balance.actual)+' €'}${balance.difference===null?'':' · Differenz '+esc(balance.difference)+' €'+(balance.ok?' ✓':'')}</p>`).join('');
- $('report').innerHTML=`<p><b>${scopedRows().length} Buchungen</b> · ${open} offen · ${blocking.length} Fehler · ${warnings.length} Hinweise</p>`+
+ const status=rows.length?`<p><b>${rows.length} Buchungen</b> · ${open} offen · ${blocking.length} Fehler · ${warnings.length} Hinweise</p>`:
+  '<p>Für diesen Monat und Buchungsbereich liegen keine Buchungen zur Prüfung vor.</p>';
+ $('report').innerHTML=status+(pendingNote?`<div class="warning">${esc(pendingNote)}</div>`:'')+
   blocking.map(error=>`<div class="error">${esc(error)}</div>`).join('')+
   (warnings.length?`<details><summary>Hinweise anzeigen (${warnings.length})</summary><ul>${warnings.map(warning=>`<li>${esc(warning)}</li>`).join('')}</ul></details>`:'');
 }
@@ -5679,7 +5686,7 @@ const jobClear=owner=>jobStore(owner,'readwrite',s=>s.clear());
 function jobCounts(j){const done=j.entries.reduce((n,e)=>n+e.pages.length,0),failed=j.entries.reduce((n,e)=>n+e.pages.filter(p=>unresolvedArchiveOcr(p)).length,0);return {done,failed,total:j.entries.reduce((n,e)=>n+e.count,0)};}
 function paintJob(j,detail=''){
  if(j?.status==='done')j=null;
- currentJob=j;updateScanControls();jobPanel.hidden=!j||document.body.classList.contains('demo-public');if(!j)return;
+ currentJob=j;updateScanControls();if(view==='check'&&report)renderReport();jobPanel.hidden=!j||document.body.classList.contains('demo-public');if(!j)return;
  const previousClient=j.client!==selected;
  const needsOriginals=!previousClient&&j.tabFilesOnly&&!tabUploadFiles.has(j.id)&&!j.server?.imported&&(!j.server?.originals||!j.server.state||j.server.state.status==='uploading');
  const c=jobCounts(j),remote=j.server?.state,base=j.server?.baseDone||0;
@@ -7484,29 +7491,12 @@ window.mgsOpenRegistration=(n,intent)=>{if(intent==='purchase'){window.mgsOpenPu
 async function logout(){
  if(mgsSessionEnding)return;
  const account=mgsUser;
- const notice='Abgemeldet. Bitte erneut anmelden.';
  if(account)localStorage.setItem(mgsLogoutKey(account.homeAccountId),String(Date.now()));
- mgsEndSession(notice);
- out.hidden=true;
- adminOpen.hidden=true;
- companyRegister.hidden=true;
- login.removeAttribute('id');
- login.textContent='Anmelden';
- login.hidden=false;
- status.textContent=notice;
- paintPlan();
- window.mgsPaintTransfer?.();
- show('plans');
- document.body.classList.remove('demo-auth-locked');
- window.scrollTo(0,0);
+ mgsEndSession('Abgemeldet. Bitte erneut anmelden.');
  if(mgsAuth&&account){
   try{
-   // Keep an installed app in scope. A new sign-in always uses prompt: login.
-   if(navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches){
-    await mgsAuth.clearCache({account});
-   }else{
-    await mgsAuth.logoutRedirect({account,postLogoutRedirectUri:MGS_LOGIN_URL});
-   }
+   await mgsAuth.logoutRedirect({account,postLogoutRedirectUri:MGS_LOGIN_URL});
+   return;
   }catch{}
  }
  location.replace(MGS_LOGIN_URL);
