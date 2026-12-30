@@ -2736,6 +2736,33 @@ function separateInvoices(doc){
   }));
  });
 }
+function groupInvoicePages(pages) {
+ // Use the issuer and document date when present to distinguish identical
+ // reference numbers. Known identities are placed before unlabelled continuations.
+ const issuer=page=>String(page.merchant||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const reference=page=>String(page.number||'').normalize('NFKC').toUpperCase();
+ const strength=page=>Number(Boolean(issuer(page)))*2+Number(Boolean(page.date));
+ const byReference=new Map(),unnumbered=[];
+ const ordered=[...pages].sort((a,b)=>strength(b)-strength(a)||a.page-b.page);
+ for(const page of ordered){
+  const key=reference(page);
+  if(!key){unnumbered.push([page]);continue;}
+  const groups=byReference.get(key)||[];
+  const compatible=groups.filter(group=>group.every(other=>{
+   const a=issuer(page),b=issuer(other);
+   if(a&&b&&a!==b)return false;
+   if(page.date&&other.date&&page.date!==other.date)return false;
+   if(page.pageCount&&other.pageCount&&page.pageCount!==other.pageCount)return false;
+   if((page.isReceipt&&!page.invoiceWords)!==(other.isReceipt&&!other.invoiceWords))return false;
+   return true;
+  }));
+  if(compatible.length===1)compatible[0].push(page);
+  else groups.push([page]);
+  byReference.set(key,groups);
+ }
+ return [...[...byReference.values()].flat(),...unnumbered].map(group=>group.sort((a,b)=>a.page-b.page))
+  .sort((a,b)=>a[0].page-b[0].page);
+}
 function recognizedInvoices(doc) {
  const statement=targoStatement(doc);
  const pages=doc.pages.filter(page=>!page.azureError||scanReading(page).trim()).flatMap(page=>{
@@ -2744,15 +2771,7 @@ function recognizedInvoices(doc) {
   const candidate=readInvoicePage(page);
   return candidate.isInvoice||candidate.layout?[candidate]:[];
  });
- const groups=[];
- for(const page of pages) {
-  const related=groups.find(group=>page.number&&page.number===group[0].number&&
-   page.page-group.at(-1).page===1&&group.every(part=>
-    (!page.part||page.part!==part.part)&&(!page.pageCount||!part.pageCount||page.pageCount===part.pageCount)&&
-    (page.part>1||part.part>1||!page.date||!part.date||page.date===part.date)));
-  if(related)related.push(page);
-  else groups.push([page]);
- }
+ const groups=groupInvoicePages(pages);
  // A damaged continuation reference may be absent. Pair it only with a uniquely
  // adjacent first page explicitly marked as the start of a two-page invoice.
  for(let i=groups.length-1;i>=0;i--){
