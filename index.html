@@ -7484,12 +7484,29 @@ window.mgsOpenRegistration=(n,intent)=>{if(intent==='purchase'){window.mgsOpenPu
 async function logout(){
  if(mgsSessionEnding)return;
  const account=mgsUser;
+ const notice='Abgemeldet. Bitte erneut anmelden.';
  if(account)localStorage.setItem(mgsLogoutKey(account.homeAccountId),String(Date.now()));
- mgsEndSession('Abgemeldet. Bitte erneut anmelden.');
+ mgsEndSession(notice);
+ out.hidden=true;
+ adminOpen.hidden=true;
+ companyRegister.hidden=true;
+ login.removeAttribute('id');
+ login.textContent='Anmelden';
+ login.hidden=false;
+ status.textContent=notice;
+ paintPlan();
+ window.mgsPaintTransfer?.();
+ show('plans');
+ document.body.classList.remove('demo-auth-locked');
+ window.scrollTo(0,0);
  if(mgsAuth&&account){
   try{
-   await mgsAuth.logoutRedirect({account,postLogoutRedirectUri:MGS_LOGIN_URL});
-   return;
+   // Keep an installed app in scope. A new sign-in always uses prompt: login.
+   if(navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches){
+    await mgsAuth.clearCache({account});
+   }else{
+    await mgsAuth.logoutRedirect({account,postLogoutRedirectUri:MGS_LOGIN_URL});
+   }
   }catch{}
  }
  location.replace(MGS_LOGIN_URL);
