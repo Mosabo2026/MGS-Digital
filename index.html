@@ -858,7 +858,7 @@ const misreadGermanCsvChars=new RegExp([...germanCsvChars.keys()].join('|'),'g')
 function repairGermanCsvText(value){
  return String(value??'').replace(misreadGermanCsvChars,fragment=>germanCsvChars.get(fragment));
 }
-const EXTF_COLS=["Umsatz (ohne Soll/Haben-Kz)", "Soll/Haben-Kennzeichen", "WKZ Umsatz", "Kurs", "Basis-Umsatz", "WKZ Basis-Umsatz", "Gegenkonto (ohne BU-Schlüssel)", "Konto", "BU-Schlüssel", "Belegdatum", "Belegfeld 1", "Belegfeld 2", "Skonto", "Buchungstext", "Postensperre", "Diverse Adressnummer", "Geschäftspartnerbank", "Sachverhalt", "Zinssperre", "Beleglink", "Beleginfo - Art 1", "Beleginfo - Inhalt 1", "Beleginfo - Art 2", "Beleginfo - Inhalt 2", "Beleginfo - Art 3", "Beleginfo - Inhalt 3", "Beleginfo - Art 4", "Beleginfo - Inhalt 4", "Beleginfo - Art 5", "Beleginfo - Inhalt 5", "Beleginfo - Art 6", "Beleginfo - Inhalt 6", "Beleginfo - Art 7", "Beleginfo - Inhalt 7", "Beleginfo - Art 8", "Beleginfo - Inhalt 8", "KOST1 - Kostenstelle", "KOST2 - Kostenstelle", "Kost-Menge", "EU-Land u. UStID", "EU-Steuersatz", "Abw. Versteuerungsart", "Sachverhalt L+L", "Funktionsergänzung L+L", "BU 49 Hauptfunktionstyp", "BU 49 Hauptfunktionsnummer", "BU 49 Funktionsergänzung", "Zusatzinformation - Art 1", "Zusatzinformation- Inhalt 1", "Zusatzinformation - Art 2", "Zusatzinformation- Inhalt 2", "Zusatzinformation - Art 3", "Zusatzinformation- Inhalt 3", "Zusatzinformation - Art 4", "Zusatzinformation- Inhalt 4", "Zusatzinformation - Art 5", "Zusatzinformation- Inhalt 5", "Zusatzinformation - Art 6", "Zusatzinformation- Inhalt 6", "Zusatzinformation - Art 7", "Zusatzinformation- Inhalt 7", "Zusatzinformation - Art 8", "Zusatzinformation- Inhalt 8", "Zusatzinformation - Art 9", "Zusatzinformation- Inhalt 9", "Zusatzinformation - Art 10", "Zusatzinformation- Inhalt 10", "Zusatzinformation - Art 11", "Zusatzinformation- Inhalt 11", "Zusatzinformation - Art 12", "Zusatzinformation- Inhalt 12", "Zusatzinformation - Art 13", "Zusatzinformation- Inhalt 13", "Zusatzinformation - Art 14", "Zusatzinformation- Inhalt 14", "Zusatzinformation - Art 15", "Zusatzinformation- Inhalt 15", "Zusatzinformation - Art 16", "Zusatzinformation- Inhalt 16", "Zusatzinformation - Art 17", "Zusatzinformation- Inhalt 17", "Zusatzinformation - Art 18", "Zusatzinformation- Inhalt 18", "Zusatzinformation - Art 19", "Zusatzinformation- Inhalt 19", "Zusatzinformation - Art 20", "Zusatzinformation- Inhalt 20", "Stück", "Gewicht", "Zahlweise", "Forderungsart", "Veranlagungsjahr", "Zugeordnete Fälligkeit", "Skontotyp", "Auftragsnummer", "Buchungstyp", "USt-Schlüssel (Anzahlungen)", "EU-Land (Anzahlungen)", "Sachverhalt L+L (Anzahlungen)", "EU-Steuersatz (Anzahlungen)", "Erlöskonto (Anzahlungen)", "Herkunft-Kz", "Buchungs GUID", "KOST-Datum", "SEPA-Mandatsreferenz", "Skontosperre", "Gesellschaftername", "Beteiligtennummer", "Identifikationsnummer", "Zeichnernummer"];
+const EXTF_COLS=["Umsatz (ohne Soll/Haben-Kz)", "Soll/Haben-Kennzeichen", "WKZ Umsatz", "Kurs", "Basis-Umsatz", "WKZ Basis-Umsatz", "Konto", "Gegenkonto (ohne BU-Schlüssel)", "BU-Schlüssel", "Belegdatum", "Belegfeld 1", "Belegfeld 2", "Skonto", "Buchungstext", "Postensperre", "Diverse Adressnummer", "Geschäftspartnerbank", "Sachverhalt", "Zinssperre", "Beleglink", "Beleginfo - Art 1", "Beleginfo - Inhalt 1", "Beleginfo - Art 2", "Beleginfo - Inhalt 2", "Beleginfo - Art 3", "Beleginfo - Inhalt 3", "Beleginfo - Art 4", "Beleginfo - Inhalt 4", "Beleginfo - Art 5", "Beleginfo - Inhalt 5", "Beleginfo - Art 6", "Beleginfo - Inhalt 6", "Beleginfo - Art 7", "Beleginfo - Inhalt 7", "Beleginfo - Art 8", "Beleginfo - Inhalt 8", "KOST1 - Kostenstelle", "KOST2 - Kostenstelle", "Kost-Menge", "EU-Land u. UStID", "EU-Steuersatz", "Abw. Versteuerungsart", "Sachverhalt L+L", "Funktionsergänzung L+L", "BU 49 Hauptfunktionstyp", "BU 49 Hauptfunktionsnummer", "BU 49 Funktionsergänzung", "Zusatzinformation - Art 1", "Zusatzinformation- Inhalt 1", "Zusatzinformation - Art 2", "Zusatzinformation- Inhalt 2", "Zusatzinformation - Art 3", "Zusatzinformation- Inhalt 3", "Zusatzinformation - Art 4", "Zusatzinformation- Inhalt 4", "Zusatzinformation - Art 5", "Zusatzinformation- Inhalt 5", "Zusatzinformation - Art 6", "Zusatzinformation- Inhalt 6", "Zusatzinformation - Art 7", "Zusatzinformation- Inhalt 7", "Zusatzinformation - Art 8", "Zusatzinformation- Inhalt 8", "Zusatzinformation - Art 9", "Zusatzinformation- Inhalt 9", "Zusatzinformation - Art 10", "Zusatzinformation- Inhalt 10", "Zusatzinformation - Art 11", "Zusatzinformation- Inhalt 11", "Zusatzinformation - Art 12", "Zusatzinformation- Inhalt 12", "Zusatzinformation - Art 13", "Zusatzinformation- Inhalt 13", "Zusatzinformation - Art 14", "Zusatzinformation- Inhalt 14", "Zusatzinformation - Art 15", "Zusatzinformation- Inhalt 15", "Zusatzinformation - Art 16", "Zusatzinformation- Inhalt 16", "Zusatzinformation - Art 17", "Zusatzinformation- Inhalt 17", "Zusatzinformation - Art 18", "Zusatzinformation- Inhalt 18", "Zusatzinformation - Art 19", "Zusatzinformation- Inhalt 19", "Zusatzinformation - Art 20", "Zusatzinformation- Inhalt 20", "Stück", "Gewicht", "Zahlweise", "Forderungsart", "Veranlagungsjahr", "Zugeordnete Fälligkeit", "Skontotyp", "Auftragsnummer", "Buchungstyp", "USt-Schlüssel (Anzahlungen)", "EU-Land (Anzahlungen)", "Sachverhalt L+L (Anzahlungen)", "EU-Steuersatz (Anzahlungen)", "Erlöskonto (Anzahlungen)", "Herkunft-Kz", "Buchungs GUID", "KOST-Datum", "SEPA-Mandatsreferenz", "Skontosperre", "Gesellschaftername", "Beteiligtennummer", "Identifikationsnummer", "Zeichnernummer"];
 const EXTF_META=["EXTF", "300", "21", "Buchungsstapel", "4", "20261126200256348", "", "SV", "", "", "", "", "20260101", "4", "20261101", "20261124", "", "", "0", "0", "0", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
 function csv(w,client,period,order='date',format='mms'){
  const quote=x=>/[;"\r\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':String(x);
@@ -877,7 +877,7 @@ function csv(w,client,period,order='date',format='mms'){
  }
  if(!['extf','extf-columns'].includes(format))throw Error('CSV-Format nicht bestätigt.');
  // Bestätigter EXTF-Aufbau mit festen Spalten und unveränderten Buchungswerten.
- rows=book.map(r=>{const f=r.fields,n=cents(f[1]),a=Array(EXTF_COLS.length).fill('');for(const [i,value] of Object.entries(r.extfExtras||{}))a[i]=value;a[0]=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(Math.abs(n)/100);a[1]=n>=0?'S':'H';a[6]=f[6];a[7]=f[2];a[9]=String(Number(f[5].slice(0,2)+f[5].slice(3,5)));a[10]=f[4];a[13]=f[10];a[36]=f[3]==='0'?'':f[3];a[12]=f[7]&&f[7]!=='0'?f[7]:'';return a;});
+ rows=book.map(r=>{const f=r.fields,n=cents(f[1]),a=Array(EXTF_COLS.length).fill('');for(const [i,value] of Object.entries(r.extfExtras||{}))a[i]=value;a[0]=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(Math.abs(n)/100);a[1]=n>=0?'S':'H';a[6]=f[6];a[7]=f[2];a[9]=f[5].slice(0,2)+f[5].slice(3,5);a[10]=f[4];a[13]=f[10];a[36]=f[3]==='0'?'':f[3];a[12]=f[7]&&f[7]!=='0'?f[7]:'';return a;});
  if(format==='extf'){const meta=EXTF_META.slice();const last=new Date(Date.UTC(+period.slice(0,4),+period.slice(5),0)).getUTCDate();meta[5]=new Date().toISOString().replace(/[-:T.Z]/g,'');meta[12]=period.slice(0,4)+'0101';meta[14]=period.replace('-','')+'01';meta[15]=period.replace('-','')+last;meta[16]=client.name+' '+period;rows.unshift(EXTF_COLS,meta);[rows[0],rows[1]]=[rows[1],rows[0]];}else rows.unshift(EXTF_COLS);
  const text=rows.map(r=>r.map(value=>quote(format==='extf'?repairGermanCsvText(value):value)).join(';')).join('\r\n')+'\r\n';
  if(format==='extf'){
@@ -923,7 +923,10 @@ function parseBookingCsv(text,period,scope){
  const norm=value=>String(value??'').trim().toLowerCase();
  const sameHeader=(names,header)=>names.length===header.length&&names.every((name,i)=>norm(name)===norm(header[i]));
  const mmsHeader=MMS_HEADER.at(-1);
- const first=rows.findIndex(({record})=>sameHeader(record,mmsHeader)||sameHeader(record,EXTF_COLS));
+ // Older MGS exports used these two titles in the opposite order with the same values.
+ const legacyExtf=EXTF_COLS.slice();
+ [legacyExtf[6],legacyExtf[7]]=[legacyExtf[7],legacyExtf[6]];
+ const first=rows.findIndex(({record})=>sameHeader(record,mmsHeader)||sameHeader(record,EXTF_COLS)||sameHeader(record,legacyExtf));
  if(first<0)throw Error('Kein bestätigter MMS-1.4- oder EXTF-Spaltenkopf gefunden.');
  const mms=sameHeader(rows[first].record,mmsHeader);
  const meta=rows[0]?.record;
@@ -1476,7 +1479,9 @@ function parseZ1(lines){
  const issues=[];
  if(!header.value)issues.push('Z1-Nummer nicht eindeutig erkannt');
  if(!date)issues.push('Geschäftstag fehlt');
- const salesMatch=!!(t1&&t2&&gross&&t1.value+t2.value===gross.value);
+ const difference=t1&&t2&&gross?gross.value-t1.value-t2.value:null;
+ const rounding=Math.abs(difference)===1&&payment&&tax1&&tax2?difference:0;
+ const salesMatch=difference===0||!!rounding;
  const paymentsMatch=!!payment;
  const taxConflict=!!(t1&&tax1&&!matches(t1,tax1,19)||t2&&tax2&&!matches(t2,tax2,7));
  if(!salesMatch)issues.push('STEUER1 VK und STEUER2 VK stimmen nicht mit dem Bruttoumsatz überein');
@@ -1486,7 +1491,7 @@ function parseZ1(lines){
  const trailingSlash=normalized.map(line=>line.match(/^[Z2]\s*[. -]?\s*[1Il|]\s+BERICH[TIl]\s+(\d{3,7})\/\s*$/i)?.[1]).filter(Boolean);
  const partialZ=new Set(trailingSlash).size===1?trailingSlash[0]+'7':'';
  return {z:header.value,strongReference:header.strong,date,businessDate,t1,t2,gross,bar,credit,other,tax1,tax2,has1,has2,issues,partialZ,
-  balanced:salesMatch&&paymentsMatch&&!taxConflict};
+  rounding,balanced:salesMatch&&paymentsMatch&&!taxConflict};
 }
 const CASH_REGISTER_LABELS={
  gross:/^sum[mn]e\s+brutto\b/i,
@@ -1621,11 +1626,13 @@ function parsePosReadings(readings){
  }
  const {gross,sale19,sale7,sale3,tax19,tax7,inTip,outTip,bank,otherIn,otherOut,card,movement,opening,closing}=fields;
  const total=(sale19||0)+(sale7||0);
- const salesMatch=Number.isInteger(gross)&&taxMatches(sale19,tax19,19)&&
-  (!sale7||taxMatches(sale7,tax7,7))&&!sale3&&
-  Number.isInteger(inTip)&&Number.isInteger(outTip)&&total+inTip-outTip===gross;
  const movementMatch=correctBalance(fields)&&[gross,bank,otherIn,otherOut,card].every(Number.isInteger)&&
   gross-bank+otherIn-otherOut-card===movement;
+ const difference=gross-(total+inTip-outTip);
+ const rounding=movementMatch&&Math.abs(difference)===1?difference:0;
+ const salesMatch=Number.isInteger(gross)&&taxMatches(sale19,tax19,19)&&
+  (!sale7||taxMatches(sale7,tax7,7))&&!sale3&&
+  Number.isInteger(inTip)&&Number.isInteger(outTip)&&(difference===0||!!rounding);
  const extras=candidates.map(r=>r.extras).filter(rows=>rows.length&&
   rows.reduce((acc,row)=>acc+Math.max(0,row.amount),0)===otherIn&&rows.reduce((acc,row)=>acc+Math.max(0,-row.amount),0)===otherOut);
  const extraKey=consensusCash(extras.map(rows=>JSON.stringify(rows)));
@@ -1644,7 +1651,7 @@ function parsePosReadings(readings){
   inTip:salesMatch&&counted('inTip'),outTip:salesMatch&&counted('outTip'),bank:movementMatch,card:movementMatch
  };
  const businessDate={date,note:date?'Geschäftstag aus dem Zeitraum des Kassenberichts':'Geschäftstag offen'};
- return {pos:true,z:ranges||'',strongReference:!!ranges,date,dateChecked,businessDate,balanced,issues,evidence,
+ return {pos:true,z:ranges||'',strongReference:!!ranges,date,dateChecked,businessDate,balanced,issues,evidence,rounding:balanced?rounding:0,
   gross:amount(gross,'Summe Brutto'),t1:amount(sale19,'MwSt 1'),t2:amount(sale7,'MwSt 2'),
   bar:Number.isInteger(gross)&&Number.isInteger(card)?amount(gross-card,'Barumsatz'):null,credit:amount(card,'Kartenzahlungen'),
   opening:amount(opening,'BAR-Startsaldo'),closing:amount(closing,'BAR-Endsaldo'),movement:amount(movement,'BAR-Bewegung'),
@@ -1656,6 +1663,7 @@ function posCashDrafts(report,page,client,general,period){
  if(period&&monthOfDate(report.date)!==period)return [];
  const entries=[
   ['19',report.t1?.value,'Umsatz 19 %','8400'],['7',report.t2?.value,'Umsatz 7 %','8300'],
+  ['rounding',report.rounding,'Rundungsdifferenz Z-Bon','1792'],
   ['tipIn',report.inTip?.value,'Trinkgeld AN Eingang','1701'],
   ['tipOut',-(report.outTip?.value||0),'Trinkgeld AN Auszahlung','1701'],
   ['card',-(report.credit?.value||0),'EC / GIRO laut Kassenbericht','1361'],
@@ -1665,7 +1673,7 @@ function posCashDrafts(report,page,client,general,period){
  const supported={'19':'sale19','7':'sale7',tipIn:'inTip',tipOut:'outTip',card:'card',bank:'bank'};
  return entries.filter(([kind,value])=>value&&(full||report.evidence[supported[kind]])).map(([kind,value,comment,fallback])=>{
   const amount=(value<0?'-':'')+formatRegisterMoney(Math.abs(value));
-  const account=ruleFor(comment,'Kasse',client,general,amount)||fallback;
+  const account=kind==='rounding'?fallback:ruleFor(comment,'Kasse',client,general,amount)||fallback;
   return {key:page+':pos-'+kind,page,amount,beleg:report.z,date:report.date,account,comment,
    note:full?'Kassenbericht · Barbestand, Umsatz und Zahlungsarten rechnerisch abgeglichen.':'Teilvorschlag aus Kassenbericht. '+report.issues.join(' · ')+'.',
    line:comment,autoDraft:full,registerRecognition:true,posRecognition:true};
@@ -1710,8 +1718,7 @@ function parseFiscalRegister(readings,handwritten,dateReading){
   if(gross>0&&t1>=0&&t2>=0&&t1+t2===gross)reconciled.set([gross,t1,t2].join('|'),{gross,t1,t2});
  }
  const single=items=>items.length===1?items[0]:null;
- const salesMatch=reconciled.size===1;
- const {gross,t1,t2}=salesMatch?[...reconciled.values()][0]:{
+ const {gross,t1,t2}=reconciled.size===1?[...reconciled.values()][0]:{
   gross:single(totals),t1:single(standard),t2:single(reduced)
  };
  const printedDates=[];
@@ -1753,6 +1760,10 @@ function parseFiscalRegister(readings,handwritten,dateReading){
  const cashless=[...new Set([...cards,...payments.map(item=>item.card).filter(Number.isInteger)])];
  const matches=cashless.filter(amount=>amount>=0&&bars.includes(gross-amount));
  const card=bars.length?single(matches):single(cards);
+ const difference=gross-t1-t2;
+ const rounding=!reconciled.size&&date&&z&&[gross,t1,t2].every(Number.isInteger)&&
+  gross>0&&t1>=0&&t2>=0&&Math.abs(difference)===1&&card!==null&&card>=0&&card<=gross?difference:0;
+ const salesMatch=reconciled.size===1||!!rounding;
  const paymentsMatch=salesMatch&&card!==null&&card>=0&&card<=gross;
  const issues=[];
  if(!date)issues.push('Geschäftstag im Tagesbericht unklar');
@@ -1761,7 +1772,7 @@ function parseFiscalRegister(readings,handwritten,dateReading){
  if(!paymentsMatch)issues.push('EC-Zahlungen im Tagesbericht nicht eindeutig erkannt');
  const value=(c,line)=>c===null?null:{value:c,line};
  return {fiscal:true,z,strongReference:!!z,date,businessDate:{date,note:date?'Geschäftstag aus dem Finanzbericht':'Geschäftstag offen'},
-  balanced:salesMatch&&paymentsMatch,salesMatch,issues,gross:value(gross,'Gesamtumsatz'),
+  balanced:salesMatch&&paymentsMatch,salesMatch,issues,rounding,gross:value(gross,'Gesamtumsatz'),
   t1:value(t1,'Verkäufe 19 % inkl.'),t2:value(t2,'Verkäufe 7 % inkl.'),
   bar:paymentsMatch?value(gross-card,'Bar nach EC-Abzug'):null,credit:paymentsMatch?value(card,'EC'):null};
 }
@@ -2350,7 +2361,22 @@ function invoiceReferenceNearTitle(lines){
  return references.length===1?references[0]:'';
 }
 const invoiceDateLabel=/^[\s|¦]*(?:Rechnung(?:s)?\s*[-.]?\s*(?:\/\s*Liefer\s*[-.]?\s*)?Datum|Rg[.\s-]*(?:\/\s*Liefer[.\s-]*)?Datum|Rech[.\s-]*Datum|Beleg[\s-]*Datum|Ausstellungsdatum|Rechnung\s+vom|Invoice date|Fatura tarihi)\b/i;
+function handwrittenDates(page,label){
+ if(page.mode==='OCR-Text manuell korrigiert')return [];
+ return [...new Set((page.handwriting||[]).flatMap(note=>{
+  if(!(note.confidence>=.90)||!label.test(note.line||note.text)&&!label.test(note.text))return [];
+  return scanDateTokens(note.text);
+ }))];
+}
+const handwrittenDocumentDate=/\b(?:rechnungsdatum|belegdatum|bon[- ]?datum|datum|invoice date)\b/i;
+const otherDocumentDate=/\b(?:zahlungsdatum|bezahlt|fällig|wertstellung|lieferdatum|leistungsdatum|buchungsdatum)\b/i;
+function handwrittenInvoiceDates(page){
+ return handwrittenDates({...page,handwriting:(page.handwriting||[]).filter(note=>
+  !otherDocumentDate.test((note.line||'')+' '+note.text))},handwrittenDocumentDate);
+}
 function invoiceHeaderDate(page) {
+ const corrections=handwrittenInvoiceDates(page);
+ if(corrections.length)return corrections.length===1?corrections[0]:'';
  const tableDate=page.mode==='OCR-Text manuell korrigiert'?'':page.classicInvoiceTable?.date;
  if(tableDate&&abrFromDate(tableDate))return tableDate;
  const native=readablePdfText(page);
@@ -2525,7 +2551,8 @@ function readInvoicePage(page) {
  const notes=(page.handwriting||[]).filter(note=>note?.confidence>=.85).map(note=>String(note.text||''));
  const paymentLines=[...lines,...notes];
  const cashLines=paymentLines.filter(line=>receiptCashLine.test(line)&&!/\bnicht\b/i.test(line));
- const paymentDates=[...new Set(paymentLines.flatMap((line,index)=>{
+ const writtenPaymentDates=handwrittenDates(page,/\b(?:zahlungsdatum|zahlung am|bezahlt|bar erhalten|bar empfangen)\b/i);
+ const paymentDates=writtenPaymentDates.length?writtenPaymentDates:[...new Set(paymentLines.flatMap((line,index)=>{
   if(!cashLines.includes(line))return [];
   const next=paymentLines[index+1]||'';
   return scanDateTokens(line).concat(/^\s*\d{1,2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*20\d{2}\s*$/.test(next)?scanDateTokens(next):[]);
@@ -2559,7 +2586,7 @@ function readInvoicePage(page) {
   (allocationMarks.length&&markedInvoiceTotals(allocationText).length&&/€|\bEUR(?:O)?\b/i.test(allocationText)?'EUR':'');
  const isInvoice=!!(number||invoiceWords||isReceipt||page.azureFields?.total?.confidence>=.85);
  return {page:page.page,number,part,pageCount,merchant,currency,printed:printed?.value??(currency==='TRY'&&Number.isSafeInteger(foreignTotal)?foreignTotal:null),
-  structuredCents,date,paymentDates,hasCash,paidNote,isInvoice,isReceipt,invoiceWords,amountConflict,paymentConflict,layout,
+  structuredCents,date,paymentDates,hasCash,paidNote,isInvoice,isReceipt,invoiceWords,amountConflict,paymentConflict,layout,handwrittenDateConflict:handwrittenInvoiceDates(page).length>1,
   splits,allocationMarks,adjacentInvoiceSplit:!!adjacentParts,tableAccount:table?.account||'',...mgsAccountMarks(page,text)};
 }
 function parseInvoiceAllocation(line){
@@ -2572,9 +2599,24 @@ function parseInvoiceAllocation(line){
  if(code(b)&&amount(a))return {account:b,value:amount(a)};
  return null;
 }
+function handwrittenAdjacentPart(note){
+ const account=String(note.text||'').trim();
+ if(!(note.confidence>=.90)||!/^[1-9]\d{3,9}$/.test(account)||['1000','1200'].includes(account))return null;
+ const line=String(note.line||'');
+ const amounts=moneyTokens(line);
+ if(amounts.length!==1)return null;
+ const [amount]=amounts;
+ const marked=new RegExp('(?:^|\\s)'+account+'(?=\\s|$)','g');
+ const currency='(?:EUR|€)?';
+ const decimal='[+−–-]?\\s*(?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2}';
+ const near=new RegExp('(?:^|\\s)(?:'+decimal+'\\s*'+currency+'\\s+'+account+'|'+account+'\\s+'+decimal+')(?:\\s|$)','i');
+ if([...line.matchAll(marked)].length!==1||!near.test(line))return null;
+ return {account,value:kassSignedAmount(amount.raw)};
+}
 function documentedSplits(page,text){
  const lines=text.split('\n');
- const parts=lines.map(parseInvoiceAllocation).filter(Boolean);
+ const printed=lines.map(parseInvoiceAllocation).filter(Boolean);
+ const parts=[];
  for(const note of page.handwriting||[]){
   if(!(note?.confidence>=.9))continue;
   const written=String(note.text||'').trim();
@@ -2585,6 +2627,8 @@ function documentedSplits(page,text){
   if(explicit||contextual?.account===written){parts.push(explicit||contextual);continue;}
   const account=String(note.text||'').trim();
   if(!/^[1-9]\d{3,5}$/.test(account)||['1000','1200'].includes(account))continue;
+  const adjacent=handwrittenAdjacentPart(note);
+  if(adjacent){parts.push(adjacent);continue;}
   const tail=String(note.line||'').split(/(?:Steuersatz|Pfand\s*\/\s*Leergut)\s*\d{1,2}\s*%/i)[1];
   if(!tail)continue;
   const row=tail.match(/^\s*(\d+(?:\.\d{3})*,\d{2})\s*(?:€|EUR)?\s+(\d{4,6})(?=\s|$)/i);
@@ -2594,7 +2638,12 @@ function documentedSplits(page,text){
    parts.push({account,value:amounts[0]});
   }
  }
- return [...new Map(parts.map(part=>[part.account+':'+part.value,part])).values()];
+ // For an explicitly annotated amount the handwritten account takes priority.
+ const written=[...new Map(parts.map(part=>[part.account+':'+part.value,part])).values()];
+ const printedParts=[...new Map(printed.map(part=>[part.account+':'+part.value,part])).values()];
+ const matching=(part,others)=>others.filter(other=>other.value===part.value).length;
+ const remaining=printedParts.filter(part=>matching(part,written)!==1||matching(part,printedParts)!==1);
+ return [...new Map([...written,...remaining].map(part=>[part.account+':'+part.value,part])).values()];
 }
 function invoiceAllocationMarks(page,parts,lines){
  const overlay=readablePdfText(page)?[]:pdfTextLayer(page).split(/\r?\n/);
@@ -2701,15 +2750,24 @@ function invoiceAmountCrops(mark,marks){
  })).filter(rect=>rect.right-rect.left>=.019&&rect.bottom>rect.top);
  return [...new Map(crops.map(rect=>[JSON.stringify(rect),rect])).values()];
 }
+function invoiceRounding(invoice){
+ if(!Number.isSafeInteger(invoice.amount)||invoice.splits.length<2||
+   invoice.splits.some(part=>!Number.isSafeInteger(part.value)||part.value<=0)||
+   new Set(invoice.splits.map(part=>part.account)).size!==invoice.splits.length)return 0;
+ const difference=invoice.amount-invoice.splits.reduce((sum,part)=>sum+part.value,0);
+ return Math.abs(difference)===1?difference:0;
+}
 function invoiceAllocationMatches(parts,amount){
  return parts.length>0&&parts.reduce((sum,part)=>sum+part.value,0)===amount;
 }
 function needsInvoiceAllocation(invoice){
- return invoice.splits.length?!invoiceAllocationMatches(invoice.splits,invoice.amount):
+ return invoice.splits.length?!invoiceAllocationMatches(invoice.splits,invoice.amount)&&!invoiceRounding(invoice):
   new Set([...invoice.markedAccounts,...invoice.handwrittenAccounts]).size>1;
 }
 function receiptDateChoices(page){
  if(page.mode==='OCR-Text manuell korrigiert')return [];
+ const written=handwrittenInvoiceDates(page);
+ if(written.length&&!page.receipts?.length)return written;
  const printed=[...new Set([...String(page.text||'').split('\n\n--- PDF-Textschicht')[0]
   .matchAll(/\b(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(20\d{2})\b/g)].map(([,day,month,year])=>
    day.padStart(2,'0')+'.'+month.padStart(2,'0')+'.'+year).filter(abrFromDate))];
@@ -2820,16 +2878,18 @@ function recognizedInvoices(doc) {
    stored.parts.length?stored.parts:null;
   const scanned=[...new Map(group.flatMap(p=>p.splits).map(part=>[part.account+':'+part.value,part])).values()];
   const splits=manual||scanned;
+  const preferredMarks=unique(group.flatMap(p=>p.writtenLabelAccounts));
   return [{number,pages:group.map(p=>p.page),headPage:head.page,page:amountPage,
    merchant:head.merchant||group.find(p=>p.merchant)?.merchant||'',
-   date,amount,splits,adjacentInvoiceSplit:!manual&&group.some(page=>page.adjacentInvoiceSplit)&&invoiceAllocationMatches(splits,amount),currency:currencies.length===1?currencies[0]:'',
-   markedAccounts:unique(group.flatMap(p=>p.markedAccounts)), handwrittenAccounts:unique(group.flatMap(p=>p.handwrittenAccounts)),
+   date,amount,splits,adjacentInvoiceSplit:!manual&&group.some(page=>page.adjacentInvoiceSplit)&&(invoiceAllocationMatches(splits,amount)||!!invoiceRounding({splits,amount})),currency:currencies.length===1?currencies[0]:'',
+   markedAccounts:preferredMarks.length===1?preferredMarks:unique(group.flatMap(p=>p.markedAccounts)),
+   handwrittenAccounts:preferredMarks.length===1?preferredMarks:unique(group.flatMap(p=>p.handwrittenAccounts)),
    isolatedAccounts:unique(group.flatMap(p=>p.isolatedAccounts)),
    tableAccounts:unique(group.map(p=>p.tableAccount)),
    cash:group.some(p=>p.hasCash),paidNote:group.some(p=>p.paidNote),
    receipt:group.length===1&&head.isReceipt&&!head.invoiceWords,
    amountConflict:group.some(p=>p.amountConflict)||totals.length>1,
-   paymentConflict:group.some(p=>p.paymentConflict)||paymentDates.length>1||dateChoices.length>1&&!confirmed,
+   paymentConflict:group.some(p=>p.paymentConflict||p.handwrittenDateConflict)||paymentDates.length>1||dateChoices.length>1&&!confirmed,
    paymentDate:confirmed|| (paymentDates.length===1?paymentDates[0]:
     !paymentDates.length&&group.length===1&&head.isReceipt&&!head.invoiceWords&&head.hasCash?date:'')}];
  }));
@@ -2843,16 +2903,18 @@ function invoiceBookingProposals(invoices,client,general) {
   if(!date||invoice.currency!=='EUR'||invoice.amount===null||
     invoice.amount<=0||(!invoice.merchant&&invoice.tableAccounts?.length!==1)||!invoice.number&&!invoice.receipt)return [];
   const amount='-'+formatRegisterMoney(invoice.amount),comment=[invoice.merchant||'Rechnung',invoice.number].filter(Boolean).join(' ');
-  if(invoice.separateReceipt&&!invoiceAllocationMatches(invoice.splits,invoice.amount))return [];
+  const rounding=invoiceRounding(invoice);
+  if(invoice.separateReceipt&&!invoiceAllocationMatches(invoice.splits,invoice.amount)&&!rounding)return [];
   const ruleAccount=ruleFor(invoice.merchant,'Kasse',client,general,amount);
   const {account,note,fromBeleg}=receiptAccount(invoice,ruleAccount,[...client.rules,...general]);
   const basis=invoice.paymentDate?'':'Kassenerfassung · Rechnungsdatum als Buchungsdatum. ';
   const paymentNote=invoice.cash?'':'Barzahlung aus Auswahl Kasse übernommen. ';
-  if(invoiceAllocationMatches(invoice.splits,invoice.amount)){
-   return invoice.splits.map((part,index)=>({key:invoice.page+(invoice.separateReceipt?':bon-'+invoice.separateReceipt:'')+':invoice-split-'+index,page:invoice.page,
-    line:'Bestätigter Kontierungsvermerk mit Teilbetrag',amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),
+  if(invoiceAllocationMatches(invoice.splits,invoice.amount)||rounding){
+   const parts=rounding?[...invoice.splits,{account:'1792',value:rounding,rounding:true}]:invoice.splits;
+   return parts.map((part,index)=>({key:invoice.page+(invoice.separateReceipt?':bon-'+invoice.separateReceipt:'')+':invoice-split-'+index,page:invoice.page,
+    line:part.rounding?'Rechnerische Differenz':'Bestätigter Kontierungsvermerk mit Teilbetrag',amount:(part.value>0?'-':'')+formatRegisterMoney(Math.abs(part.value)),
     invoiceTotal:amount,comment,date,beleg:invoice.number,invoiceNumber:invoice.number,
-    account:part.account,note:paymentNote+basis+(invoice.corrected?'Teilbeträge mit Steuerzeilen und Bonsumme abgeglichen. ':'')+'Kontierungsvermerke ergeben den Rechnungsbetrag. Vor Freigabe prüfen.',
+    account:part.account,note:paymentNote+basis+(part.rounding?'Ein Cent Differenz separat auf 1792. ':invoice.corrected?'Teilbeträge mit Steuerzeilen und Bonsumme abgeglichen. ':'')+(rounding?'Summe inklusive Rundungsdifferenz entspricht dem Rechnungsbetrag. ':'Kontierungsvermerke ergeben den Rechnungsbetrag. ')+'Vor Freigabe prüfen.',
     separateReceipt:invoice.separateReceipt,
     autoDraft:true,invoiceRecognition:true,markedSplit:true,adjacentInvoiceSplit:invoice.adjacentInvoiceSplit}));
   }
@@ -2887,6 +2949,7 @@ function mgsAccountMarks(page,text=invoiceLines(page).join('\n')){
  const printed=[...new Set(String(text).split(/\r?\n/).map(line=>code(line.trim().match(labelled)?.[1]||'')).filter(Boolean))];
  const tableMark=page.mode==='OCR-Text manuell korrigiert'?'':code(page.classicInvoiceTable?.account||'');
  return {
+  writtenLabelAccounts:[...new Set(handwritten.filter(n=>n.explicit).map(n=>n.account))],
   markedAccounts:[...new Set([...printed.filter(account=>!proposed.includes(account)),...handwritten.filter(n=>n.explicit).map(n=>n.account),...(tableMark?[tableMark]:[])])],
   handwrittenAccounts:[...new Set([...handwritten.map(n=>n.account),...overlayCodes,nearTotal].filter(Boolean))],
   isolatedAccounts:[...new Set([...handwritten.filter(n=>n.isolated).map(n=>n.account),nearTotal].filter(Boolean))]
@@ -2912,15 +2975,30 @@ function receiptMarksNotice(page){
  return accounts.length?'<div class="log"><b>Kontierungsvermerk</b> · '+accounts.join(', ')+' · am Original prüfen</div>':'';
 }
 function mgsPaymentDates(text){return [...new Set(String(text).split(/\r?\n/).filter(l=>/\b(?:bezahlt|bar\s+(?:erhalten|empfangen)|zahlungsdatum|zahlung\s+am)\b/i.test(l)&&!/\b(?:zahlbar|fällig|nicht bezahlt|unbezahlt)\b/i.test(l)).flatMap(l=>scanDateTokens(l)))];}
+function bankHandwrittenAccount(page,amount,date,datesAtAmount){
+ const candidates=new Set((page?.handwriting||[]).flatMap(note=>{
+  const part=handwrittenAdjacentPart(note);
+  if(!part||part.value!==Math.abs(amount))return [];
+  const dates=scanDateTokens(note.line);
+  if(dates.length&&!dates.includes(date))return [];
+  const matchingDates=dates.length?datesAtAmount.filter(other=>dates.includes(other)):datesAtAmount;
+  return matchingDates.length===1?[part.account]:[];
+ }));
+ return candidates.size===1?[...candidates][0]:'';
+}
 function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  const invoices=recognizedInvoices(doc);
  const disputedPages=new Set(invoices.filter(i=>i.amountConflict||i.paymentConflict).flatMap(i=>i.pages));
  const invoicePages=new Set([...disputedPages,...invoices.filter(i=>i.separateReceipt||i.number||i.pages.length>1).flatMap(i=>i.pages)]);
  const result=scope==='1000'?invoiceBookingProposals(invoices,client,general):[];
  const targo=scope==='1200'?targoStatement(doc):null;
- if(targo)for(const row of targoTransactions(doc,targo).rows){
+ const bankRows=targo?targoTransactions(doc,targo).rows:[];
+ for(const row of bankRows){
   const amount=(row.movement<0?'-':'')+formatRegisterMoney(Math.abs(row.movement));
-  const account=ruleFor(row.merchant,'Bank',client,general,amount)||ruleFor(row.comment,'Bank',client,general,amount)||'1792';
+  const page=doc.pages.find(page=>page.page===row.page);
+  const matches=bankRows.filter(other=>other.page===row.page&&Math.abs(other.movement)===Math.abs(row.movement));
+  const written=bankHandwrittenAccount(page,row.movement,row.date,matches.map(other=>other.date));
+  const account=written||ruleFor(row.merchant,'Bank',client,general,amount)||ruleFor(row.comment,'Bank',client,general,amount)||'1792';
   result.push({key:row.page+':targo-'+row.index,page:row.page,date:row.date,amount,beleg:abrFromDate(row.date),
    account,comment:row.comment,line:row.reference,autoDraft:true,targoRecognition:true,
    note:'Targobank-Finanzstatus · Betrag und Vorzeichen mit der Saldoänderung abgeglichen.'+
@@ -2972,12 +3050,22 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
   const signature=reg.z&&reg.date?reg.date+'|'+reg.z.replace(/^0+(?=\d)/,''):'';
   if(reg.fiscal&&signature){
    const entries=fiscalReports.get(signature)||[];
-   const disagreement=['t1','t2','credit'].some(field=>new Set(entries.map(
+   const disagreement=['gross','t1','t2','credit'].some(field=>new Set(entries.map(
     entry=>entry.report[field]?.value).filter(Number.isInteger)).size>1);
    const primary=entries.find(entry=>entry.report.balanced)||entries[0];
    if(disagreement||primary?.page!==p.page)continue;
   }
   const previous=signature?seenRegisters.get(signature):null;
+  if(reg.rounding&&signature&&!previous?.has('rounding')){
+   const amount=(reg.rounding<0?'-':'')+formatRegisterMoney(Math.abs(reg.rounding));
+   const q={key:p.page+':z1-rounding',page:p.page,line:'Rundungsdifferenz Z-Bon',
+    comment:'Rundungsdifferenz Z-Bon',date:reg.date,beleg:reg.z,amount,account:'1792',
+    note:'Ein Cent Differenz zum Bruttoumsatz. Vor Freigabe prüfen.',autoDraft:true,
+    registerRecognition:true,fiscalRecognition:!!reg.fiscal};
+   result.push(q);
+   if(!seenRegisters.has(signature))seenRegisters.set(signature,new Map());
+   seenRegisters.get(signature).set('rounding',{value:reg.rounding,proposal:q});
+  }
   for(const [kind,v,comment,negative] of [['7',reg.t2,'Umsatz Erlöse 7%',false],['19',reg.t1,'Umsatz Erlöse 19%',false],['ec',reg.credit,'EC Zahlung',true],['scheck',reg.other,'Scheck',true]]){
    if(!v||v.value===0)continue;
    if(previous?.has(kind)){if(previous.get(kind).value!==v.value)previous.get(kind).proposal.note+=' Widersprüchlicher Wiederholungsbericht auf Seite '+p.page+' – prüfen.';continue;}
@@ -2994,9 +3082,13 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  if(scope==='1200'){
   if(targo&&p.page<=targo.last)continue;
   if(isSparkasseTurnover(scanReading(p))){
-   for(const row of sparkasseRows(p)){
+   const bankRows=sparkasseRows(p);
+   for(const row of bankRows){
     if(!row.amount||!row.comment)continue;
-    const matched=ruleFor(row.merchant||row.comment,'Bank',client,general,row.amount);
+    const amount=Math.abs(kassSignedAmount(row.amount));
+    const matches=bankRows.filter(other=>Math.abs(kassSignedAmount(other.amount))===amount);
+    const matched=bankHandwrittenAccount(p,amount,row.date,matches.map(other=>other.date))||
+     ruleFor(row.merchant||row.comment,'Bank',client,general,row.amount);
     result.push({key:p.page+':sparkasse-'+row.key,page:p.page,date:row.date,amount:row.amount,
      beleg:abrFromDate(row.date),comment:statementComment(row,client),line:row.comment,account:matched||'1792',
      note:'Sparkassen-Druckansicht · Buchungsdatum, Betrag mit Vorzeichen und Buchungstext am Original prüfen.'+
@@ -5726,6 +5818,9 @@ function scanPageDate(p,type){
   return {date:sparkasseRows(p)[0]?.date||'',source:'Buchungsdatum der Sparkassen-Druckansicht'};
  }
  if(p.azureError&&!readablePdfText(p)&&!p.classicText)return {date:'',source:'OCR fehlgeschlagen – Original prüfen'};
+ if(type==='Einkauf / Rechnung'&&handwrittenInvoiceDates(p).length>1){
+  return {date:'',source:'Widersprüchliche handschriftliche Belegdaten – prüfen'};
+ }
  const invoiceDate=type==='Einkauf / Rechnung'?invoiceHeaderDate(p):'';
  if(invoiceDate)return {date:invoiceDate,source:'Belegdatum erkannt'};
  const lines=scanReading(p).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
