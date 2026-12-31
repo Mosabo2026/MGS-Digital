@@ -4644,7 +4644,14 @@ function choosePlan(n){if(document.body.classList.contains('demo-public')){windo
 const selected='demo-9';
 let config,work,editing=null,activeDoc=null,currentPeriod='',view='plans',report=null;
 const scopedRows=()=>work?work.rows.filter(r=>r.fields[6]===mode&&(!monthOfDate(r.fields[5])||monthOfDate(r.fields[5])===currentPeriod)):[];
-const client=()=>config?.clients.find(c=>c.id===selected); const base=()=>`/api/${encodeURIComponent(selected)}/${currentPeriod}`;
+const client=()=>config?.clients.find(c=>c.id===selected);
+function workspaceCompanyName(){
+ return mgsAccount?.company?.name?.trim() || 'Meine Firma';
+}
+function paintWorkspaceHeading(){
+ $('welcome').textContent=workspaceCompanyName()+' · '+currentPeriod+' · '+(mode==='1000'?'Kasse':'Bank');
+}
+const base=()=>`/api/${encodeURIComponent(selected)}/${currentPeriod}`;
 let statusTimer;
 function msg(s='',error=false,duration=0){
  clearTimeout(statusTimer);
@@ -4791,7 +4798,7 @@ function paintOnlineArchive() {
 }
 $('enableOnlineArchive').onclick=()=>handle(async()=>{
  if(!archiveReady()||!work||processing||archiveBusy)return;
- const clientId=selected, title=client().name;
+ const clientId=selected, title=workspaceCompanyName();
  const buckets=DemoAPI.localArchive(clientId);
  const contents=Object.values(buckets);
  const documents=contents.reduce((total,b)=>total+b.documents.length,0);
@@ -5043,14 +5050,14 @@ $('privateRulesFile').onchange=async()=>{
   pendingRuleProfiles=validateRuleProfiles(JSON.parse(await file.text()));
   pendingRuleProfiles.profiles.forEach((profile,index)=>select.add(new Option(profile.name,String(index))));
   select.disabled=false;
-  status.textContent=pendingRuleProfiles.profiles.length+' Profile gelesen. Passendes Profil für '+client().name+' auswählen.';
+  status.textContent=pendingRuleProfiles.profiles.length+' Profile gelesen. Passendes Profil für '+workspaceCompanyName()+' auswählen.';
  }catch(error){status.textContent=error.message;}
 };
 $('privateRuleProfile').onchange=()=>{$('privateRulesApply').disabled=!$('privateRuleProfile').value;};
 $('privateRulesApply').onclick=()=>handle(async()=>{
  if(!pendingRuleProfiles||!$('privateRuleProfile').value||processing||!work)return;
  const id=selected,profile=pendingRuleProfiles.profiles[Number($('privateRuleProfile').value)];
- if(!profile||!window.confirm(profile.name+' dem gewählten Arbeitsbereich „'+client().name+'“ zuweisen?'))return;
+ if(!profile||!window.confirm(profile.name+' dem gewählten Arbeitsbereich „'+workspaceCompanyName()+'“ zuweisen?'))return;
  const key=ruleProfileStorage(),old=JSON.parse(localStorage.getItem(key)||'{"clients":[]}');
  const clients=[...old.clients.filter(item=>item.id!==id),{...profile,id}];
  const general=pendingRuleProfiles.general.length?pendingRuleProfiles.general:(old.general||config.general);
@@ -5155,7 +5162,7 @@ function renderScanDeletePanel(){
   `<div class="archive-card"><div class="archive-name">${esc(file.name)}<br><small>${file.pageCount} Seite(n) · Erfasst im ${esc(monthLabel(file.archivePeriod))}</small></div><div class="archive-actions">${canReplaceScan(file)?`<button type="button" data-replace-doc="${esc(file.id)}">Datei ersetzen</button>`:''}<button type="button" data-delete-doc="${esc(file.id)}" aria-label="${esc(file.name+' löschen')}">Datei löschen</button></div></div>`
  ).join('');
 }
-function render(){const proposalsByDocument=new Map();paintOnlineArchive();clearBatchPdf();renderScanDeletePanel();$('archiveDeleteStatus').hidden=true;$('archiveDeleteStatus').textContent='';$('batchPdfStatus').textContent='';$('batchImportSummary').hidden=true;paintReceiptQuota();const c=client();$('welcome').textContent=c.name+' · '+currentPeriod+' · '+(mode==='1000'?'Kasse':'Bank');$('stats').innerHTML=(activePlan===1?[]:activePlan===2?[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Seiten',sortedScanPages(work.documents,mode).length],['Ohne Datum',sortedScanPages(work.documents,mode).filter(p=>!p.date).length]]:[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Buchungen',scopedRows().length],['Freigegeben',scopedRows().filter(r=>r.confirmed).length],['Offen',scopedRows().filter(r=>!r.confirmed).length]]).map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');$('notes').innerHTML=c.notes.map(n=>`<p>${esc(n)}</p>`).join('')||'<p>Keine weiteren Sonderregeln dokumentiert.</p>';
+function render(){const proposalsByDocument=new Map();paintOnlineArchive();clearBatchPdf();renderScanDeletePanel();$('archiveDeleteStatus').hidden=true;$('archiveDeleteStatus').textContent='';$('batchPdfStatus').textContent='';$('batchImportSummary').hidden=true;paintReceiptQuota();const c=client();paintWorkspaceHeading();$('stats').innerHTML=(activePlan===1?[]:activePlan===2?[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Seiten',sortedScanPages(work.documents,mode).length],['Ohne Datum',sortedScanPages(work.documents,mode).filter(p=>!p.date).length]]:[['Belege',work.documents.filter(d=>(d.scope||'1000')===mode).length],['Buchungen',scopedRows().length],['Freigegeben',scopedRows().filter(r=>r.confirmed).length],['Offen',scopedRows().filter(r=>!r.confirmed).length]]).map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');$('notes').innerHTML=c.notes.map(n=>`<p>${esc(n)}</p>`).join('')||'<p>Keine weiteren Sonderregeln dokumentiert.</p>';
 const table=rules=>`<div class="tablewrap"><table><thead><tr><th>Bezeichnung</th><th>Konto</th><th>Geltung / Hinweis</th></tr></thead><tbody>${rules.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.account)}</td><td>${esc([r.scope,r.amount,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>`;$('clientRules').innerHTML=table(c.rules);$('generalRules').innerHTML=table(config.general);$('generalNotes').innerHTML=config.notes.map(n=>`<p>${esc(n)}</p>`).join('');
 const haveReceipts=sortedScanPages(work.documents,mode).length>0;
 $('saveAllReceipts').disabled=!haveReceipts||batchPdfBusy;
@@ -5456,7 +5463,7 @@ let excelBusy=false;
 $('downloadExcel').onclick=async()=>{
  if(!work||!client()||activePlan<2||processing||excelBusy)return;
  const button=$('downloadExcel'),workspace=work,period=currentPeriod,scope=mode,url=base();
- const name=client().name.replace(/[^\p{L}\p{N}_-]+/gu,'_')+'_'+period+'_'+(scope==='1000'?'Kasse':'Bank')+'.xlsx';
+ const name=workspaceCompanyName().replace(/[^\p{L}\p{N}_-]+/gu,'_')+'_'+period+'_'+(scope==='1000'?'Kasse':'Bank')+'.xlsx';
  excelBusy=true;button.disabled=true;
  try{
   const [Excel,checks]=await Promise.all([loadExcel(),activePlan===3?
@@ -5571,7 +5578,7 @@ $('export').onclick=()=>handle(async()=>{
   if(pending)throw Error(pending+' Der DATEV-Export ist nach Abschluss des Auftrags verfügbar.');
  };
  requireCompletedUpload();
- const url=base(),scope=mode,period=currentPeriod,company=client().name;
+ const url=base(),scope=mode,period=currentPeriod,company=workspaceCompanyName();
  const sameView=()=>url===base()&&mode===scope;
  csvExportBusy=true;$('export').disabled=true;
  try{
@@ -5614,7 +5621,7 @@ function openReview(ids){
  if(rows.length!==ids.length)return;
  reviewSelection={ids:rows.map(r=>r.id),url:base(),scope:mode,revision:work.revision};
  $('reviewTitle').textContent=rows.length===1?'Buchung als geprüft markieren':rows.length+' Buchungen als geprüft markieren';
- $('reviewScope').textContent=client().name+' · '+currentPeriod+' · '+(mode==='1000'?'Kasse':'Bank')+(rows.length===1?' · Nr. '+rows[0].fields[0]+' · '+rows[0].fields[10]:' · Alle '+rows.length+' offenen Buchungen');
+ $('reviewScope').textContent=workspaceCompanyName()+' · '+currentPeriod+' · '+(mode==='1000'?'Kasse':'Bank')+(rows.length===1?' · Nr. '+rows[0].fields[0]+' · '+rows[0].fields[10]:' · Alle '+rows.length+' offenen Buchungen');
  $('reviewError').textContent='';$('reviewDialog').showModal();
 }
 $('approveAllRows').onclick=()=>openReview(scopedRows().filter(r=>!r.confirmed).map(r=>r.id));
@@ -6073,7 +6080,7 @@ function openCaptureMonth(kind){
  if(dialog.open)return;
  captureMonthRequest={kind,client:selected,scope:mode};
  $('scanMonthInput').value=validMonth(currentPeriod)?currentPeriod:receiptUploadMonth();
- $('scanMonthTarget').textContent=client().name+' · '+(mode==='1000'?'Kasse':'Bank');
+ $('scanMonthTarget').textContent=workspaceCompanyName()+' · '+(mode==='1000'?'Kasse':'Bank');
  $('scanMonthContinue').textContent=kind==='scanner'?'Scanner öffnen':'Dateien auswählen';
  $('scanMonthError').hidden=true;
  updateCaptureMonthNotice();
@@ -6271,7 +6278,7 @@ async function prepareSelectedScans({focus=false}={}){
  const ids=['period','modeCash','modeBank','receiptFiles','clearFiles','cropImage','cameraScan','prepareScan','resetDemo','clearScope'];
  ids.forEach(id=>$(id).disabled=true);
  $('scanReview').hidden=false;
- $('scanReviewContext').textContent=[client().name,monthLabel(currentPeriod),mode==='1000'?'Kasse':'Bank'].join(' · ');
+ $('scanReviewContext').textContent=[workspaceCompanyName(),monthLabel(currentPeriod),mode==='1000'?'Kasse':'Bank'].join(' · ');
  const notice=$('scanReplacementNotice');
  notice.hidden=!scanCorrection;
  notice.textContent=scanCorrection?'Ersetzt „'+scanCorrection.name+'“. Nach erfolgreicher Analyse werden die bisherigen offenen Vorschläge dieser Datei durch die neuen Ergebnisse ersetzt.':'';
@@ -6479,7 +6486,7 @@ updateCropStatus();updateScanControls();
  function cleanup(){stopCamera();resetEditor();pages.forEach(p=>URL.revokeObjectURL(p.url));pages=[];editIndex=-1;el('ssPages').replaceChildren();el('ssNativeInput').value=el('ssFileInput').value='';busy=false;controls();}
  function close(){if(busy)return;if((pages.length||source)&&!confirm('Scanner schließen? Noch nicht übernommene Scans werden verworfen.'))return;dialog.close();}
  el('ssClose').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',cleanup);
- openSmartScanner=()=>{if(processing||!work)return;context=base()+'|'+mode;el('ssContext').textContent=client().name+' · '+monthLabel(currentPeriod)+' · '+(mode==='1000'?'Kasse':'Bank');status('Kamera starten oder ein vorhandenes Foto auswählen.');controls();dialog.showModal();};
+ openSmartScanner=()=>{if(processing||!work)return;context=base()+'|'+mode;el('ssContext').textContent=workspaceCompanyName()+' · '+monthLabel(currentPeriod)+' · '+(mode==='1000'?'Kasse':'Bank');status('Kamera starten oder ein vorhandenes Foto auswählen.');controls();dialog.showModal();};
  el('ssNative').onclick=()=>el('ssNativeInput').click();el('ssPick').onclick=()=>el('ssFileInput').click();
  async function task(fn){if(busy)return;busy=true;controls();try{await fn();}catch(e){status(e.message||String(e),true);}finally{busy=false;controls();}}
  function draw(){if(!source)return;const s=Math.min(1,1300/Math.max(source.width,source.height));canvas.width=Math.round(source.width*s);canvas.height=Math.round(source.height*s);const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0,canvas.width,canvas.height);const pts=corners.map(([x,y])=>[x*canvas.width,y*canvas.height]);ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height);pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='#102c4066';ctx.fill('evenodd');ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.strokeStyle='#00dfc8';ctx.lineWidth=3;ctx.stroke();const rad=Math.max(10,canvas.width/48);pts.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle='#00c9b3';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();});}
@@ -7282,7 +7289,8 @@ companyForm.onsubmit=async event=>{
   const result=await mgsRequest('company-profile',{...request,method:'PUT'});
   if(mgsAccount?.oid!==account.oid)return;
   mgsAccount.company=result.company;
-  $('demoCompanyDisplay').textContent=result.company.name;
+  $('demoCompanyDisplay').textContent=workspaceCompanyName();
+  if(work)paintWorkspaceHeading();
   companyDialog.close();
   if(setup){
    await enter();
