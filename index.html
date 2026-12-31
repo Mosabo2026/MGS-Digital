@@ -4528,7 +4528,23 @@ async function mgsToken(){
  return result.accessToken;
 }
 async function mgsRequest(path,opts={}){const token=await mgsToken();if(!mgsCheckSession())throw Error('Bitte erneut anmelden.');const r=await fetch(MGS_API+path,{...opts,headers:{...opts.headers,Authorization:'Bearer '+token},credentials:'omit',cache:'no-store'});let body;try{body=await r.json()}catch{}if(!mgsCheckSession())throw Error('Bitte erneut anmelden.');if(!r.ok||!body){const e=Error(body?.detail||'Azure HTTP '+r.status);e.azureAccess=[401,403,409,429,503].includes(r.status);e.httpStatus=r.status;throw e;}return body;}
-async function mgsRefresh(){mgsAccount=await mgsRequest('account');return mgsAccount;}
+function quotaAccountPath(){return validMonth(currentPeriod)?'account?uploadMonth='+encodeURIComponent(currentPeriod):'account';}
+async function mgsRefresh(){mgsAccount=await mgsRequest(quotaAccountPath());return mgsAccount;}
+async function refreshSelectedUploadQuota(){
+ if(!mgsAccount?.trial&&!mgsAccount?.receiptLimit)return;
+ const owner=mgsAccount.oid,period=currentPeriod;
+ try{
+  const account=await mgsRequest(quotaAccountPath());
+  if(mgsAccount?.oid===owner&&currentPeriod===period){
+   mgsAccount.uploadQuota=account.uploadQuota;
+   paintReceiptQuota();
+  }
+ }catch{
+  if(mgsAccount?.oid===owner&&currentPeriod===period&&mgsAccount.uploadQuota?.month!==period){
+   for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).textContent='Kontingent für '+monthLabel(period)+' konnte nicht geladen werden.';
+  }
+ }
+}
 
 async function mgsAzureRead(source,rect,onProgress,batch){
  const c=makeOCRCanvas(source,rect,false,false);
@@ -4842,9 +4858,11 @@ async function refreshOnlineArchiveQuietly() {
   if(changed){
    await getReport();
    if(mgsAccount?.oid===owner&&(mgsAccount.receiptLimit||mgsAccount.trial)){
-    const fresh=await mgsRequest('account',{signal:AbortSignal.timeout(12000)});
+    const quotaPath=quotaAccountPath();
+    const fresh=await mgsRequest(quotaPath,{signal:AbortSignal.timeout(12000)});
     if(mgsAccount?.oid===owner&&fresh.oid===owner){
      Object.assign(mgsAccount,{receiptUsed:fresh.receiptUsed,receiptLimit:fresh.receiptLimit,trialPagesUsed:fresh.trialPagesUsed,month:fresh.month});
+     if(quotaAccountPath()===quotaPath)mgsAccount.uploadQuota=fresh.uploadQuota;
      paintReceiptQuota();
     }
    }
@@ -4896,7 +4914,7 @@ function scheduleArchiveRecognition(){
   }finally{if(interrupted)archivedRecognitionContexts.delete(key);archiveRecheck=null;}
  })();
 }
-async function load(){currentPeriod=$('period').value;work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!validMonth(currentPeriod))return;if(!client())throw Error('Der Arbeitsbereich ist derzeit nicht verfügbar.');const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;show(view);render();await getReport();scheduleArchiveRecognition();}
+async function load(){currentPeriod=$('period').value;work=null;report=null;activeDoc=null;$('docText').textContent='Wählen Sie einen Beleg.';show(view);if(!validMonth(currentPeriod))return;if(!client())throw Error('Der Arbeitsbereich ist derzeit nicht verfügbar.');const url=base();const w=await (await api(url)).json();if(url!==base())return;work=w;show(view);render();await Promise.all([getReport(),refreshSelectedUploadQuota()]);scheduleArchiveRecognition();}
 async function getReport(){if(!work)return;const url=base(),scope=mode;const r=await (await api(url+'/report?scope='+scope)).json();if(url!==base()||scope!==mode||!work)return;report=r;renderReport();}
 function show(v){
  if(document.body.classList.contains('demo-public')||!planAllowsView(v))v='plans';
@@ -5051,7 +5069,25 @@ $('privateRulesApply').onclick=()=>handle(async()=>{
  $('ruleProfileStatus').textContent=profile.name+(remote?' ist im privaten Online-Archiv gespeichert.':' ist in diesem Browser gespeichert.');
 });
 
-function paintReceiptQuota(){if(mgsAccount&&(activePlan>1||mgsAccount.trial)){const a=mgsAccount;for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).textContent=a.trial?`Testkontingent: ${a.trialPagesUsed}/${a.trialPageLimit} Seiten für Kasse und Bank zusammen · ${Math.max(0,a.trialPageLimit-a.trialPagesUsed)} frei.`:a.receiptLimit?`Monatskontingent ${a.month}: ${a.receiptUsed}/${a.receiptLimit} Belege für Kasse und Bank zusammen · ${Math.max(0,a.receiptLimit-a.receiptUsed)} frei.`:`Azure-Monatskontingent ${a.month}: Kasse ${a.cash}/200 · Bank ${a.bank}/200. Verbrauch wird serverseitig gezählt; Löschen erstattet ihn nicht.`;return;}if(!work?.receiptQuota)return;const q=work.receiptQuota;const html='<strong>Monatskontingent · '+esc(monthLabel(q.month))+'</strong><div class="quota-grid">'+[['1000','Kasse'],['1200','Bank']].map(([scope,label])=>{const free=quotaRemaining(q,scope),used=MONTHLY_RECEIPT_LIMIT-free;return `<div class="quota-item ${scope===mode?'active':''}"><b>${label} · ${used} / 200</b><progress value="${used}" max="200" aria-label="${label} verbraucht"></progress><small>${free} Belege frei</small></div>`;}).join('')+'</div><small>Je 200 Belege · neues Kontingent am 1. des Monats (Upload-Monat). Gelöschte Archivbelege geben ihren Platz im ursprünglichen Upload-Monat frei.'+(q.unknown?' '+q.unknown+' ältere Uploads ohne eindeutige Bereichszuordnung sind vorsorglich in beiden Limits berücksichtigt.':'')+'</small>';for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).innerHTML=html;}
+function paintReceiptQuota(){
+ if(mgsAccount&&(activePlan>1||mgsAccount.trial)){
+  const a=mgsAccount;
+  const month=validMonth(currentPeriod)?currentPeriod:a.month;
+  const quota=a.uploadQuota?.month===month?a.uploadQuota:null;
+  let text;
+  if(quota){
+   const label=a.trial?'Testkontingent':'Monatskontingent';
+   const unit=quota.unit==='pages'?'Seiten':'Belege';
+   text=label+' · Uploadmonat '+monthLabel(month)+': '+quota.used+'/'+quota.limit+' '+unit+' für Kasse und Bank zusammen · '+Math.max(0,quota.limit-quota.used)+' frei.';
+  }else if(a.trial||a.receiptLimit){
+   text='Kontingent für '+monthLabel(month)+' wird geladen …';
+  }else{
+   text='Azure-Monatskontingent '+a.month+': Kasse '+a.cash+'/200 · Bank '+a.bank+'/200. Verbrauch wird serverseitig gezählt.';
+  }
+  for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).textContent=text;
+  return;
+ }
+ if(!work?.receiptQuota)return;const q=work.receiptQuota;const html='<strong>Monatskontingent · '+esc(monthLabel(q.month))+'</strong><div class="quota-grid">'+[['1000','Kasse'],['1200','Bank']].map(([scope,label])=>{const free=quotaRemaining(q,scope),used=MONTHLY_RECEIPT_LIMIT-free;return `<div class="quota-item ${scope===mode?'active':''}"><b>${label} · ${used} / 200</b><progress value="${used}" max="200" aria-label="${label} verbraucht"></progress><small>${free} Belege frei</small></div>`;}).join('')+'</div><small>Je 200 Belege · neues Kontingent am 1. des Monats (Upload-Monat). Gelöschte Archivbelege geben ihren Platz im ursprünglichen Upload-Monat frei.'+(q.unknown?' '+q.unknown+' ältere Uploads ohne eindeutige Bereichszuordnung sind vorsorglich in beiden Limits berücksichtigt.':'')+'</small>';for(const id of ['receiptQuotaStatus','dashboardQuota'])$(id).innerHTML=html;}
 function renderInvoicePaymentReview(){
  const items=mode==='1000'&&activePlan===3?work.documents.flatMap(doc=>{
   if((doc.scope||'1000')!==mode)return [];
@@ -5273,6 +5309,7 @@ async function countBasicPdf(blob,scope,pages){
  if(mgsAccount?.trial&&activePlan===1){
   const result=await mgsRequest('basic-trial-export',{...json({fingerprint,pages}),signal:AbortSignal.timeout(20000)});
   mgsAccount.trialPagesUsed=result.trialPagesUsed;
+  if(mgsAccount.uploadQuota?.month===receiptUploadMonth())mgsAccount.uploadQuota.used=result.trialPagesUsed;
   paintReceiptQuota();
   return;
  }
@@ -7224,7 +7261,7 @@ function openCompany(){
  $('mgsCompanyTitle').textContent=setup?'Firma registrieren':'Firmendaten';
  const intro=$('mgsCompanyIntro');
  intro.hidden=!setup;
- intro.textContent=trial?'Nach dem Speichern startet Ihr kostenloser 14-Tage-Test von MGS Sortieren. Sie können insgesamt 50 Seiten hochladen. Bitte verwenden Sie nur anonymisierte Testbelege. Der Test endet automatisch.':'Bitte vervollständigen Sie die Angaben zu Ihrer Firma.';
+ intro.textContent=trial?'Nach dem Speichern startet Ihr kostenloser 14-Tage-Test von MGS Sortieren. Sie können je Kalendermonat bis zu 50 Seiten für Kasse und Bank zusammen hochladen. Bitte verwenden Sie nur anonymisierte Testbelege. Der Test endet automatisch.':'Bitte vervollständigen Sie die Angaben zu Ihrer Firma.';
  $('mgsCompanySave').textContent=trial?'Speichern und Test starten':'Firmendaten speichern';
  for(const field of companyFields)companyForm.elements.namedItem(field).value=mgsAccount.company?.[field]??'';
  if(!mgsAccount.company)companyForm.elements.namedItem('email').value=mgsUser.username||'';
@@ -7302,7 +7339,7 @@ function manageTrial(customer){
   $('adConfirmText').textContent=key==='archive'?'Ja, Testzugang beenden und Firma ausblenden.':'Ja, den bisherigen Test durch einen neuen ersetzen.';
   const hint={
    switch:'Testende und Seitenverbrauch bleiben gleich. Alle Belege bleiben gespeichert.',
-   reset:'Der gewählte Test startet sofort mit 14 Tagen und 50 freien Seiten. Firmendaten und Belege bleiben erhalten.',
+   reset:'Der gewählte Test startet sofort mit 14 Tagen und 50 freien Seiten pro Kalendermonat. Firmendaten und Belege bleiben erhalten.',
    extend:'Der Test läuft bis zum Ende des gewählten Tages (deutsche Zeit). Das Seitenkontingent bleibt gleich.',
    archive:'Der Test endet sofort. Die Firma bleibt im Filter „Entfernt“ wiederherstellbar. Konto, Firmendaten und Belege bleiben gespeichert.',
    restore:'Die Firma erscheint wieder in der Übersicht. Es gelten das bisherige Testende und der bisherige Seitenverbrauch.'
