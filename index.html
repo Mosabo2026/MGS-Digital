@@ -1767,26 +1767,101 @@ function fiscalRegister(page){
  fiscalCache.set(page,{key,report:result});
  return result;
 }
+function fiscalSection(lines){
+ const heading=lines.findIndex(line=>/\bgrand\s+total\b/i.test(line));
+ const payments=lines.findIndex(line=>/^fin[a-z. ]{0,14}weg/i.test(line));
+ const home=lines.findIndex(line=>/\b(?:im|außer)\s+haus\b/i.test(line));
+ const tax=lines.findIndex((line,i)=>i>heading&&(/^st(?:e[au]|o)/i.test(line)||/\b(?:19|7|10)\s*%\s*exk/i.test(line)));
+ const taxEnd=home>tax?home:payments>tax?payments:lines.length;
+ const money=line=>kassSignedAmount(String(line).replace(/([.,]\d{2})[,.)]+(?=\s|$)/g,'$1'));
+ const amounts=segment=>[...new Set(segment.map(money).filter(Number.isInteger))];
+ const declared=lines.flatMap((line,i)=>{
+  const label=line.match(fiscalGross);
+  if(!label)return [];
+  const tail=line.slice(label[0].length).trim();
+  return tail?[money(tail)]:[money(lines[i+1]),money(lines[i-1])];
+ }).filter(Number.isInteger);
+ const gross=heading>=0&&tax>heading?amounts(lines.slice(heading+1,tax)):[];
+ const taxes=tax>=0?amounts(lines.slice(tax,taxEnd)):[];
+ const barHead=lines.findIndex((line,i)=>i>tax&&/^\W*ba[r.]\W*$/i.test(line));
+ const cardHead=lines.findIndex((line,i)=>i>barHead&&/^\W*e[co][ -]*(?:ca)?sh\W*$/i.test(line));
+ const currencyHead=lines.findIndex((line,i)=>i>cardHead&&/^w[äa][a-zä ]{2,14}(?:gen|angen)/i.test(line));
+ const barLabel=/^.{0,5}EURO\s+Bar\b/i;
+ const cardLabel=/^.{0,5}EURO\s+Unbar\s+Kreditkar\w*/i;
+ const cashSection=barHead>=0&&cardHead>barHead?amounts(lines.slice(barHead+1,cardHead)):[];
+ const cardSection=cardHead>=0?amounts(lines.slice(cardHead+1,currencyHead>cardHead?currencyHead:cardHead+6)):[];
+ const footer=lines.findIndex((line,i)=>i>cardHead&&/^kas(?:se)?[\s:]*0?[1Il|]\s+\d+$/i.test(line));
+ const displaced=footer>=0?amounts(lines.slice(footer+1)):[];
+ return {declared,gross,taxes,displaced,bar:[...cashSection,kassValue(lines,barLabel)],card:[...cardSection,kassValue(lines,cardLabel)]};
+}
 function parseFiscalRegister(readings,handwritten,dateReading){
  if(!readings.some(isFiscalRegister))return null;
  const uniqueReadings=[...new Set(readings)];
  const each=uniqueReadings.map(t=>t.split(/\r?\n/).map(kassReportLine).filter(Boolean));
- const values=pattern=>[...new Set(each.flatMap(lines=>lines.flatMap((line,i)=>{
-  const label=line.match(pattern);
-  if(!label)return [];
-  const text=line.slice(label[0].length).trim().replace(/([.,]\d{2})[,.)]+(?=\s|$)/g,'$1');
-  const amount=kassSignedAmount(text)||kassSignedAmount(text||lines[i+1]);
-  return amount===null?[]:[amount];
- })))];
- const totals=values(fiscalGross), standard=values(fiscalSale(19)), reduced=values(fiscalSale(7));
- const reconciled=new Map();
- for(const gross of totals)for(const t1 of standard)for(const t2 of reduced){
-  if(gross>0&&t1>=0&&t2>=0&&t1+t2===gross)reconciled.set([gross,t1,t2].join('|'),{gross,t1,t2});
- }
+ const distinct=values=>[...new Set(values.filter(Number.isInteger))];
  const single=items=>items.length===1?items[0]:null;
- const {gross,t1,t2}=reconciled.size===1?[...reconciled.values()][0]:{
-  gross:single(totals),t1:single(standard),t2:single(reduced)
+ const full=each.filter((_,i)=>isFiscalRegister(uniqueReadings[i]));
+ const sections=full.map(fiscalSection);
+ const reportedGross=distinct(sections.flatMap(x=>[...x.declared,...x.gross])).filter(x=>x>0);
+ const explicitAmounts=pattern=>distinct(full.map(lines=>kassValue(lines,pattern)));
+ const strongGross=explicitAmounts(fiscalGross);
+ const standard=explicitAmounts(fiscalSale(19)),reduced=explicitAmounts(fiscalSale(7));
+ const bars=distinct(sections.flatMap(x=>x.bar)).filter(x=>x>=0);
+ const cardPattern=/^(?:ec(?:[- ]?(?:zahlung|karte))?|kartenzahlungen?)\s*[:=,]?\s*(?=(?:EUR\s*)?€?\s*\d)/i;
+ const directCards=distinct([...full,handwritten].map(lines=>kassValue(lines,cardPattern)));
+ const cards=distinct([...sections.flatMap(x=>x.card),...directCards]).filter(x=>x>=0);
+ const paymentPairs=bars.flatMap(bar=>cards.map(card=>({bar,card,total:bar+card})))
+  .filter(pair=>reportedGross.includes(pair.total));
+ const paymentTotals=distinct(paymentPairs.map(pair=>pair.total));
+ const grossCandidates=strongGross.length===1?strongGross:paymentTotals.length?paymentTotals:reportedGross;
+ const taxBlocks=sections.map(x=>x.taxes);
+ const taxEvidence=(value,rate,block)=>{
+  if(value<=0)return false;
+  const tax=Math.round(value*rate/(100+rate));
+  return block.includes(tax)||block.includes(value-tax);
  };
+ const sums=new Map();
+ for(const gross of grossCandidates){
+  const splits=new Map();
+  const consider=(a,b,key)=>{
+   if(a<0||b<0||!Number.isInteger(a)||!Number.isInteger(b))return;
+   const difference=gross-a-b;
+   if(Math.abs(difference)>1)return;
+   const id=a+'|'+b;
+   if(!splits.has(id)||splits.get(id).strength<key)splits.set(id,{gross,t1:a,t2:b,difference,strength:key});
+  };
+  for(const block of taxBlocks){
+   for(const a of block){
+    const b=gross-a;
+    if(taxEvidence(a,19,block)&&taxEvidence(b,7,block))consider(a,b,block.includes(b)?3:2);
+   }
+   for(const b of block){
+    const a=gross-b;
+    if(taxEvidence(a,19,block)&&taxEvidence(b,7,block))consider(a,b,block.includes(a)?3:2);
+   }
+  }
+  // Some scans place part of the numeric column after the printed footer.
+  // Use those figures only as a cross-check against the independent payment total.
+  if(paymentTotals.includes(gross))for(const {taxes,displaced} of sections){
+   for(const a of taxes){
+    const b=gross-a;
+    if(b>0&&taxes.includes(Math.round(a*19/119))&&displaced.includes(b-Math.round(b*7/107)))consider(a,b,1);
+   }
+  }
+  for(const a of standard)for(const b of reduced)consider(a,b,2);
+  for(const split of splits.values())sums.set([gross,split.t1,split.t2].join('|'),split);
+ }
+ const strongest=Math.max(0,...[...sums.values()].map(split=>split.strength));
+ const match=single([...sums.values()].filter(split=>split.strength===strongest));
+ const gross=match?.gross??single(grossCandidates);
+ const paid=paymentPairs.filter(pair=>pair.total===gross);
+ const card=single(distinct(paid.map(pair=>pair.card)))??(!bars.length?single(directCards):null);
+ const summary=full.some(lines=>lines.slice(0,Math.max(0,lines.findIndex(line=>/grand\s+total/i.test(line)))||18)
+  .some(line=>/\bberichtsebene\s+2\b|\bfinanzbericht\s*<\s*[z2]\s*2\s*>/i.test(line)));
+ const vouchers=full.some(lines=>lines.slice(0,Math.max(0,lines.findIndex(line=>/grand\s+total/i.test(line)))||15)
+  .some(line=>/\b(?:pl?uxee|edenred)\b/i.test(line)));
+ const tipPattern=/^trinkgeld(?:\s+gesamt)?\s*[:=]?\s*(?=(?:EUR\s*)?[+-]?\d)/i;
+ const explicitTip=single(explicitAmounts(tipPattern));
  const crops=String(dateReading).split('\n--- OCR Ausschnitt ---\n')
   .map(text=>text.split(/\r?\n/).map(kassReportLine).filter(Boolean));
  const fullReports=each.filter((_,index)=>isFiscalRegister(uniqueReadings[index]));
@@ -1796,44 +1871,30 @@ function parseFiscalRegister(readings,handwritten,dateReading){
  const dates=explicit.length?explicit:printedDates.length?printedDates:
   [...each,...crops].map(fiscalClosingDate).filter(Boolean);
  const date=single([...new Set(dates)])||'';
- const refs=[...new Set(each.flatMap(lines=>lines.map(line=>line.match(fiscalNumber)?.[1]).filter(Boolean)))];
+ const refs=[...new Set(each.flatMap(lines=>{
+  const head=lines.findIndex(line=>/z\s*[- ]?\s*z[aä]hler/i.test(line));
+  const tail=head>=0?lines.slice(head+1,head+12):[];
+  return [...lines.map(line=>line.match(fiscalNumber)?.[1]).filter(Boolean),
+   ...tail.filter(line=>/^\d{4,8}$/.test(line))];
+ }))];
  const z=single(refs.filter(ref=>!refs.some(other=>other.length>ref.length&&other.startsWith(ref))))||'';
- const cardPattern=/^(?:ec(?:[- ]?(?:zahlung|karte))?|kartenzahlungen?)\s*[:=,]?\s*(?=(?:EUR\s*)?€?\s*\d)/i;
- const cards=[...new Set([...each,handwritten].map(lines=>kassValue(lines,cardPattern)).filter(Number.isInteger))];
- const barLabel=/^.{0,5}EURO\s+Bar\b/i;
- const cashlessLabel=/^.{0,5}EURO\s+Unbar\s+Kreditkar\w*/i;
- const payments=[];
- for(const lines of each){
-  const bar=kassValue(lines,barLabel),cardTotal=kassValue(lines,cashlessLabel);
-  const channelTotal=(channel)=>{
-   const at=lines.findIndex(line=>channel.test(line));
-   return at<0?null:kassValue(lines.slice(at+1,at+4),/^(?:umsatz.*steuern\W*|so[l1i\]]{1,2}\W*)/i);
-  };
-  if(bar!==null)payments.push({bar});
-  if(cardTotal!==null)payments.push({card:cardTotal});
-  const sectionBar=channelTotal(/^\W*bar\W*$/i),sectionCard=channelTotal(/^\W*e[co][- ]?cash\b/i);
-  if(sectionBar!==null)payments.push({bar:sectionBar});
-  if(sectionCard!==null)payments.push({card:sectionCard});
- }
- const bars=[...new Set(payments.map(item=>item.bar).filter(Number.isInteger))];
- const cashless=[...new Set([...cards,...payments.map(item=>item.card).filter(Number.isInteger)])];
- const matches=cashless.filter(amount=>amount>=0&&bars.includes(gross-amount));
- const card=bars.length?single(matches):single(cards);
- const difference=gross-t1-t2;
- const rounding=!reconciled.size&&date&&z&&[gross,t1,t2].every(Number.isInteger)&&
-  gross>0&&t1>=0&&t2>=0&&Math.abs(difference)===1&&card!==null&&card>=0&&card<=gross?difference:0;
- const salesMatch=reconciled.size===1||!!rounding;
- const paymentsMatch=salesMatch&&card!==null&&card>=0&&card<=gross;
+ const paymentsMatch=gross!==null&&card!==null&&card>=0&&card<=gross;
+ const rounding=match?.difference&&date&&z&&paymentsMatch?match.difference:0;
+ const salesMatch=!!match&&(!match.difference||!!rounding);
  const issues=[];
+ if(summary)issues.push('Sammelabschluss Z2 · nur zum Abgleich');
  if(!date)issues.push('Geschäftstag im Tagesbericht unklar');
  if(!z)issues.push('Finanzbericht-Nummer unklar');
  if(!salesMatch)issues.push('Bruttoumsatz und Erlöse je Steuersatz nicht abgeglichen');
  if(!paymentsMatch)issues.push('EC-Zahlungen im Tagesbericht nicht eindeutig erkannt');
+ if(vouchers)issues.push('Gutschein-Zahlungsweg am Original prüfen');
+ if(explicitTip)issues.push('Ausgewiesenes Trinkgeld und Zahlungsweg vor der Buchung prüfen');
  const value=(c,line)=>c===null?null:{value:c,line};
- return {fiscal:true,z,strongReference:!!z,date,businessDate:{date,note:date?'Geschäftstag aus dem Finanzbericht':'Geschäftstag offen'},
-  balanced:salesMatch&&paymentsMatch,salesMatch,issues,rounding,gross:value(gross,'Gesamtumsatz'),
-  t1:value(t1,'Verkäufe 19 % inkl.'),t2:value(t2,'Verkäufe 7 % inkl.'),
-  bar:paymentsMatch?value(gross-card,'Bar nach EC-Abzug'):null,credit:paymentsMatch?value(card,'EC'):null};
+ return {fiscal:true,summary,vouchers,z,strongReference:!!z,date,businessDate:{date,note:date?'Geschäftstag aus dem Finanzbericht':'Geschäftstag offen'},
+  balanced:!summary&&salesMatch&&paymentsMatch,salesMatch,issues,rounding,gross:value(gross,'Gesamtumsatz'),
+  t1:value(match?.t1??null,'Verkäufe 19 % inkl.'),t2:value(match?.t2??null,'Verkäufe 7 % inkl.'),
+  bar:paymentsMatch?value(gross-card,'Bar nach EC-Abzug'):null,credit:paymentsMatch?value(card,'EC'):null,
+  tip:value(explicitTip,'Trinkgeld')};
 }
 
 const turnoverDatePattern=/([0-3]?\d)\s*[./]\s*(0?[1-9]|1[0-2])\s*[./]\s*(20\d{2})/g;
@@ -2321,6 +2382,24 @@ function priorZ1PrintDate(page){
 function documentRegisters(doc){
  const entries=doc.pages.map(page=>({page,reg:registerFromPage(page)}));
  const registers=new Map(entries.filter(item=>item.reg).map(({page,reg})=>[page.page,reg]));
+ for(const [i,{page,reg}] of entries.entries()){
+  if(!reg?.fiscal||reg.summary)continue;
+  const manual=doc.sortDates?.[page.page];
+  const date=abrFromDate(manual)?manual:reg.date;
+  let z=reg.z;
+  if(!z&&reg.balanced&&date){
+   const nearby=entries.slice(Math.max(0,i-3),i+4).filter(item=>item.reg?.fiscal&&
+    !item.reg.summary&&item.reg.strongReference&&/^\d{4,8}$/.test(item.reg.z));
+   const numbers=new Set(nearby.map(item=>String(Number(item.reg.z)+page.page-item.page.page).padStart(item.reg.z.length,'0')));
+   const [expected]=numbers;
+   const original=[page.text,page.alternativeText,page.classicRegisterText].filter(Boolean).join('\n');
+   if(numbers.size===1&&nearby.some(item=>item.page.page<page.page)&&
+      nearby.some(item=>item.page.page>page.page)&&original.split(/\r?\n/).some(line=>kassReportLine(line)===expected))z=expected;
+  }
+  if(z!==reg.z||date!==reg.date)registers.set(page.page,{...reg,date,z,
+   strongReference:!!z,businessDate:date===manual?{date,note:'Manuell bestätigt'}:reg.businessDate,
+   issues:reg.issues.filter(issue=>!(z&&issue==='Finanzbericht-Nummer unklar')&&!(date&&issue==='Geschäftstag im Tagesbericht unklar'))});
+ }
  for(let i=1;i<entries.length-1;i++){
   const {page,reg}=entries[i];
   const before=entries[i-1],after=entries[i+1],previous=before.reg,next=after.reg;
@@ -3173,8 +3252,8 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  const registers=documentRegisters(doc);
  const fiscalReports=new Map(),cashReports=new Map();
  for(const page of doc.pages){
-  const fiscal=fiscalRegister(page);
-  if(fiscal?.date&&fiscal.z&&fiscal.salesMatch){
+  const fiscal=registers.get(page.page);
+  if(fiscal?.fiscal&&!fiscal.summary&&fiscal.date&&fiscal.z&&fiscal.salesMatch){
    const key=fiscal.date+'|'+fiscal.z.replace(/^0+(?=\d)/,'');
    const entries=fiscalReports.get(key)||[];
    entries.push({page:page.page,report:fiscal});
@@ -3194,7 +3273,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
   const preferred=complete[0]||reports.find(entry=>entry.report.dateChecked);
   return preferred?.page===page;
  }
- for(const p of doc.pages){if(p.azureError&&!p.classicText&&!p.classicRegisterText){group=null;continue;}const pos=!fiscalRegister(p)?posCashReport(p):null;
+ for(const p of doc.pages){if(p.azureError&&!p.classicText&&!p.classicRegisterText){group=null;continue;}if(registers.get(p.page)?.summary){group=null;continue;}const pos=!fiscalRegister(p)?posCashReport(p):null;
  if(pos){
   group=pos.z&&pos.date?{date:pos.date,beleg:pos.z}:null;
   if(verifiedCashReport(p.page,pos))result.push(...posCashDrafts(pos,p.page,client,general,period,scope));
@@ -3209,6 +3288,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
  // Handle this register layout separately so BAR SALES and KREDIT1-IN-D are not double booked.
  const reg=registers.get(p.page);
  if(reg){
+  if(reg.fiscal&&(!reg.date||!reg.z||!reg.salesMatch)) {group=null;continue;}
   group=reg.z&&reg.date?{date:reg.date,beleg:reg.z}:null;
   if(!reg.balanced&&!(reg.fiscal&&reg.salesMatch))continue;
   const note=reg.fiscal?'Finanzbericht · Erlöse mit der Bruttosumme abgeglichen. '+reg.issues.join(' · '):(p.recoveryNote?p.recoveryNote+' · ':'')+(reg.businessDate?.note?reg.businessDate.note+' ':'')+'Z1-Bericht: STEUER1 VK = 19%, STEUER2 VK = 7% als vorläufige Zuordnung; KREDIT1 = Karte prüfen. Nur Demo-Konten. '+(reg.issues.length?'ACHTUNG: '+reg.issues.join('; ')+'.':'Umsatz und Zahlungsarten stimmen rechnerisch überein.');
@@ -3232,6 +3312,7 @@ function proposeDocument(doc,scope,client,general,period=doc.archivePeriod){
    seenRegisters.get(signature).set('rounding',{value:reg.rounding,proposal:q});
   }
   for(const [kind,v,comment,negative] of [['7',reg.t2,'Umsatz Erlöse 7%',false],['19',reg.t1,'Umsatz Erlöse 19%',false],['ec',reg.credit,'EC Zahlung',true],['scheck',reg.other,'Scheck',true]]){
+   if(kind==='ec'&&reg.vouchers)continue;
    if(!v||v.value===0)continue;
    if(previous?.has(kind)){if(previous.get(kind).value!==v.value)previous.get(kind).proposal.note+=' Widersprüchlicher Wiederholungsbericht auf Seite '+p.page+' – prüfen.';continue;}
    const amount=(negative?'-':'')+formatRegisterMoney(v.value);
@@ -5255,7 +5336,7 @@ function taxRecognitionNotice(p){
  if(!reg)return '';
  const amount=v=>v?esc((v.value<0?'-':'')+formatRegisterMoney(Math.abs(v.value)))+' €':'nicht erkannt';
  if(reg.pos)return `<div class="${reg.issues.length?'warning':'log'}"><b>Kassenbericht</b><br>Geschäftstag ${esc(reg.date||'offen')} · Druckzähler ${esc(reg.z||'offen')}<br>BAR-Start ${amount(reg.opening)} · Bewegung ${amount(reg.movement)} · BAR-Ende ${amount(reg.closing)}<br>${esc(reg.issues.join(' · ')||'Umsatz, Zahlungen und Barbestand stimmen überein.')}</div>`;
- return `<div class="${reg.issues.length?'warning':'log'}"><b>Automatische Z1-Erkennung</b><br>Geschäftstag: ${esc(reg.date||'Offen')} · ${esc(reg.businessDate?.note||'')}<br>STEUER1 VK (19 %): ${amount(reg.t1)} · STEUER2 VK (7 %): ${amount(reg.t2)} · Karte: ${amount(reg.credit)}${reg.issues.length?'<br><small>'+esc(reg.issues.join(' · '))+'</small>':''}${p.recoveryNote?'<br><small>'+esc(p.recoveryNote)+'</small>':''}</div>`;
+ return `<div class="${reg.issues.length?'warning':'log'}"><b>${reg.summary?'Sammelabschluss Z2':'Automatische Z1-Erkennung'}</b><br>Geschäftstag: ${esc(reg.date||'Offen')} · ${esc(reg.businessDate?.note||'')}<br>STEUER1 VK (19 %): ${amount(reg.t1)} · STEUER2 VK (7 %): ${amount(reg.t2)} · Karte: ${amount(reg.credit)}${reg.tip?' · Trinkgeld laut Beleg: '+esc((reg.tip.value<0?'-':'')+formatRegisterMoney(Math.abs(reg.tip.value)))+' €':''}${reg.issues.length?'<br><small>'+esc(reg.issues.join(' · '))+'</small>':''}${p.recoveryNote?'<br><small>'+esc(p.recoveryNote)+'</small>':''}</div>`;
 }
 // Share proposals within one render. A new render reflects the current OCR, rules and bookings.
 function monthProposals(d,proposalsByDocument){
@@ -5311,7 +5392,7 @@ function registerSummary(doc,proposals=activePlan===3?monthProposals(doc):[]){
    const ready=registerComplete(reg)&&(!reg.pos||eligible.has(page));
    const cardAndCheck=reg?.credit||reg?.other
     ?{value:(reg.credit?.value??0)+(reg.other?.value??0)}:null;
-   return `<tr><td>${esc(label)}<br><small>Seite ${page}</small></td><td>${euro(reg?.t2)}</td><td>${euro(reg?.t1)}</td><td>${euro(cardAndCheck)}</td>${activePlan===3?`<td>${ready?`<button type="button" data-read-register="${page}">Übernehmen</button>`:`<button type="button" data-retry-register="${page}">Z-Bon erneut auslesen</button>`}</td>`:''}</tr>`;
+   return `<tr><td>${esc(label)}<br><small>Seite ${page}${reg?.summary?' · Sammelabschluss Z2':''}</small></td><td>${euro(reg?.t2)}</td><td>${euro(reg?.t1)}</td><td>${euro(cardAndCheck)}</td>${activePlan===3?`<td>${reg?.summary?'Nur zum Abgleich':ready?`<button type="button" data-read-register="${page}">${reg.vouchers?'Erlöse übernehmen':'Übernehmen'}</button>`:`<button type="button" data-retry-register="${page}">Z-Bon erneut auslesen</button>`}</td>`:''}</tr>`;
   }).join('')
  }</tbody></table></div>`;
 }
