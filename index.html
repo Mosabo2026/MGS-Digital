@@ -1728,6 +1728,33 @@ function isFiscalRegister(text){
   (/grand\s+total|finanzwege|finan\w{1,5}ge|tagesb[ea]/i.test(text)||/\b(?:7|19)\s*%\s*in[kc][l1i.\]]/i.test(text));
 }
 const fiscalCache=new WeakMap();
+function fiscalClosingDate(lines){
+ const cashier=/\bb[e3]dien[e3]r\b/i;
+ const register=/^kas(?:se)?[\s:]*0?[1Il|](?:\s+\d+)?$/i;
+ const currency=/^(?:währungen|euro\s+(?:bar|unbar))\b/i;
+ const currencyStart=lines.findIndex(line=>currency.test(line));
+ const bodyStart=Math.max(0,currencyStart);
+ const start=lines.findIndex((line,i)=>i>=bodyStart&&cashier.test(line));
+ const registerStart=start<0?lines.findIndex((line,i)=>i>=bodyStart&&register.test(line)):-1;
+ const footer=start>=0?start:registerStart>=0?registerStart:currencyStart;
+ if(footer<0)return '';
+ const datePart='[^\\d]{0,20}(\\d{1,2})(?:\\s*[.,/]\\s*|\\s+)(\\d{1,2})(?:\\s*[.,/]\\s*|\\s+)(20\\d{2}|\\d{2})';
+ const timePart='(\\d{1,2})\\s*[:°.]\\s*(\\d{2})(?!\\d)';
+ const together=new RegExp('^'+datePart+'[\\s,_–-]+'+timePart);
+ const dateOnly=new RegExp('^'+datePart+'[., ]*$');
+ const timeOnly=new RegExp('^[^\\d]{0,12}'+timePart);
+ for(let i=footer;i<Math.min(footer+8,lines.length);i++){
+  const line=lines[i];
+  if(i>footer&&(cashier.test(line)||register.test(line)))break;
+  const stamp=line.match(together);
+  const date=stamp||line.match(dateOnly);
+  const time=stamp?.slice(4)||lines[i+1]?.match(timeOnly)?.slice(1);
+  if(!date||!time||+time[0]>23||+time[1]>59)continue;
+  const day=scanDateTokens(date.slice(1,4).join('.'))[0];
+  if(day)return +time[0]<6?priorDate(day):day;
+ }
+ return '';
+}
 function fiscalRegister(page){
  const readings=[readablePdfText(page),page.recoveredText||page.text,page.alternativeText,page.classicText,page.classicRegisterText,
   ...String(page.classicCashText||'').split('\n--- OCR Ausschnitt ---\n')].filter(Boolean).map(t=>t.split('\n\n--- PDF-Textschicht')[0]);
@@ -1742,7 +1769,8 @@ function fiscalRegister(page){
 }
 function parseFiscalRegister(readings,handwritten,dateReading){
  if(!readings.some(isFiscalRegister))return null;
- const each=[...new Set(readings)].map(t=>t.split(/\r?\n/).map(kassReportLine).filter(Boolean));
+ const uniqueReadings=[...new Set(readings)];
+ const each=uniqueReadings.map(t=>t.split(/\r?\n/).map(kassReportLine).filter(Boolean));
  const values=pattern=>[...new Set(each.flatMap(lines=>lines.flatMap((line,i)=>{
   const label=line.match(pattern);
   if(!label)return [];
@@ -1759,22 +1787,15 @@ function parseFiscalRegister(readings,handwritten,dateReading){
  const {gross,t1,t2}=reconciled.size===1?[...reconciled.values()][0]:{
   gross:single(totals),t1:single(standard),t2:single(reduced)
  };
- const printedDates=[];
- const explicit=[];
- for(const lines of [...each,...String(dateReading).split('\n--- OCR Ausschnitt ---\n').map(t=>t.split(/\r?\n/).map(kassReportLine))]){
-  explicit.push(...lines.filter(line=>/^geschäftstag\b/i.test(line)).flatMap(line=>scanDateTokens(line)));
-  const footer=lines.findLastIndex(line=>/\b(?:bediener|kasse\s*[1Il|])\b/i.test(line));
-  // The timestamp for this format is printed after the cashier. The scanner
-  // timestamp at the top belongs to the archive copy.
-  const tail=footer>=0?lines.slice(footer,footer+6):[];
-  for(const line of tail){
-   const stamp=line.match(/^[^\d]{0,20}(\d{1,2})\s*[.,/]\s*(\d{2})\s*[.,/]?\s*(20\d{2}|\d{2})[\s,_]+(\d{1,2})\s*[:°.]\s*(\d{2})(?!\d)/);
-   if(!stamp||+stamp[4]>23||+stamp[5]>59)continue;
-   const date=scanDateTokens(stamp[1]+'.'+stamp[2]+'.'+stamp[3])[0];
-   if(date)printedDates.push(+stamp[4]<6?priorDate(date):date);
-  }
- }
- const date=single([...new Set(explicit.length?explicit:printedDates)])||'';
+ const crops=String(dateReading).split('\n--- OCR Ausschnitt ---\n')
+  .map(text=>text.split(/\r?\n/).map(kassReportLine).filter(Boolean));
+ const fullReports=each.filter((_,index)=>isFiscalRegister(uniqueReadings[index]));
+ const explicit=[...each,...crops].flatMap(lines=>
+  lines.filter(line=>/^geschäftstag\b/i.test(line)).flatMap(line=>scanDateTokens(line)));
+ const printedDates=fullReports.map(fiscalClosingDate).filter(Boolean);
+ const dates=explicit.length?explicit:printedDates.length?printedDates:
+  [...each,...crops].map(fiscalClosingDate).filter(Boolean);
+ const date=single([...new Set(dates)])||'';
  const refs=[...new Set(each.flatMap(lines=>lines.map(line=>line.match(fiscalNumber)?.[1]).filter(Boolean)))];
  const z=single(refs.filter(ref=>!refs.some(other=>other.length>ref.length&&other.startsWith(ref))))||'';
  const cardPattern=/^(?:ec(?:[- ]?(?:zahlung|karte))?|kartenzahlungen?)\s*[:=,]?\s*(?=(?:EUR\s*)?€?\s*\d)/i;
