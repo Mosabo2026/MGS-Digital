@@ -1292,7 +1292,7 @@ if(action==='export'){
  return new Response(bytes,{headers:{'Content-Type':'text/csv; charset='+charset}});
 }
 return fail('Diese Funktion ist in der Demo nicht verfügbar.')}catch(e){return fail(e.message)}}
-return {fetch:fetchDemo,matchRecognizedBooking,duplicateInvoicePayment,archiveGet:localOriginal,pdfFingerprint,archiveClear,localArchive,withOnlineArchive,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';c.bankTextPolicy=x.bankTextPolicy||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length,...copy(originalConfig.general));for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;delete config.clients[i].bankTextPolicy;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules);config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
+return {fetch:fetchDemo,matchRecognizedBooking,duplicateInvoicePayment,duplicateWarnings,archiveGet:localOriginal,pdfFingerprint,archiveClear,localArchive,withOnlineArchive,reloadStored(){state.clear();},setRules(data){for(const c of config.clients){const x=data.clients?.find(x=>x.id===c.id);if(x){c.rules=x.rules;c.notes=x.notes||[];c.name=x.name||c.name;c.csvFormat=x.csvFormat||'mms';c.csvOrder=x.csvOrder||'';c.bankTextPolicy=x.bankTextPolicy||'';}}if(Array.isArray(data.general))config.general.splice(0,config.general.length,...data.general);},setCustomer(oid){config.general.splice(0,config.general.length,...copy(originalConfig.general));for(let i=0;i<config.clients.length;i++){config.clients[i].name=originalConfig.clients[i].name;delete config.clients[i].csvFormat;delete config.clients[i].csvOrder;delete config.clients[i].bankTextPolicy;delete config.clients[i].csvOrder;config.clients[i].rules=copy(originalConfig.clients[i].rules);config.clients[i].notes=copy(originalConfig.clients[i].notes);}state.clear();key='mgs-customer-test:'+oid+':';},reset(){state.clear();try{for(const k of Object.keys(localStorage))if(k.startsWith(key))localStorage.removeItem(k)}catch{}}};
 })();
 
 
@@ -5184,12 +5184,12 @@ function monthProposals(d,proposalsByDocument){
  return proposals;
 }
 function invoiceSummary(doc){
- const duplicateNotice=duplicateWarnings(work.documents,work.rows,mode,doc.id)
+ const duplicateNotice=DemoAPI.duplicateWarnings(work.documents,work.rows,mode,doc.id)
   .map(warning=>'<p class="warning">'+esc(warning)+'</p>').join('');
  const visible=new Set(visibleDocPages(doc,currentPeriod).map(p=>p.page));
  const invoices=recognizedInvoices(doc).filter(invoice=>invoice.pages.some(page=>visible.has(page)));
  if(!invoices.length)return duplicateNotice;
- return duplicateNotice+`<div class="tablewrap"><table><thead><tr><th>Rechnung</th><th>Seiten</th><th>Datum</th><th>Brutto</th><th>Zahlung</th>${mode==='1000'&&activePlan===3?'<th>Kontierung</th>':''}</tr></thead><tbody>${invoices.map(i=>{
+ return duplicateNotice+`<div class="tablewrap"><table><thead><tr><th>Rechnung / Bon</th><th>Seiten</th><th>Datum</th><th>Brutto</th><th>Zahlung</th>${mode==='1000'&&activePlan===3?'<th>Kontierung</th>':''}</tr></thead><tbody>${invoices.map(i=>{
   const amount=i.amount===null?'Offen':formatRegisterMoney(i.amount)+(i.currency==='EUR'?' €':i.currency?' '+i.currency:' · Währung offen');
   const date=i.date||'Offen';
   const payment=i.paymentConflict?'Betrag, Vorzeichen oder Datum prüfen':cashInvoiceBookingDate(i)?bookingArea(mode)+' · Buchung am '+cashInvoiceBookingDate(i):'Buchungsdatum offen';
@@ -5199,7 +5199,13 @@ function invoiceSummary(doc){
    mode==='1000'&&activePlan===3?`<td><details><summary>${needsInvoiceAllocation(i)?'Aufteilung prüfen':'Aufteilung öffnen'}</summary>
    <label>Konto = Betrag je Zeile<textarea aria-label="Kontierung Rechnung ${esc(i.number)}" data-allocation-input="${i.headPage}">${esc(i.splits.map(part=>part.account+' = '+(part.value<0?'-':'')+formatRegisterMoney(Math.abs(part.value))).join('\n'))}</textarea></label>
    <small>Bei einer Abweichung wird der gesamte Rechnungsbetrag vorläufig auf 1792 gebucht.</small><br><button type="button" data-invoice-allocation="${i.headPage}">Aufteilung übernehmen</button></details></td>`:'';
-  return `<tr><td>${esc(i.merchant||'Aussteller offen')}${i.number?' · '+esc(i.number):''}</td><td>${esc(i.pages.join(', '))}</td><td>${esc(date)}</td><td>${esc(amount)}</td><td>${esc(payment)}</td>${allocation}</tr>`;
+  const panel=i.separateReceipt?doc.pages.find(page=>page.page===i.page)?.receipts?.[i.separateReceipt-1]:null;
+  const lines=String(panel?.text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const issuer=panel?invoiceIssuer({},lines):i.merchant;
+  const number=i.number||(panel?invoiceNumberFrom({},lines):'');
+  const label=panel?[panel.label,issuer,number].filter(Boolean).join(' · '):
+   [issuer||'Aussteller offen',number].filter(Boolean).join(' · ');
+  return `<tr><td>${esc(label)}</td><td>${esc(i.pages.join(', '))}</td><td>${esc(date)}</td><td>${esc(amount)}</td><td>${esc(payment)}</td>${allocation}</tr>`;
  }).join('')}</tbody></table></div>`;
 }
 function registerSummary(doc,proposals=activePlan===3?monthProposals(doc):[]){
