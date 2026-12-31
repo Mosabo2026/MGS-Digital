@@ -1821,14 +1821,16 @@ function fiscalSection(lines){
  const taxes=tax>=0?amounts(lines.slice(tax,taxEnd)):[];
  const barHead=lines.findIndex((line,i)=>i>tax&&/^\W*ba[r.]\W*$/i.test(line));
  const cardHead=lines.findIndex((line,i)=>i>barHead&&/^\W*e[co][ -]*(?:ca)?sh\W*$/i.test(line));
- const currencyHead=lines.findIndex((line,i)=>i>cardHead&&/^w[äa][a-zä ]{2,14}(?:gen|angen)/i.test(line));
  const barLabel=/^.{0,5}EURO\s+Bar\b/i;
  const cardLabel=/^.{0,5}EURO\s+Unbar\s+Kreditkar\w*/i;
+ const currencyHead=lines.findIndex((line,i)=>i>cardHead&&
+  (/^w[äa][a-zä ]{2,14}(?:gen|angen)/i.test(line)||barLabel.test(line)||cardLabel.test(line)));
  const cashSection=barHead>=0&&cardHead>barHead?amounts(lines.slice(barHead+1,cardHead)):[];
  const cardSection=cardHead>=0?amounts(lines.slice(cardHead+1,currencyHead>cardHead?currencyHead:cardHead+6)):[];
  const footer=lines.findIndex((line,i)=>i>cardHead&&/^kas(?:se)?[\s:]*0?[1Il|]\s+\d+$/i.test(line));
  const displaced=footer>=0?amounts(lines.slice(footer+1)):[];
- return {declared,gross,taxes,displaced,bar:[...cashSection,kassValue(lines,barLabel)],card:[...cardSection,kassValue(lines,cardLabel)]};
+ return {declared,gross,taxes,displaced,cashSection,cardSection,
+  bar:[...cashSection,kassValue(lines,barLabel)],card:[...cardSection,kassValue(lines,cardLabel)]};
 }
 const fiscalVoucherNames=[
  {label:'Pluxee',key:'pluxee',pattern:/\b(?:pl?uxee|plaxeo|playes)\b/i},
@@ -1868,8 +1870,10 @@ function parseFiscalRegister(readings,handwritten,dateReading){
  const cardPattern=/^(?:ec(?:[- ]?(?:zahlung|karte))?|kartenzahlungen?)\s*[:=,]?\s*(?=(?:EUR\s*)?€?\s*\d)/i;
  const directCards=distinct([...full,handwritten].map(lines=>kassValue(lines,cardPattern)));
  const cards=distinct([...sections.flatMap(x=>x.card),...directCards]).filter(x=>x>=0);
- const paymentPairs=bars.flatMap(bar=>cards.map(card=>({bar,card,total:bar+card})))
-  .filter(pair=>reportedGross.includes(pair.total));
+ const matchedPayments=(barValues,cardValues)=>distinct(barValues).flatMap(bar=>
+  distinct(cardValues).flatMap(card=>bar>=0&&card>=0&&reportedGross.includes(bar+card)?[{bar,card,total:bar+card}]:[]));
+ const sameReadingPayments=sections.flatMap(section=>matchedPayments(section.cashSection,section.cardSection));
+ const paymentPairs=sameReadingPayments.length?sameReadingPayments:matchedPayments(bars,cards);
  const paymentTotals=distinct(paymentPairs.map(pair=>pair.total));
  const grossCandidates=strongGross.length===1?strongGross:paymentTotals.length?paymentTotals:reportedGross;
  const taxBlocks=sections.map(x=>x.taxes);
