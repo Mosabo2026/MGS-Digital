@@ -5136,24 +5136,33 @@ function groupedExportWarnings(warnings){
  if(provisional.length)other.unshift(provisional.length+' vorläufig auf 1792 · Nr. '+provisional.join(', '));
  return other;
 }
+function unfinishedExportNotice(){
+ const job=currentJob;
+ if(!job||job.client!==selected||job.period!==currentPeriod||job.scope!==mode||
+  job.status==='done'||job.server?.imported||job.server?.state?.archived)return '';
+ const remote=job.server?.state;
+ if(remote?.status==='blocked'){
+  return 'Belegverarbeitung unterbrochen. '+(remote.detail||'Bitte den Auftrag unter Scannen & Sortieren fortsetzen.');
+ }
+ if(remote?.status==='done')return 'Die Ergebnisse müssen noch ins Belegarchiv übernommen werden.';
+ if(jobRunning||['uploading','queued','running'].includes(remote?.status))return 'Belege werden noch verarbeitet.';
+ return 'Ein Belegauftrag ist offen. Bitte unter Scannen & Sortieren fortsetzen.';
+}
+
 function renderReport(){
  if(!report)return;
  const rows=scopedRows(),open=rows.filter(row=>!row.confirmed).length;
- const pending=currentJob?.client===selected&&currentJob.period===currentPeriod&&
-  currentJob.scope===mode&&currentJob.server?.state;
- const pendingNote=pending?.status==='blocked'?'Belegverarbeitung unterbrochen. '+(pending.detail||'Bitte den Auftrag unter Scannen & Sortieren prüfen.'):
-  ['uploading','queued','running'].includes(pending?.status)?'Belege werden noch verarbeitet.':'';
-
+ const pendingNote=unfinishedExportNotice();
  const blocking=report.errors.filter(error=>!error.endsWith(': Noch nicht freigegeben.'));
  const warnings=groupedExportWarnings(report.warnings);
  const canReviewCorrections=report.z1Corrections?.length&&blocking.every(error=>error.includes('Bestandsdifferenz'));
- $('export').disabled=!rows.length||!!blocking.length&&!canReviewCorrections||csvExportBusy;
+ $('export').disabled=!!pendingNote||!rows.length||!!blocking.length&&!canReviewCorrections||csvExportBusy;
  $('export').textContent=open?'Prüfen und DATEV-CSV herunterladen':'DATEV-CSV herunterladen';
  $('balanceResults').innerHTML=Object.entries(report.balances).map(([account,balance])=>
   `<p>Konto ${esc(account)} · Bewegung ${esc(balance.movement)} €${balance.actual===null?'':' · Rechnerischer Endbestand '+esc(balance.actual)+' €'}${balance.difference===null?'':' · Differenz '+esc(balance.difference)+' €'+(balance.ok?' ✓':'')}</p>`).join('');
  const status=rows.length?`<p><b>${rows.length} Buchungen</b> · ${open} offen · ${blocking.length} Fehler · ${warnings.length} Hinweise</p>`:
   '<p>Für diesen Monat und Buchungsbereich liegen keine Buchungen zur Prüfung vor.</p>';
- $('report').innerHTML=status+(pendingNote?`<div class="warning">${esc(pendingNote)}</div>`:'')+
+ $('report').innerHTML=status+(pendingNote?`<div class="warning">${esc(pendingNote)} Der DATEV-Export ist nach Abschluss des Auftrags verfügbar.</div>`:'')+
   blocking.map(error=>`<div class="error">${esc(error)}</div>`).join('')+
   (warnings.length?`<details><summary>Hinweise anzeigen (${warnings.length})</summary><ul>${warnings.map(warning=>`<li>${esc(warning)}</li>`).join('')}</ul></details>`:'');
 }
@@ -5514,6 +5523,11 @@ function confirmCsvExport({company,period,scope,open,warnings,corrections}){
 }
 $('export').onclick=()=>handle(async()=>{
  if(csvExportBusy||processing||activePlan!==3||!work||!scopedRows().length)return;
+ const requireCompletedUpload=()=>{
+  const pending=unfinishedExportNotice();
+  if(pending)throw Error(pending+' Der DATEV-Export ist nach Abschluss des Auftrags verfügbar.');
+ };
+ requireCompletedUpload();
  const url=base(),scope=mode,period=currentPeriod,company=client().name;
  const sameView=()=>url===base()&&mode===scope;
  csvExportBusy=true;$('export').disabled=true;
@@ -5529,11 +5543,13 @@ $('export').onclick=()=>handle(async()=>{
   const current=()=>work?.revision===revision&&sameView();
   const check=await (await api(url+'/report?scope='+scope+'&preview=export')).json();
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
+  requireCompletedUpload();
   if(check.errors.length){await getReport();throw Error(check.errors.find(error=>error.startsWith('Z-Bon-Belegnummer fehlt'))||'Bitte die angezeigten Fehler vor dem Export korrigieren.');}
   const warnings=groupedExportWarnings(check.warnings);
   const corrections=check.z1Corrections||[];
   if((open||warnings.length||corrections.length)&&!await confirmCsvExport({company,period,scope,open,warnings,corrections}))return;
   if(!current())throw Error('Arbeitsbereich geändert. Bitte Export erneut starten.');
+  requireCompletedUpload();
   // Freigegebener Standard der App: DATEV mit Stapelkopf, älteste Buchungen zuerst.
   const result=await api(url+'/export',json({revision,scope,reviewDrafts:open>0,
    acknowledged:warnings.length>0,z1CorrectionsConfirmed:corrections.length>0,mms_confirmed:true,format:'extf',order:'date'}));
