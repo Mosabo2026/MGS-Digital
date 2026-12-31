@@ -5791,7 +5791,7 @@ function paintJob(j,detail=''){
    ?'Dieser frühere Auftrag kann abgeschlossen oder verworfen werden.'
    :'Dieser frühere Auftrag kann verworfen werden. Bereits archivierte Belege bleiben gespeichert.';
  }
- $('mgsJobResume').hidden=needsOriginals||jobRunning||(running&&!stale)||(previousClient&&!j.remoteOnly)||(j.remoteOnly&&remote?.status==='uploading');$('mgsJobResume').disabled=processing||activePlan<2;
+ $('mgsJobResume').hidden=needsOriginals||jobRunning||(running&&!stale)||(previousClient&&!j.remoteOnly);$('mgsJobResume').disabled=processing||activePlan<2;
  $('mgsJobPause').hidden=!jobRunning;$('mgsJobPause').disabled=jobPause;
  $('mgsJobDiscard').hidden=jobRunning||running||j.server?.imported||(j.remoteOnly&&!previousClient);$('mgsJobDiscard').disabled=processing;
 }
@@ -5924,8 +5924,18 @@ $('mgsJobResume').onclick=()=>handle(async()=>{
  if(processing||activePlan<2)return;
  if(currentJob?.remoteOnly){
   const job=currentJob;
-  job.server.state=await serverPost('start',job);
-  paintJob(job);
+  const button=$('mgsJobResume');
+  button.disabled=true;
+  try{
+   job.server.state=await serverPost('start',job);
+   if(currentJob?.id===job.id)paintJob(job);
+  }catch(error){
+   if(error.httpStatus===409&&error.message==='Original-Upload noch nicht vollständig.'){
+    msg('Die Datei wurde noch nicht vollständig hochgeladen. Bitte den Upload auf dem ursprünglichen Gerät fortsetzen.',true);
+    return;
+   }
+   throw error;
+  }finally{button.disabled=processing||activePlan<2;}
   return;
  }
  await resumeStoredJob(jobOwner(),null,true);
